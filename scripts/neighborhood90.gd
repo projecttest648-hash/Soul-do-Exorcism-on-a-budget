@@ -134,7 +134,7 @@ func advance(dt):
 		if is_instance_valid(g.ext.view) and g.ext.view.street:g.ext.view.service.works=work_zone
 		var open=minute>=330 and minute<1375 and not quiet and not w.downpour
 		host.community.shutters(n)
-		for id in shutters:shutters[id].visible=host.closed(id) if w.kind=="bayan" else host.community.weather_closure(id)
+		for id in shutters:shutters[id].visible=host.closed(id)
 		seller.visible=open
 		vendor_name="Taho" if minute<620 else ("Fishball" if minute<1080 else "Balut")
 		seller.motion=0 if minute<620 else (1 if minute<1080 else 2)
@@ -207,7 +207,7 @@ func advance(dt):
 	if is_instance_valid(g.population):
 		if street and (w.downpour or was_storm):g.population.rain_stops(w.downpour,shed)
 		was_storm=w.downpour
-		var aware=omen>0 or pool.life>0 or g.city.cases.hunting or (is_instance_valid(g.ext.view) and g.ext.view.haunted>0)
+		var aware=omen>0 or pool.life>0 or (is_instance_valid(g.life.encounter) and g.life.encounter.visible) or g.city.cases.hunting or (is_instance_valid(g.ext.view) and g.ext.view.haunted>0)
 		if is_instance_valid(g.indoor_residents):g.indoor_residents.react(g.pos*S,aware)
 		g.population.react(pool.position if pool.life>0 else g.pos*S,aware)
 	if is_instance_valid(hand):
@@ -281,7 +281,30 @@ func warn():
 	host.x.fines+=1
 	g.life.toast(host.t("Enforcer • Huminto sa guhit. May tumatawid!","Officer • Stop at the line. Pedestrians crossing!"))
 	effect("horn90",Vector2(429,230),-8)
+# Offerings sit on the fountain ledge, leaving the paved approach walkable.
+func vigil_lights():
+	var estate=g.vigil.estate
+	if not estate.resolved():return
+	var public_record=estate.x.verdict==0
+	var ribbon=[Color("f1b461"),Color("c8716e"),Color("91d1f5")][estate.x.ending]
+	for side in [-1,1]:
+		var x0=344+side*23
+		for k in 9:
+			draw_rect(Rect2(x0+side*floor(k*.46),281+k,3,1),ribbon)
+		draw_rect(Rect2(x0-2,280,6,3),ribbon.lightened(.3))
+		for j in (4 if public_record else 1):
+			var x1=344+side*(18+j*5)
+			var y1=296-floor(j*.8)
+			var p=Vector2(x1,y1)
+			draw_rect(Rect2(x1-2,y1-5,5,7),Color("412629"))
+			draw_rect(Rect2(x1-1,y1-4,3,5),Color("f7d1a0"))
+			if estate.x.verdict==1:continue
+			var flame=p-Vector2(0,6+round(sin(age*4+x1)))
+			for radius in [9,6,3]:draw_circle(flame,radius,Color("ffc45828"))
+			draw_rect(Rect2(flame,Vector2(1,3)),Color("fff7c3"))
+
 func _draw():
+	if w.kind=="bayan" and g.vigil and g.vigil.data.has("eresa"):vigil_lights()
 	if host.at_case() and host.x.stage==1 and omen<=0:
 		var p=host.clue_pos+Vector2(0,-12+sin(age*3)*3)
 		draw_circle(p,7,Color("ffcc6334"))

@@ -1,7 +1,7 @@
 extends "res://scripts/alaala.gd"
 const Ligaya=preload("res://scripts/ligaya.gd")
 const FX=preload("res://scripts/paramdam.gd")
-const HOMES={"rivera":Vector2(111,84),"santos":Vector2(412,85),"reyes":Vector2(560,86)}
+const HOMES={"rivera":Vector2(111,84),"santos":Vector2(412,85),"reyes":Vector2(560,86),"navarro":Vector2(270,68),"dizon":Vector2(491,76)}
 const FLOORS=D.LUNTIAN
 const COUNTERS={"police":Vector2(206,160),"hospital":Vector2(207,155),"cinema":Vector2(211,164),"net":Vector2(251,240)}
 const NAMES={"police":["Blotter","Police records"],"hospital":["Gamutan","Treatment"],"cinema":["Takilya","Box office"],"net":["Maglaro","Play games"]}
@@ -193,11 +193,11 @@ func local():
 		"hospital":clinic()
 		"net":games()
 		"cinema":Ligaya.booth(self)
-const RELATIVES=[["Lina","Iginuhit ko ang mukha ni Sinta bago ko pa makalimutan.","I drew Sinta before I could forget her."],["Toto","May libreng palabas ako para kay Lola tuwing Linggo.","Every Sunday I put on a free show for Grandma."],["Luis","Minsan, may sumasagot na tatlong katok mula sa labas.","Sometimes three knocks answer from outside."]]
+const RELATIVES=[["Lina","Iginuhit ko ang mukha ni Sinta bago ko pa makalimutan.","I drew Sinta before I could forget her."],["Toto","May libreng palabas ako para kay Lola tuwing Linggo.","Every Sunday I put on a free show for Grandma."],["Luis","Minsan, may sumasagot na tatlong katok mula sa labas.","Sometimes three knocks answer from outside."],["Toni","Kapag tatlo ang huni, isinasara ni Tatay ang bintana.","Dad shuts the window when we hear three tones."],["Dino","Nasa dulong poste ang huling tali ng bangka.","The last mooring line hangs on the far post."]]
 func family_line(id,relative=false) -> Array:
 	var i=HOMES.keys().find(id)
-	if relative:return [RELATIVES[i][0],h.pair(RELATIVES[i],1),""]
-	return [Data.HOMES[i][1],h.pair(Data.HOMES[i],2),"lihim_home%d"%i]
+	if relative:return [RELATIVES[i][0],h.pair(RELATIVES[i],1),"kin170_"+str(i) if i>=3 else ""]
+	return [Data.HOMES[i][1],h.pair(Data.HOMES[i],2),("lihim_home%d"%i if i<3 else "home170_"+str(i))]
 
 func family(id,relative=false):
 	var line=family_line(id,relative)

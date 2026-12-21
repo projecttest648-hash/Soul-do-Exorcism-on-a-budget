@@ -39,9 +39,9 @@ func populate(key: String, map, host_id: int) -> void:
   if map.home_plan:
    # Keep the middle aisle and the two case markers free during visits.
    var k=map.home_plan.FAMILY.find(key)
-   var host_look:int=[HumanWalk.Look.LITA,HumanWalk.Look.NENA,HumanWalk.Look.EDDIE][k]
+   var host_look:int=[HumanWalk.Look.LITA,HumanWalk.Look.NENA,HumanWalk.Look.EDDIE,HumanWalk.Look.EDDIE,HumanWalk.Look.LITA][k]
    add_host(host_look,[map.npc_positions[key],Vector2(297,235),Vector2(311,268)],data[2],data[3],"district_host",36.0)
-   add_host([1,4,2][k],[Vector2(386,217),Vector2(377,266),Vector2(389,180)],["Lina","Toto","Luis"][k],"","relative101",28)
+   add_host([1,4,2,3,6][k],[Vector2(386,217),Vector2(377,266),Vector2(389,180)],["Lina","Toto","Luis","Toni","Dino"][k],"","relative101",28)
   else:
    add_host(look,[Vector2(333,178),Vector2(356,228),Vector2(333,256)],data[2],data[3],"district_host",45.0)
   dress(people[0].sprite,(index*7)%NEIGHBORS.size())

@@ -21,6 +21,7 @@ var shade:AtlasTexture
 var status:Label
 var chase_dt:=0.0
 var art=[]
+var slots
 func t(a,b):return host.t(a,b)
 func base(h,id,mode):
  host=h
@@ -107,10 +108,22 @@ func _process(dt):
   label.text="   ·   ".join(PackedStringArray(order.map(func(i):return names[i])))
   status.text="%d / %d     ·     %.1f s"%[index,order.size(),clock]+("     /    %d of 3"%(stage+1) if token=="tower" else "")
   return
+ if slots:slots.step_time(dt)
  if not hiding:
-  hand=(hand+host.input.direction()*dt*164).clamp(Vector2(27,86),Vector2(size.x-26,261))
-  if life>1.5:ghost=ghost.move_toward(hand,dt*(92+17*host.x.hard))
-  if life>1.5 and ghost.distance_to(hand)<42:possession+=dt*47
+  var before=hand
+  var dir=host.input.direction()
+  var speed=164.
+  if slots:
+   speed=198. if slots.sprint() else 164.
+   if slots.dodge>0:
+    speed=316.
+    dir=slots.vector
+  hand=(hand+dir*dt*speed).clamp(Vector2(27,86),Vector2(size.x-26,261))
+  if slots:
+   slots.move_cost(dt,slots.sprint() and slots.dodge<=0,before!=hand)
+   if slots.dodge>0:slots.stride=before!=hand
+  if life>1.5:ghost=ghost.move_toward(hand,dt*(92+17*host.x.hard)*(slots.pace(ghost) if slots else 1.))
+  if life>1.5 and ghost.distance_to(hand)<42 and not (slots and slots.blocked()):possession+=dt*47
   else:possession=maxf(0,possession-dt*3)
  else:
   chase_dt+=dt
@@ -183,6 +196,7 @@ func _draw():
   for i in [-1,1]:rect(ghost.x+i*7-2,ghost.y-60+sin(life*5)*-4,5,4,"ffce83")
   rect(0,278,w*possession*.01,7,"d85856")
 
+ if slots:slots.paint(self,hand,life)
 func marker():return .5+.47*sin(life*(2.6+.45*host.x.hard))
 func in_zone():return absf(marker()-.5)<.23
 func timed():return token in ["job0","job3","job5","court_side","store_wisp"]

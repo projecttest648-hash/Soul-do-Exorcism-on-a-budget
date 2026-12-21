@@ -572,7 +572,7 @@ func stories():
 	label(goal() if l.state.q>=11 else g.tr(g.mission.objective()),385,72,17,g.MINT)
 	button(t("Siyasatin   [H]","Investigate   [H]"),463,casebook)
 	button(t("Balikan ang wakas","Replay ending"),463,scene.bind(x.final,menu.bind(6)),1,x.final=="")
-	button("New Game +" if g.vigil.estate.finished() else "New Game +    /    060",536,plus,0,not g.vigil.estate.finished(),true)
+	button("New Game +" if g.vigil.estate.finished() else "New Game +    /    070",536,plus,0,not g.vigil.estate.finished(),true)
 	button(t("Tala ng mga kaso","Case files"),536,l.open.bind("case"),1)
 func memory():
 	if x.mem>=3 or g.world.kind!=MEMORY[g.player_role][x.mem]:return
@@ -651,7 +651,7 @@ func begin_chase(id):
 	trial=game
 	v.add_child(game)
 	game.chase(self,id)
-	if id=="boss":preload("res://scripts/combat_slots.gd").mount(g.modal)
+	if id=="boss":game.slots=preload("res://scripts/combat_slots.gd").mount(g.modal,false,g,game,"tower")
 func resolve(id):
 	g.close_modal()
 	if id.begins_with("job"):

@@ -36,6 +36,7 @@ var pet_pos=Vector2(46,225)
 var warning=0.
 var frame_time=0.
 func t(a,b):return g.life.t(a,b)
+var slots
 func setup(game,is_dream):
 	g=game
 	dream=is_dream
@@ -136,8 +137,8 @@ func sense(dt,running):
 			target=COVERS[favorite]
 			if ghost.distance_to(target)<5:patrol=2
 		else:target=PATROL[patrol]
-	if ward<=0:ghost=ghost.move_toward(target,dt*[.75,1.,1.25][g.vigil.prefs.danger]*((78+stage*10+file*2) if alert>0 else (35+file*2+stage*5)))
-	if not concealed and grace<=0 and ward<=0 and hero.distance_to(ghost)<21:finish(false)
+	if ward<=0:ghost=ghost.move_toward(target,dt*slots.pace(ghost)*[.75,1.,1.25][g.vigil.prefs.danger]*((78+stage*10+file*2) if alert>0 else (35+file*2+stage*5)))
+	if not concealed and grace<=0 and ward<=0 and not slots.blocked() and hero.distance_to(ghost)<21:finish(false)
 func _process(delta):
 	if done or not is_inside_tree() or not is_instance_valid(g.modal) or not g.modal.is_ancestor_of(self):return
 	var dt=minf(delta,.05)
@@ -151,13 +152,20 @@ func _process(delta):
 	warning-=dt
 	var d=g.ext.input.direction()
 	moving=not concealed and d.length_squared()>0
-	var fast=g.ext.input.sprint()
+	slots.step_time(dt)
+	var fast=slots.sprint()
+	if slots.dodge>0 and not concealed:
+		d=slots.vector
+		moving=true
+	var before=hero
 	if moving:
 		facing=Walk.direction_row(d)
-		hero=(hero+d.normalized()*dt*(178 if fast else 111)).clamp(Vector2(28,105),Vector2(772,321))
+		hero=(hero+d.normalized()*dt*(290 if slots.dodge>0 else (178 if fast else 111))).clamp(Vector2(28,105),Vector2(772,321))
 		still=0.
 	else:still+=dt
 	if pet_pos.distance_to(hero)>29:pet_pos=pet_pos.move_toward(hero,dt*162)
+	slots.move_cost(dt,fast and slots.dodge<=0,before!=hero)
+	if slots.dodge>0:slots.stride=before!=hero
 	sense(dt,fast)
 	frame_time+=dt
 	if frame_time>.026:
@@ -299,3 +307,4 @@ func _draw():
 		caption(g.vigil.hint(5)+t("   Huminga para makawala","   Breathe to break free"),351,"dbffed")
 		box(246,363,308,4,"213e46")
 		box(246,363,308*(1.-wake),4,"83d8b7")
+	if slots:slots.paint(self,hero,age)

@@ -5,6 +5,7 @@ const Strip = preload("res://scripts/eresa_strip.gd")
 const Hunt = preload("res://scripts/eresa_hunt.gd")
 const Memory=preload("res://scripts/eresa_memory.gd")
 var cast=preload("res://scripts/eresa_cast.gd").new()
+var tide=preload("res://scripts/eresa_tide.gd").new()
 var g
 var v
 var x:
@@ -13,13 +14,25 @@ var x:
 func setup(owner):
 	v=owner
 	g=v.g
+	tide.owner=weakref(self)
 
 func fresh():
-	return {"n":0, "evidence":[], "trial":0, "ending":-1}
+	return {"n":0,"evidence":[],"trial":0,"ending":-1,"trail":-1,"memories":0,"relics":0,"coast":0,"capture":0,"verdict":-1,"calm_until":0}
+
+func restore(record):
+	var current=fresh()
+	for key in current:
+		if key!="evidence":record[key]=int(record.get(key,current[key]))
+
 
 func valid(record,episode):
 	if not record is Dictionary or not record.get("evidence") is Array:return false
-	if record.size()!=4:return false
+	if not g.saves.whole(record.get("calm_until",0),0,2147483647):return false
+	var defaults=fresh()
+	for k in record:
+		if k not in defaults:return false
+	for k in ["trail","memories","relics","coast","capture","verdict"]:
+		if not g.saves.whole(record.get(k,defaults[k]),-1,15):return false
 	for k in ["n","trial","ending"]:
 		if not g.saves.whole(record.get(k),-1,10):return false
 	var i=int(record.n)
@@ -29,23 +42,42 @@ func valid(record,episode):
 	if episode!=10 and (i>0 or count>0):return false
 	if record.trial<0 or record.trial>2 or record.ending>2:return false
 	if (i==10)!=(record.ending>=0):return false
+	var progress=int(record.get("trail",-1))
+	var length={1:2,4:2,5:5,7:3}
+	if progress>=0 and (not length.has(i) or progress>=length[i] or count!=D.CUTS[i+1] or record.trial!=0):return false
+	var mask=int(record.get("memories",0))
+	var flags=int(record.get("relics",0))
+	if mask<0 or mask>7 or flags<0 or flags>3:return false
+	for j in 3:
+		if mask & (1<<j) and i<=[1,4,7][j]:return false
+	if flags!=0 and i<6 and (i!=5 or progress<2):return false
+	var coast=int(record.get("coast",0))
+	var capture=int(record.get("capture",0))
+	var verdict=int(record.get("verdict",-1))
+	if coast<0 or coast>10 or capture<0 or capture>3 or verdict>1:return false
+	if i<10 and (coast!=0 or capture!=0):return false
+	if (coast==10)!=(verdict>=0) or (coast==10 and capture!=0):return false
 	if record.trial==2:return i==9 and count==14
 	if record.trial==1:return i in [8,9] and count==D.CUTS[i+1]
 	return true
 
-func finished():
+func resolved():
 	return open() and x.n==10 and x.ending in [0,1,2]
 
+func finished():
+	return resolved() and x.coast==10
+
 func rumor(profile):
-	if not finished() or profile<0:return ""
+	if not resolved() or profile<0:return ""
 	var town=g.world.kind
-	if town not in ["hub","central","avenida","apartment_map","market","bayan"]:return ""
+	if town not in ["hub","central","avenida","apartment_map","palengke","market","bayan"]:return ""
 	var group=0 if town in ["hub","apartment_map"] else 1
 	var lines=[
 		["Tuwing alas-otso, binabasa na sa plaza ang pangalan ni Luz.|They read Luz’s name in the square at eight now.","Nasa unang pahina ng diyaryo ang talaan ni Tomas. Nakilala ko ang lolo ko.|Tomas’s list made the front page. I recognized my grandfather."],
 		["Amoy sunog na papel sa bakuran. Sino kaya ang nagbabantay roon?|The yard smells of burnt paper. Who’s keeping watch?","May nagpapadala pa rin ng kandila sa kapilya. Kay Isabel daw.|Candles still arrive for the chapel. They're addressed to Isabel."],
 		["Tahimik na sa mansiyon. Kagabi, dalawa ang aninong dumaan sa amin.|The manor’s quiet. Two shadows passed our house last night.","May nag-iwan ng bughaw na laso sa huling biyahe. Wala nang sumundo.|Someone left a blue ribbon on the last ride. Nobody came back for it."]]
-	return p(lines[x.ending][group])
+	if profile%12==0:return p(lines[x.ending][group])
+	return p(tide.reaction(profile))
 
 func open():
 	return v.data.episode==10 and g.expansion.finished()
@@ -63,8 +95,9 @@ func index():
 	return mini(13,x.evidence.size()-(1 if ready() else 0))
 
 func objective():
-	if x.n==10:return "060    ·    "+p(D.FATES[x.ending])+"\n"+v.hint(15)+"  "+t("Balikan ang wakas","Replay ending")
+	if x.n==10:return tide.objective()
 	var site=p(D.SITES[index()])
+	if x.trail>=0:return site+"\n"+v.hint(15)+"  "+t("Ituloy ang tagpo","Resume scene")+"   ·   "+str(x.trail+1)+"/"+str({1:2,4:2,5:5,7:3}[x.n])
 	if x.trial==2:return v.hint(15)+"  "+t("Piliin ang kapalaran nina Isabel at Luz.","Choose Isabel and Luz’s fate.")
 	if ready():
 		var verb=t("Lutasin ang palaisipan","Solve the puzzle")
@@ -73,6 +106,9 @@ func objective():
 	return site+"\n"+v.hint(5)+"  "+t("Suriin","Inspect")+"    "+v.hint(15)+"  "+t("Mga tala at ruta","Files and route")
 
 func tracker():
+	if resolved():
+		tide.tracker()
+		return
 	g.quest_drawer.find_child("QuestHeading",true,false).text=title(x.n)
 	g.quest_status.text="%d / 10"%x.n
 	g.objective_label.text=objective()
@@ -141,6 +177,10 @@ func quote_line(card,clip):
 
 func desk():
 	if not open():return
+	if resolved():tide.desk();return
+	estate_files()
+
+func estate_files():
 	var card=sheet(t("Ang Sumpa ng Hasyenda Eresa","The Curse of the Eresa Estate"),"start" if x.evidence.is_empty() else "",940)
 	if x.evidence.is_empty():
 		v.note(card,t("Sa likod ng kasulatan mula sa Silangan, may mapa ng Uwakan. Isang kampana ang nakaguhit sa kaliwang kubo.","On the back of the deed from Silangan is a map of Uwakan. A bell marks the hut on the left."),16)
@@ -203,6 +243,7 @@ func inspect(w,id):
 	if i==x.evidence.size() and not ready() and x.n<10:
 		x.evidence.append(id)
 		g.mission.sounds.play("paper")
+		g.gesture.perform("clue")
 		g.life.save()
 	elif id not in x.evidence:
 		var card=v.panel(g.district.label(w.area))
@@ -228,6 +269,7 @@ func resume_case():
 	if x.trial==2:choose()
 	elif not here():desk()
 	elif x.trial==1:brief()
+	elif x.trail>=0:walk(x.n)
 	else:puzzle()
 
 func puzzle():
@@ -250,7 +292,10 @@ func puzzle():
 
 func unlock(i):
 	if x.n!=i or not ready() or not here() or x.trial!=0:return
-	if i in [1,4,5,7]:walk(i)
+	if i in [1,4,5,7]:
+		x.trail=0
+		g.life.save()
+		walk(i)
 	elif i<8:complete(i)
 	else:
 		x.trial=1
@@ -277,10 +322,22 @@ func brief(failed=false):
 	v.note(card,t("Pawiin ang apat na tatak. Iwasan ang pulang guhit, bilog at alon.","Break four seals. Dodge the red line, circle and waves.") if boss else t("Takasan ang anino. Daanan ang tatlong ilaw sa tamang pagkakasunod.","Escape the shadow. Reach the three lights in order."))
 	g.text(card,v.key(0)+v.key(1)+v.key(2)+v.key(3)+"    ·    "+v.key(4)+t("  Takbo    ·    Esc  Umatras","  Sprint    ·    Esc  Retreat"),17,g.GOLD)
 	v.btn(card,t("Subukan muli","Try again") if failed else t("Handa na","Begin"),begin_hunt,true)
+	v.btn(card,t("Gabay sa anim na kakayahan","Six combat skills"),skill_guide)
 	v.btn(card,t("Mamaya na","Later"),g.close_modal)
+
+func skill_guide():
+	var card=v.panel(t("Mga kakayahan sa laban","Combat skills"),948)
+	var bar=preload("res://scripts/combat_slots.gd")
+	var effects=["Mabilis na umiwas sa direksiyon ng galaw.|Dodge in the direction of travel.","Pabagalin ang multo nang ilang segundo.|Slow the ghost for a few seconds.","Mag-iwan ng bilog na nagpapabagal sa humahabol.|Leave a circle that slows your pursuer.","Pansamantalang salagin ang atake.|Briefly block attacks.","Magbalik ng 36 lakas.|Regain 36 energy.",{"Raketero":"Ihanda ulit ang ibang kakayahan.|Refresh the other skills.","Albularyo":"Bawasan ang takot at protektahan ang sarili.|Calm your fear and extend your ward.","Drayber":"Pabagalin nang matagal ang kalaban.|Slow your pursuer for longer.","Maya":"Magbalik ng isang buhay at bawasan ang takot.|Restore one heart and calm your fear.","Nico":"Bumilis nang hindi napapagod.|Sprint without tiring."}[g.player_role]]
+	for i in 6:
+		var name=p(bar.NAMES[i] if i<5 else bar.UNIQUE[g.player_role])
+		g.text(card,"%d    %s    ·    %d ⚡    /    %.1f s"%( [i+1,name,bar.PRICE[i],bar.DELAY[i]] ),17,g.GOLD)
+		v.note(card,p(effects[i]),16)
+	v.btn(card,t("Bumalik","Back"),brief,true)
 
 func begin_hunt():
 	if not open() or x.trial!=1 or not here():return
+	g.life.save()
 	g.close_modal()
 	if g.quest_drawer.visible:g.toggle_quest_drawer()
 	var scene=Hunt.new()
@@ -295,6 +352,10 @@ func hunted(scene,won):
 	g.update_sprite(false)
 	g.update_world()
 	if not won:
+		g.life.state.energy=scene.start_energy
+		g.life.tired=scene.start_tired
+		g.life.state.fear=scene.start_fear
+		g.life.update_badge()
 		brief(true)
 	elif x.n==8:complete(8)
 	else:
@@ -320,6 +381,7 @@ func complete(i,choice=-1):
 	if i==9 and (x.trial!=2 or choice not in [0,1,2]):return
 	if i==8 and x.trial!=1:return
 	x.n+=1
+	x.trail=-1
 	x.trial=0
 	var pay=700+i*100
 	var xp=240+i*15
@@ -330,12 +392,16 @@ func complete(i,choice=-1):
 	g.coins+=pay
 	g.life.earn(xp,12 if choice==0 else 2)
 	g.mission.sounds.play("release")
+	var changed=i in [1,4,7] and (x.memories & (1<<[1,4,7].find(i)))!=0
+	if changed:g.life.fright(-6)
 	g.life.save()
 	if i==9:
 		ending(pay,xp)
 		return
 	var card=sheet(title(i),"c"+str(51+i))
 	g.text(card,p(D.NOTES[i]),18)
+	if changed:
+		v.note(card,p(preload("res://scripts/eresa_walk.gd").DECISIONS[i][2]),16)
 	g.text(card,"+₱%d     ·     +%d XP     ·     +2 "%[pay,xp]+t("reputasyon","reputation"),18,g.GOLD)
 	v.note(card,title(x.n)+"\n"+objective(),16)
 	var links=v.row(card)
@@ -347,6 +413,6 @@ func ending(pay=0,xp=0):
 	var card=sheet("060    ·    "+p(D.FATES[x.ending]),"end"+str(x.ending))
 	v.note(card,p(D.RESULTS[x.ending]))
 	if pay:g.text(card,"+₱%d     ·     +%d XP     ·     +%d "%[pay,xp,12 if x.ending==0 else 2]+t("reputasyon","reputation"),18,g.GOLD)
-	v.btn(card,t("Mga tala","Case files"),desk)
-	v.btn(card,"New Game +",g.ext.plus)
+	v.btn(card,t("Mga tala","Case files") if x.coast==10 else tide.title(x.coast),desk)
+	if finished():v.btn(card,"New Game +",g.ext.plus)
 	v.btn(card,t("Bumalik sa laro","Return to game"),g.close_modal,true)

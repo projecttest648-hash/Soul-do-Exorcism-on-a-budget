@@ -91,8 +91,8 @@ func nightmare():challenge(true)
 func challenge(dream):
 	var v=h.card(t("Bangungot","Nightmare") if dream else title(),"gunita_extra7" if dream else "",920)
 	g.modal.name="Haunt112"
-	preload("res://scripts/combat_slots.gd").mount(g.modal,true)
 	field=Trial.new()
+	field.slots=preload("res://scripts/combat_slots.gd").mount(g.modal,true,g,field,"ritual")
 	field.setup(g,dream)
 	v.add_child(field)
 	h.note(v,g.vigil.ritual_keys(),16)

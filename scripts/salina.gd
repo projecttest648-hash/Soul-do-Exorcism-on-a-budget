@@ -150,10 +150,15 @@ func near(p):
 		g.world.place_names.trace90=pair(file(),12)
 		g.nearby_resident=null
 	elif is_instance_valid(scene) and g.nearby=="":scene.near(p)
+const HOURS={"kapehan":[330,1320],"hardware":[420,1080],"botika":[360,1380],"store":[300,1380]}
+func schedule(id):
+	var h=HOURS[id]
+	return "%02d:%02d – %02d:%02d"%[floori(h[0]/60.),h[0]%60,floori(h[1]/60.),h[1]%60]
 func closed(id):
 	if community.weather_closure(id):return true
-	if id=="store":return false
-	if g.game_minutes>=360 and g.game_minutes<1260:return false
+	if id not in HOURS:return false
+	var hours=HOURS[id]
+	if g.game_minutes>=hours[0] and g.game_minutes<hours[1]:return false
 	if g.ext.target()==id or g.city.cases.stop_id()==id:return false
 	return g.quest_step==g.Step.DONE and g.life.state.q>=11
 func interact(action):
@@ -163,8 +168,8 @@ func interact(action):
 	if action=="shed90":departures();return true
 	if action=="vendor90":vendor();return true
 	if action=="rescue90":rescue();return true
-	if action in ["kapehan","botika","hardware"] and closed(action):
-		g.info(g.district.label(action),t("Sarado na. Bukas mula 6 AM hanggang 9 PM.","Closed. Open from 6 AM to 9 PM."),g.close_modal)
+	if action in HOURS and closed(action):
+		g.info(g.district.label(action),t("Sarado. Oras ng bukas    ","Closed. Opening hours    ")+schedule(action),g.close_modal)
 		return true
 	return false
 func visit(id):

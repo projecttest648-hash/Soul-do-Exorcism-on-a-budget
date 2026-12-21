@@ -98,6 +98,20 @@ func debris(at,kind):
 			rect(x-6,y-3,5,2,Color("b39c75"))
 
 func _draw():
+	# Split plaster and lichen follow each window jamb.
+	for window_rect in WINDOWS[room]:
+		var start=Vector2(window_rect[0]+window_rect[2]+2,window_rect[1]+6)
+		for i in 8:
+			var end=start+Vector2((4 if i%2==0 else -2),3+(i+room)%4)
+			thread(start,end,Color("080e1beb"))
+			thread(start+Vector2(1,0),end+Vector2(1,0),Color("77706055"))
+			if i%3==2:thread(end,end+Vector2(6,-2),Color("101622"))
+			start=end
+		for i in 5:
+			var h=5+(room*11+i*7)%17
+			var x=window_rect[0]+window_rect[2]-i*3
+			rect(x,window_rect[1],1,h,Color("273729"))
+			rect(x-1,window_rect[1]+h-3,3,2,Color("485438"))
 	for j in WINDOWS[room].size():
 		var a=WINDOWS[room][j]
 		window(a[0],a[1],a[2],a[3],j)

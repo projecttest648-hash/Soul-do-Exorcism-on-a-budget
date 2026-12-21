@@ -4,6 +4,10 @@ extends Control
 const S=Vector2(6.88,3.84)
 const TRAIL=[Vector2(154,214),Vector2(520,215),Vector2(344,148)]
 const SEALS=[Vector2(190,226),Vector2(496,226),Vector2(344,313),Vector2(344,148)]
+var slots
+var start_energy
+var start_tired
+var start_fear
 var layer:Node2D
 var banish=0.
 var pulse=0.
@@ -36,6 +40,9 @@ func start(owner,final):
 	book=owner
 	g=book.g
 	boss=final
+	start_energy=g.life.state.energy
+	start_tired=g.life.tired
+	start_fear=g.life.state.fear
 	targets=SEALS if boss else TRAIL
 	size=Vector2(1376,768)
 	mouse_filter=Control.MOUSE_FILTER_STOP
@@ -51,9 +58,11 @@ func start(owner,final):
 	layer.z_index=g.actor.z_index-2
 	layer.draw.connect(draw_enemy)
 	tree_exiting.connect(layer.queue_free)
+	tree_exiting.connect(reset_pose)
 	g.world.wild.queue_redraw()
 	var diff=book.v.prefs.danger
 	hearts=[4,3,2][diff]
+	if boss and book.x.memories&4:shield=2.8
 	grace=.08 if boss else 1.0
 	timer=.1 if boss else 1.45
 	ui_text=g.text(self,"",17,g.GOLD)
@@ -61,8 +70,8 @@ func start(owner,final):
 	ui_text.size=Vector2(836,30)
 	ui_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	ui_text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	slots=preload("res://scripts/combat_slots.gd").mount(self,false,g,self)
 	if boss:
-		preload("res://scripts/combat_slots.gd").mount(self)
 		status=g.text(self,"",16,g.GOLD)
 		status.position=Vector2(409,83)
 		status.size=Vector2(558,31)
@@ -110,10 +119,16 @@ func _notification(what):
 		frozen=true
 		caption()
 
+func reset_pose():
+	if is_instance_valid(g) and is_instance_valid(g.avatar):
+		g.avatar.rotation=0.
+		g.avatar.modulate=Color.WHITE
+
 func finish(won):
 	if done:return
 	done=true
 	set_process(false)
+	reset_pose()
 	book.hunted(self,won)
 
 func _process(delta):
@@ -129,16 +144,25 @@ func _process(delta):
 	while not ash.is_empty() and ash[0].age>.6:ash.pop_front()
 	var control=g.ext.input
 	var dir:Vector2=control.direction()
-	var move=dir*dt*(155. if control.sprint() else 105.)
+	slots.step_time(dt)
+	var running=slots.sprint()
+	var dodging=slots.dodge>0
+	if dodging:dir=slots.vector
+	var move=dir.normalized()*dt*(265. if dodging else (155. if running else 105.))
 	var at:Vector2=g.pos*S
 	var w=g.world.wild
 	for offset in [Vector2(move.x,0),Vector2(0,move.y)]:
 		if w.walkable(at+offset) and at.y+offset.y<=335:at+=offset
+	var moved=at.distance_to(g.pos*S)>.001
+	slots.move_cost(dt,running and not dodging,moved)
+	if dodging:slots.stride=moved
 	g.pos=at/S
-	if dir!=Vector2.ZERO:
+	if moved:
 		g.facing=g.HumanWalk.direction_row(dir)
-		g.anim+=dt*(1.55 if control.sprint() else 1.)
-	g.update_sprite(dir!=Vector2.ZERO)
+		g.anim+=dt*(2. if dodging else (1.55 if running else 1.))
+	g.update_sprite(moved)
+	g.avatar.rotation=dir.x*.28 if dodging and moved else 0.
+	g.avatar.modulate=Color("ff8979") if slots.hurt>.32 else Color.WHITE
 	layer.z_index=g.actor.z_index-2
 	if transform_time>0.:
 		transform_time=maxf(0.,transform_time-dt)
@@ -181,11 +205,12 @@ func _process(delta):
 		if wave>=0.:
 			wave+=dt
 			var gap=absf(at.distance_to(origin)-wave*105.)
-			if wave>.35 and gap<6 and not (control.sprint() and dir!=Vector2.ZERO):burst=true
+			if wave>.35 and gap<6 and not slots.stride:burst=true
 			if wave>2.6:
 				wave=-1.
 				caption()
-		if (burst or at.distance_to(stalker)<21) and shield<=0:
+		if (burst or at.distance_to(stalker)<21) and shield<=0 and not slots.blocked():
+			slots.hurt=.58
 			hearts-=1
 			shield=1.65
 			g.mission.sounds.play("wind")
@@ -203,7 +228,7 @@ func _process(delta):
 
 func pursue(dt,at):
 	timer-=dt
-	var pace=[.74,1.,1.16][book.v.prefs.danger]
+	var pace=[.72,1.,1.18][book.v.prefs.danger]*slots.pace(stalker)
 	match phase:
 		"follow":
 			stalker=stalker.move_toward(at,dt*(56+rank*7 if boss else 49)*pace)
@@ -225,7 +250,7 @@ func pursue(dt,at):
 					return
 				phase="warn"
 				aim=(stalker+stalker.direction_to(at)*290).clamp(Vector2(84,140),Vector2(595,326))
-				timer=.68 if rank==1 else .92
+				timer=(.68 if rank==1 else .92)*[1.22,1.,.88][book.v.prefs.danger]
 				g.mission.sounds.play("wind",-6)
 				caption()
 		"warn":
@@ -244,7 +269,13 @@ func _draw():
 	var half=280 if boss and not frozen else 425
 	draw_rect(Rect2(688-half,659,half*2,33),Color("091723f6"))
 	draw_rect(Rect2(688-half,659,half*2,2),Color("9d8556"))
+	if boss:
+		draw_rect(Rect2(409,113,558,11),Color("0b121e"))
+		for i in 4:
+			draw_rect(Rect2(412+138*i,115,136,6),Color("ce6256") if i<4-step else Color("392530"))
+			if i<4-step:draw_rect(Rect2(412+138*i,115,136,2),Color("ffba80"))
 	draw_set_transform(Vector2.ZERO,0,Vector2(2,2))
+	slots.paint(self,g.pos*S,elapsed)
 	if banish>0.:return
 	if wave>=0.:
 		for band in 3:

@@ -80,6 +80,7 @@ var stride:=0.0
 var left:=false
 var dirty:=false
 var save_wait:=0.0
+var room_delay:=3.0
 
 func setup(owner_game) -> void:
 	game=owner_game
@@ -240,6 +241,7 @@ func sync() -> void:
 			effects.play("door",-6)
 	if place!="court": peaceful=false
 	if location!=place:
+		room_delay=randf_range(2.5,6.)
 		hover_cooldown=.16
 		stride=0
 	screen=mode
@@ -251,6 +253,17 @@ func _process(delta:float) -> void:
 	if game==null:return
 	sync()
 	hover_cooldown=maxf(0,hover_cooldown-delta)
+	if not is_instance_valid(game.modal) and not game.mission.voice.playing and screen in ["district","interior","hub","apartment_map"]:
+		room_delay-=delta
+		if room_delay<=0:
+			room_delay=randf_range(12.,24.)
+			match location:
+				"harbor","pier","island","bridge","bank":effects.play("horn",-18,.54)
+				"church","rosario","convent":effects.play("bell145",-19,.73)
+				"warehouse","drain","plant","woods":effects.play("wind",-17,.67)
+				"navarro","net","center7":effects.play("static145",-22,.8)
+				"botika","hardware","palengke","store":effects.play("paper",-18)
+				"kapehan":effects.play("coffee",-18)
 	if dirty:
 		save_wait-=delta
 		if save_wait<=0: save_settings()

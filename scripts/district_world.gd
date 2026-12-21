@@ -241,7 +241,7 @@ func furnished_room() -> void:
 		courtyard()
 		return
 	var shell="apartment" if id=="kapehan" else ("hall" if theme in ["department","civic"] else ["hall","store","hardware","junk","maya_home","nico_home"][seed_id%6])
-	w.room({"rivera":"apartment","santos":"nico_home","reyes":"albularyo_home"}.get(id,shell),true)
+	w.room({"rivera":"apartment","santos":"nico_home","reyes":"albularyo_home","navarro":"driver_home","dizon":"maya_home"}.get(id,shell),true)
 	if w.home_plan: return
 	if theme in ["civic","department"] or id=="kapehan":
 		preload("res://scripts/bayan_rooms.gd").furnish(self)
@@ -467,5 +467,3 @@ func landscape():
 	for x in [273,409]:
 		w.add_night_light(Vector2(x,181),76,.68)
 		for y in [148,233,285,311]:w.walk_points.append(Vector2(x,y))
-
-

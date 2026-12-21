@@ -23,7 +23,7 @@ func refresh(minutes: float) -> void:
 	minute = int(minutes)
 	var hour := floori(minute/60.0)
 	is_night = hour<6 or hour>=18
-	daylight = smoothstep(300,405,minute)*(1.0-smoothstep(1020,1140,minute))
+	daylight = smoothstep(285.,425.,minutes)*(1.0-smoothstep(995.,1155.,minutes))
 	if hour<5: phase="Madaling-araw"
 	elif hour<6: phase="Bukang-liwayway"
 	elif hour<12: phase="Umaga"

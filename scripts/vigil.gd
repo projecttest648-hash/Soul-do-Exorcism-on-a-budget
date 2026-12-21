@@ -78,7 +78,7 @@ func restore(d):
 	for k in data:
 		if d.has(k):data[k]=int(d[k]) if data[k] is int else d[k]
 	data.eresa=data.eresa.duplicate(true)
-	for k in ["n","ending","trial"]:data.eresa[k]=int(data.eresa[k])
+	estate.restore(data.eresa)
 	for k in ["hide","relics","clues","choices","seen","spot"]:
 		for j in data[k].size():data[k][j]=int(data[k][j])
 func key(i):return OS.get_keycode_string(g.ext.input.bindings[i])
@@ -97,12 +97,14 @@ func handle(e):
 		store()
 		return true
 	if not is_instance_valid(g.modal):return false
+	var slots=g.modal.get_node_or_null("CombatSlots")
+	if slots and slots.handle(e):return true
 	if g.modal.name=="Haunt112" and e is InputEventJoypadButton:
 		g.ext.input.device=e.device
 		var codes={JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_F,JOY_BUTTON_Y:KEY_P,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_START:KEY_ESCAPE}
 		if e.pressed and codes.has(e.button_index):g.ext.input.inject(codes[e.button_index],true)
 		return true
-	if g.modal.name in ["EresaHunt","EresaWalk"]:return g.modal.handle(e)
+	if g.modal.name in ["EresaHunt","EresaWalk","TideLens","TideRite"]:return g.modal.handle(e)
 	if g.kit.page=="map" and estate.open() and e is InputEventKey and e.pressed and not e.echo and map_key(e)==KEY_H:
 		estate.desk()
 		return true
@@ -151,6 +153,7 @@ func slot_card(b,i,title,d):
 		if d.get("salina",{}).get("book",-1)==10 and d.get("city",{}).get("arc",-1)==18:
 			var number=41+int(run.get("episode",0))
 			if number>50:number=mini(60,51+int(run.get("eresa",{}).get("n",0)))
+			if int(run.get("eresa",{}).get("n",0))==10:number=mini(70,61+int(run.eresa.get("coast",0)))
 			info=info.replace("040    ·","%03d    ·"%number)
 		info=info.replace("    ·    ","   ·   ")
 	var pic=d.get("preview","")
@@ -231,7 +234,7 @@ func pause_row(v):
 	var r=row(v)
 	col(r,t("Mga opsyon","Options"),options)
 	col(r,t("Talaarawan","Diary"),journal)
-	col(r,"Hasyenda Eresa" if estate.open() else t("Silangan","East district"),book.index_page)
+	col(r,t("Mga Tinig sa Laot","Voices at Sea") if estate.resolved() else "Hasyenda Eresa" if estate.open() else t("Silangan","East district"),book.index_page)
 func store():
 	var cfg=ConfigFile.new()
 	for k in prefs:cfg.set_value("screen",k,prefs[k])
@@ -297,6 +300,7 @@ func equip(i):
 func controls():
 	var v=panel(t("Mga kontrol","Controls"))
 	note(v,ritual_keys())
+	note(v,t("Laban    1–6 o click   ·   RB pumili   ·   R3 gamitin","Combat    1–6 or click   ·   RB select   ·   R3 use"),16)
 	for i in [[6,7,8],[9,10,11],[14,15,17],[18,19,21],[22,23,24]]:
 		var labels=[]
 		for j in i:labels.append(hint(j)+"  "+g.ext.input.TAGS[j])

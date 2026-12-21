@@ -167,7 +167,7 @@ func track() -> void:
  small_map.modulate.a=0.17 if under and not small_map.get_global_rect().has_point(small_map.get_global_mouse_position()) else 1.0
  if small_map.visible: small_map.track()
  route.hide()
- var optional:bool=game.vigil.data.pin!="" or game.expansion.has_route() or game.district.tracked!="" or game.city.focus()!="" or game.city.cases.active()
+ var optional:bool=(game.vigil.estate.resolved() and not game.vigil.estate.finished()) or game.vigil.data.pin!="" or game.expansion.has_route() or game.district.tracked!="" or game.city.focus()!="" or game.city.cases.active()
  if game.city.cases.hunting or game.mission.locked or (game.quest_step==Step.DONE and not optional and not game.life.cases.ready()): return
  var destination:Vector2=game.district.route_point()
  if game.vigil.data.pin!="":destination=game.vigil.pin_point()
@@ -292,12 +292,13 @@ func show_map(local:=false) -> void:
   chart.picked.connect(select_place)
   charts.append(chart)
  button(root,game.life.t("Ipako","Pin route") if game.vigil.data.pin=="" else game.district.label(game.vigil.data.pin),Rect2(8,422,189,38),game.vigil.pins)
- button(root,"Hasyenda Eresa" if game.vigil.estate.open() else game.life.t("Silangan","East district"),Rect2(207,422,178,38),game.vigil.book.index_page)
+ button(root,game.life.t("Sa Laot","At Sea") if game.vigil.estate.resolved() else "Hasyenda Eresa" if game.vigil.estate.open() else game.life.t("Silangan","East district"),Rect2(207,422,178,38),game.vigil.book.index_page)
  var pending=game.district.label(game.expansion.iv.row()[0] if game.expansion.past_clara() else game.expansion.community.case_row()[0]) if game.expansion.complete() and not game.expansion.finished() else tr(Chart.NAMES.get(game.mission.destination(),"TAPOS NA"))
  if game.expansion.finished() and game.vigil.data.episode<10:pending=game.vigil.book.place(game.vigil.data.episode)
  if game.vigil.estate.open() and game.vigil.data.eresa.n<10:
   var estate=game.vigil.estate
   pending=game.district.label(estate.D.ROOMS[estate.index()])
+ if game.vigil.estate.resolved() and not game.vigil.estate.finished():pending=game.vigil.estate.tide.place()
  caption(root,tr("Puntahan")+"  ·  "+pending,Rect2(400,426,348,32),16,GOLD)
  caption(root,"Ipinapakita ang mga puwedeng puntahan." if filtered else "Kandado  ·  Saradong bahay o susunod na gawain",Rect2(759,428,380,41),14,MUTED)
  var detail:PanelContainer=game.panel(root,Rect2(6,466,1134,137))
@@ -331,6 +332,7 @@ func place_info(id: String) -> Array:
  if id=="apartment_map": return [tr("Mga bahay"),tr("Hanapin ang kanang dulo ng kalsada para makarating sa kanto.")]
  if id=="hub": return [tr("Kanto ni Aling Nena"),tr("Bumalik sa mga bahay sa kaliwa ng kalsada.")]
  if not Chart.HUB.has(id): return [tr("Pribadong bahay")+"  ·  "+tr("Sarado"),tr("Pribadong tahanan ito. Ang bahay ng napili mong karakter lang ang puwedeng pasukin.")]
+ if id in game.expansion.HOURS and game.expansion.closed(id):return [tr(Chart.NAMES[id])+"   ·   "+tr("Sarado"),game.expansion.schedule(id)]
  var place:=tr(Chart.NAMES[id])+"  ·  "+tr("Bukas")
  if id=="home": return [place,tr("Bumalik sa mga bahay sa kaliwa ng kalsada.")]
  for i in range(game.quest_step,Step.DONE):
@@ -369,7 +371,10 @@ func show_bag() -> void:
  button(root,groups[category],Rect2(408,65,130,39),pick_group,category!=0)
  button(root,"A–Z" if not sort_by_name else game.life.t("Dami","Count"),Rect2(546,65,113,39),arrange)
  button(root,game.life.t("Kagamitan","Equipment"),Rect2(7,569,314,41),game.vigil.equipment)
- button(root,game.life.t("Mga tala","Archive"),Rect2(330,569,322,41),game.vigil.journal)
+ if game.vigil.estate.open():
+  button(root,game.life.t("Mga tala","Archive"),Rect2(330,569,150,41),game.vigil.journal)
+  button(root,game.life.t("Katibayan","Evidence"),Rect2(488,569,164,41),game.vigil.estate.desk)
+ else:button(root,game.life.t("Mga tala","Archive"),Rect2(330,569,322,41),game.vigil.journal)
  game.Silay.attach(root,"bag",game)
  var ids=parcels.keys()
  for key in inventory.items:

@@ -1,7 +1,7 @@
 extends Node2D
 const Walk=preload("res://scripts/human_walk.gd")
 const D=preload("res://scripts/district_data.gd")
-const SHIFT=[[6,8,16,20],[7,9,15,19],[5,7,17,18]]
+const SHIFT=[[6,8,16,20],[7,9,15,19],[5,7,17,18],[8,9,17,19],[4,6,14,16]]
 var g
 var w
 var x
@@ -23,8 +23,8 @@ func setup(game):
 	z_index=369
 	street=w.kind in D.ROUTE
 	if w.kind=="apartment_map":
-		for i in 3:
-			var worker=Walk.new([1,4,2][i],w.adult_height())
+		for i in SHIFT.size():
+			var worker=Walk.new([1,4,2,3,6][i],w.adult_height())
 			w.add_child(worker)
 			worker.hide()
 			actors.append(worker)

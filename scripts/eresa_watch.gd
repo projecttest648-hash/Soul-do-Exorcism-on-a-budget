@@ -16,6 +16,16 @@ var changed=false
 var watching=false
 var veil
 var hush=0.
+var search=0.
+var last_spot=""
+var noise=0.
+var recent=0.
+var last_feet=Vector2.ZERO
+var threat=0.
+var landing=Vector2.ZERO
+var launch=Vector2.ZERO
+var next_throw=12.
+var blink=0.
 const SHUT=Color("1b1320")
 const RUST=Color("805345")
 const BRASS=Color("eab675")
@@ -28,7 +38,12 @@ func install(host):
 
 func hide_at(id):
 	var game=w.estate.g
+	var repeated=id==last_spot and recent>0
 	hiding="" if id=="unhide" else id
+	if hiding!="":
+		last_spot=id
+		recent=18.
+		search=randf_range(2.5,4.3) if (repeated or noise>0.) and w.estate.x.ending!=2 else 0.
 	game.actor.visible=hiding==""
 	game.mission.sounds.play("knock",-5,.64)
 	safety=4.
@@ -56,13 +71,42 @@ func tick(dt,at,sounds):
 	safety=maxf(0.,safety-dt)
 	locked=maxf(0.,locked-dt)
 	startle=maxf(0.,startle-dt)
+	recent=maxf(0.,recent-dt)
+	blink=maxf(0.,blink-dt)
+	noise=maxf(0.,noise-dt)
+	if last_feet!=Vector2.ZERO and last_feet.distance_to(at)>dt*83. and game.ext.input.sprint() and game.life.can_run():noise=2.8
+	last_feet=at
 	if hiding!="":
+		threat=0.
+		if search>0.:
+			search-=dt
+			if search<=0.:
+				hide_at("unhide")
+				game.life.fright(5.)
+				sounds.play("knock",-1,.6)
+				game.life.toast(book.t("Nahanap ka. Lumipat ng taguan.","It found you. Change hiding places."))
+				return
 		if hush>0.:
 			hush-=dt
-			if hush<=0.:
+			if hush<=0. and search<=0 and book.x.calm_until<=book.v.data.seconds:
+				book.x.calm_until=book.v.data.seconds+24
 				game.life.fright(-6)
 				sounds.play("wind",-8,.84)
 		return
+	if threat>0.:
+		threat-=dt
+		if threat<=0.:
+			sounds.play("knock",-3,.9)
+			if at.distance_to(landing)<26:
+				game.life.fright(7.)
+				game.life.tiredness(-10.)
+				blink=.55
+	elif elapsed>=next_throw and at.y<293:
+		next_throw=elapsed+randf_range(15.,31.)
+		threat=1.6
+		landing=at
+		launch=Vector2(112 if at.x>344 else 550,140)
+		sounds.play("wind",-4,1.32)
 	var toward=feet.direction_to(Vector2(188,64)).dot(facing)
 	if toward<-.25 and watching:changed=not changed
 	if toward>.35:watching=true
@@ -73,9 +117,9 @@ func tick(dt,at,sounds):
 	var upstairs=w.area!="eresa_hall"
 	# Stops dead when looked at. Slow retreat buys the player time.
 	var seen=feet.direction_to(behind).dot(facing)>.55
-	behind=behind.move_toward(at,(-11 if seen else 24))
+	behind=behind.move_toward(at,(-11 if seen and noise<=0. else (37 if noise>0. else 24)))
 	behind=behind.clamp(Vector2(77,150),Vector2(608,325))
-	next_step=elapsed+(.61 if upstairs else .87)+(1.5 if steps%4==0 else 0.)
+	next_step=elapsed+randf_range(.75,1.25)*(.37 if noise>0. else (.61 if upstairs else .87))+(randf_range(.7,1.7) if steps%4==0 else 0.)
 	if book.x.ending==1:next_step+=1.6
 	if not seen or upstairs:
 		sounds.play("estate_step",-3.-minf(14.,dist*.045),.84+.15*(steps%2))
@@ -104,6 +148,18 @@ func _draw():
 		draw_arc(Vector2(290,134),4,0,TAU,12,BRASS,2)
 		draw_circle(Vector2(290,134),10,Color(1.,.8,.4,.14+.08*sin(elapsed*3)))
 	if book.x.ending==2:return
+	if threat>0:
+		var u=clampf((1.6-threat)*.83,0.,1.)
+		var obj=launch.lerp(landing,u)-Vector2(0,55*sin(PI*u))
+		draw_circle(landing,26,Color("ae4a393f"))
+		draw_arc(landing,26,0,TAU,22,Color("ed9465"),1.5)
+		draw_set_transform(obj,u*TAU*1.6,Vector2.ONE)
+		draw_rect(Rect2(-9,-6,18,12),SHUT)
+		draw_rect(Rect2(-8,-5,16,10),RUST)
+		draw_rect(Rect2(-6,-4,2,8),BRASS)
+		draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	if blink>0:
+		draw_string(ThemeDB.fallback_font,feet-Vector2(13,60),"-10",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("ff9567"))
 	if w.area=="eresa_hall" and changed:
 		draw_rect(Rect2(158,48,64,33),Color("111726"))
 		for i in 3:
@@ -136,7 +192,8 @@ func overlay():
 			var r=Rect2(j*388,0,300,384) if vertical else Rect2(0,j*229,688,155)
 			veil.draw_rect(r,Color("080c16f6"))
 			veil.draw_rect(r.grow(-4),Color("322430"),false,2)
-		var x=140+fposmod(elapsed*73,400)
+		var x=344+sin(elapsed*6)*18 if search>0. else 140+fposmod(elapsed*73,400)
+		if search>0.:veil.draw_rect(Rect2(x-23,191,12,3),Color("ff714f"))
 		veil.draw_rect(Rect2(x,191,17,2),Color("efc28d"))
 	if startle<=0.:return
 	var u=1.-startle/.86

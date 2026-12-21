@@ -164,7 +164,7 @@ func is_indoor() -> bool:
 func adult_height() -> float:
 	if wild: return MANOR_HEIGHT if wild.in_manor() else 32.0
 	if not is_indoor(): return ADULT_HEIGHT
-	if kind in ["apartment","maya_home","albularyo_home","driver_home","nico_home","rivera","santos","reyes","hall","store","hardware","junk","hospital"]:
+	if kind in ["apartment","maya_home","albularyo_home","driver_home","nico_home","rivera","santos","reyes","navarro","dizon","hall","store","hardware","junk","hospital"]:
 		return HOME_HEIGHT
 	# These sites use distant scenery or vehicles instead of the room furniture set.
 	if kind in ["terminal","cemetery","campo_lane","wing_cemetery","bank","subdi","pier","drain","woods","village","depot","fair","island","garage90","busport"]:

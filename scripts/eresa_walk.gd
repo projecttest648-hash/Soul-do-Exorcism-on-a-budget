@@ -20,7 +20,14 @@ var keys
 var transition=.45
 var blocks=[]
 var done=false
+var paused=false
+var side_room=false
 var trail=[]
+const DECISIONS={
+	1:["Itali sa duyan|Tie it to the cradle","Ibulsa ang laso|Keep the ribbon","Nasa bulsa ni Luz ang laso. Humina ang mga yabag.|Luz keeps her ribbon. The footsteps fade."],
+	4:["Bilangin ang sakay|Count heads","Itala ang mga pangalan|Write their names","Naiwan ang mga pangalan sa pantalan. Kilala na ng mga pamilya ang mga sakay.|The list on the pier gives the families their names back."],
+	7:["Ikandado|Lock the door","Iwan ang susi kay Luz|Leave Luz the key","Isinuksok ni Isabel ang susi sa ilalim ng pinto. May daan palabas si Luz.|Isabel slides the key under the door. Luz has a way out."]
+}
 var page=""
 var who=""
 const NIGHT=Color("0a1120")
@@ -58,6 +65,7 @@ func enter(owner,i,recall):
 			trail=[[Vector2(164,225),"Kunin ang susi sa kaliwang upuan.|Take the key from the left pew."],[Vector2(344,167),"Pakinggan ang pakiusap ni Luz sa altar.|Listen to Luz at the altar."],[Vector2(344,312),"Isara ang pinto. Hindi mo na mababawi ang gabing ito.|Lock the door. You cannot undo that night."]]
 		5:
 			trail=[[Vector2(182,187),"Kunin ang kasunduan sa mesa ni Tomas.|Take the contract from Tomas’s desk."],[Vector2(530,174),"Buksan ang rehas pababa sa silong.|Open the gate down to the cellar."],[Vector2(144,191),"Siyasatin ang mga gamit ng pitong pasahero.|Examine the seven passengers’ belongings."],[Vector2(540,191),"Sundan ang liwanag sa lagusan.|Follow the light into the passage."],[Vector2(567,219),"Iangat ang takip. Bumalik sa mansiyon.|Lift the hatch. Return to the manor."]]
+	if not recall:step=maxi(0,book.x.trail)
 	change_room()
 
 func caption(y,px,c):
@@ -85,20 +93,53 @@ func change_room():
 		if stage==1:blocks=[Rect2(105,141,92,31),Rect2(384,154,61,40),Rect2(169,261,60,37)]
 		if stage==2:blocks=[Rect2(200,174,54,40),Rect2(392,248,64,40)]
 	title.text="%03d    ·    "%(51+case_id)+page
-	guide.text=book.p(trail[step][1])
+	prompt()
 	queue_redraw()
+
+func prompt():
+	if paused:
+		guide.text=book.t("Nakahinto    ·    Enter / A  Ituloy      Esc / B  Lumabas","Paused    ·    Enter / A  Resume      Esc / B  Leave")
+		keys.text=""
+		return
+	var pad=book.v.hint(5)+" / A"
+	guide.text=book.p(trail[step][1])
+	keys.text=pad+book.t("  Gamitin     ·     Start  Hinto     ·     Esc / B  Bumalik","  Use     ·     Start  Pause     ·     Esc / B  Back")
+	if case_id in DECISIONS and step==trail.size()-1:
+		var options=DECISIONS[case_id]
+		keys.text=pad+"   "+book.p(options[0])+"        /        F / X   "+book.p(options[1])
+	if case_id==5 and stage==1:
+		keys.text=pad+book.t("  Suriin     ·    Asul na arko sa kanan  /  Bodega","  Examine     ·    Blue arch at right  /  Storeroom")
+		if side_room:
+			title.text=book.t("056    ·    Bodega ng bangkero","056    ·    Boatman's storeroom")
+			guide.text=book.t("Suriin ang dalawang tala. Bumalik sa arko sa kaliwa.","Examine both records. Return to the arch at left.")
+			keys.text=pad+"     ·     "+str(int(book.x.relics&1)+int((book.x.relics>>1)&1))+" / 2"
+			blocks=[Rect2(115,144,58,39),Rect2(475,245,58,33),Rect2(342,221,56,31),Rect2(202,276,61,30)]
+		else:title.text="056    ·    "+page
+
 
 func handle(e):
 	if e is InputEventJoypadMotion or e is InputEventJoypadButton:g.ext.input.device=e.device
 	var use=false
 	var back=false
+	var alt=false
+	var pause_press=false
 	if e is InputEventKey and e.pressed and not e.echo:
 		use=e.keycode in [g.ext.input.bindings[5],KEY_ENTER]
 		back=e.keycode==KEY_ESCAPE
+		alt=e.keycode==KEY_F
+		pause_press=e.keycode==KEY_P
 	elif e is InputEventJoypadButton and e.pressed:
 		use=e.button_index==JOY_BUTTON_A
-		back=e.button_index in [JOY_BUTTON_B,JOY_BUTTON_START]
-	if back:leave(false)
+		back=e.button_index==JOY_BUTTON_B
+		pause_press=e.button_index==JOY_BUTTON_START
+		alt=e.button_index==JOY_BUTTON_X
+	if pause_press or (paused and use):
+		paused=not paused
+		prompt()
+		queue_redraw()
+	elif back:leave(false)
+	elif paused:return true
+	elif alt and case_id in DECISIONS and step==trail.size()-1:interact(true)
 	elif use:interact()
 	return true
 
@@ -109,20 +150,40 @@ func leave(won):
 	g.update_world()
 	if won and not replay:book.complete(case_id)
 
-func interact():
-	if done or transition>0.0:return
+func interact(alternate=false):
+	if done or paused or transition>0.0:return
+	if case_id==5 and stage==1:
+		if feet.distance_to(Vector2(78 if side_room else 607,225))<38:
+			side_room=not side_room
+			change_room()
+			feet=Vector2(110 if side_room else 570,225)
+			return
+		if side_room:
+			for j in 2:
+				if feet.distance_to([Vector2(143,202),Vector2(500,295)][j])>35:continue
+				if not replay and not (book.x.relics & (1<<j)):
+					book.x.relics|=1<<j
+					g.life.save()
+				prompt()
+				guide.text=book.t("Pasahero 8. Walang bayad. Kasama ng katiwala.","Passenger 8. Fare waived. With the caretaker.") if j==0 else book.t("Sa radyo, paulit-ulit ang tawag sa parola.","A voice keeps calling the lighthouse on the radio.")
+				g.mission.sounds.play("paper")
+			return
 	if feet.distance_to(trail[step][0])>38:
 		guide.text=book.t("Lumapit sa gintong ilaw.  ","Walk to the gold light.  ")+book.p(trail[step][1])
 		return
 	step+=1
 	g.mission.sounds.play("knock" if case_id==7 else "paper",-4)
 	if step==trail.size():
+		if alternate and not replay:book.x.memories|=1<<[1,4,7].find(case_id)
 		leave(true)
 		return
+	if not replay:
+		book.x.trail=step
+		g.life.save()
 	if case_id==5 and step in [2,4]:
 		change_room()
 		g.mission.sounds.play("wind",-6,.73)
-	else:guide.text=book.p(trail[step][1])
+	else:prompt()
 
 func free_at(at):
 	var lower=182 if case_id==5 and stage==2 else 145
@@ -134,7 +195,7 @@ func free_at(at):
 	return true
 
 func _process(dt):
-	if done:return
+	if done or paused:return
 	clock+=dt
 	transition=maxf(0.,transition-dt)
 	var dir=g.ext.input.direction()
@@ -319,6 +380,20 @@ func _draw():
 	elif case_id==4:pier()
 	else:cellar()
 	var p=trail[step][0]
+	if case_id==5 and stage==1:
+		var arch=Vector2(78 if side_room else 607,225)
+		box(arch.x-14,153,28,72,INK)
+		for d in [-1,1]:box(arch.x+d*14,154,3,70,ASH)
+		box(arch.x-17,150,35,4,MINT)
+		for j in 5:box(arch.x-15,211+j*3,30,1,ASH)
+		glow(arch,37,MINT)
+		if side_room:
+			p=arch
+			for j in 2:
+				var point=[Vector2(143,202),Vector2(500,295)][j]
+				box(point.x-9,point.y-31,18,12,WHITE)
+				for k in 3:box(point.x-6,point.y-29+k*3,12,1,OAK)
+				if not (book.x.relics & (1<<j)):glow(point,24,AMBER)
 	glow(p,34,AMBER)
 	draw_arc(p,16+sin(clock*3)*2,0,TAU,36,WHITE,1.5)
 	box(p.x-1,p.y-6,3,12,WHITE)
@@ -343,4 +418,5 @@ func _draw():
 	box(0,0,688,31,NIGHT)
 	box(0,323,688,61,NIGHT)
 	for y in [30,323]:box(125,y,438,1,OAK)
+	if paused:box(0,31,688,292,Color("060e1977"))
 	if transition>0:box(0,0,688,384,Color(.02,.04,.08,transition*1.9))

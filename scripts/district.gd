@@ -481,6 +481,16 @@ func route_point() -> Vector2:
 	if game.world.passage:
 		var north:bool=task_contact() in ["cemetery","wing_cemetery"] or (game.life.cases.ready() and game.life.cases.dest()=="cemetery")
 		return game.world.exits.cemetery if north else game.world.exits.exit
+	if tracked=="" and game.vigil.estate.resolved() and not game.vigil.estate.finished():
+		var tide=game.vigil.estate.tide
+		var place=game.world.kind
+		if tide.here():return Vector2.INF
+		var case_id=tide.x.coast
+		var target=tide.FILES[case_id][0]
+		if target=="treasury" and place!="municipio":target="municipio"
+		if game.world.exits.has(target):return game.world.exits[target]
+		if place in D.ROUTE:return game.city.edge(tide.DISTRICTS[case_id])
+		return game.world.exits.get("exit",Vector2.INF)
 	if game.expansion.has_route():return game.expansion.route()
 	if game.city.focus()!="":return game.city.marker()
 	if tracked=="": return game.mission.route_point()

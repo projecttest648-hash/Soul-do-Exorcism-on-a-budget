@@ -60,6 +60,11 @@ func _draw():
 		var k=112./g.player_sprite_height()
 		var h=64*k
 		draw_texture_rect_region(g.avatar.texture,Rect2(px-h*.5,py-g.frame_baseline(frame)*k,h,h),Rect2(frame%4*64,floori(frame/4.)*64,64,64),Color.WHITE if relieved else Color("c5d9e2"))
+		if t>.45 and (scare or relieved):
+			for side in [-1,1]:
+				var eye=Vector2(px+side*8,py-79)
+				draw_line(eye,eye+Vector2(side*6,3 if scare else -1),Color("412427"),2)
+			if relieved:draw_arc(Vector2(px,py-70),5,.3,PI-.3,8,Color("7f4332"),1.)
 		if scare:
 			var u=fposmod(t,1.)
 			draw_circle(Vector2(72,31+19*u),2,Color(.65,.95,1.,1.-u))

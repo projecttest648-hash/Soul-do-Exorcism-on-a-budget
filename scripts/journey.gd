@@ -175,6 +175,7 @@ func use_tool():
 		return
 	var i:int=state.tool
 	if not g.expansion.iv.use_tool(i):return
+	g.gesture.perform(["radio","camera","lamp"][i])
 	var reach:float=43+state.gear[i]*17
 	var here:Vector2=g.pos*SCALE
 	if is_instance_valid(encounter) and encounter.position.distance_to(here)<reach:
@@ -590,6 +591,7 @@ func personal():
 	open("work")
 
 func trading() -> bool:
+	if g.world.kind in g.expansion.HOURS and g.expansion.closed(g.world.kind):return false
 	if is_instance_valid(g.ext.view) and g.ext.view.level>=2 and g.world.kind in ["store","botika","hardware","kapehan"]:return false
 	return g.world.kind in ["store","botika","hardware","kapehan","net","terminal"]
 

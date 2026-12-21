@@ -331,9 +331,12 @@ func react(origin:Vector2,active:bool) -> void:
   person.alarmed=detect
   if detect:
    person.sprite.face(origin-person.feet.position)
+   var flinch=person.sprite.create_tween()
+   flinch.tween_property(person.sprite,"position:y",person.sprite.position.y-3.,.09)
+   flinch.tween_property(person.sprite,"position:y",person.sprite.position.y,.21)
    if not is_instance_valid(person.alert):
     person.alert=Label.new()
-    person.alert.text="!"
+    person.alert.text=["!","?!","…"][posmod(person.profile,3)]
     person.alert.position=Vector2(-3,-world.adult_height()-16)
     person.alert.add_theme_color_override("font_color",Color("#ffcb66"))
     person.alert.add_theme_constant_override("outline_size",4)

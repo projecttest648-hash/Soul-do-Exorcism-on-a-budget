@@ -70,6 +70,7 @@ var ui: Control
 var art: Control
 var modal: Control
 var avatar: Sprite2D
+var gesture
 var actor: Node2D
 var prompt: Button
 var quest_drawer: PanelContainer
@@ -588,7 +589,7 @@ func sync_time() -> void:
 	time_button.size = Vector2(198,44)
 	area_time.text = tr("Barangay San Isidro  ·  Maynila")+"  ·  "+tr(time_button.phase)
 	if is_instance_valid(night_material):
-		night_material.set_shader_parameter("daylight",light if not world.is_indoor() or world.kind in ["bank","cemetery","campo_lane","wing_cemetery","subdi","woods","village","pier","drain"] else (0.0 if night else 1.0))
+		night_material.set_shader_parameter("daylight",light if not world.is_indoor() or world.kind in ["bank","cemetery","campo_lane","wing_cemetery","subdi","woods","village","pier","drain"] else smoothstep(.07,.91,light))
 		night_material.set_shader_parameter("haunted",night and mission_active())
 	if is_instance_valid(haunting):
 		haunting.visible = night
@@ -785,6 +786,9 @@ func spawn_player() -> void:
 	avatar.scale = Vector2.ONE*(visible_height/float(player_sprite_height()))
 	avatar.offset.y = -32
 	actor.add_child(avatar)
+	gesture=preload("res://scripts/field_motion.gd").new()
+	actor.add_child(gesture)
+	gesture.setup(self,visible_height)
 	var label := text(actor,player_name,14,GOLD)
 	label.name="PlayerTag"
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -982,6 +986,8 @@ func update_world() -> void:
 		var action: String = world.place_names.get(nearby,{"board":"Kausapin si Dado","npc":"Kausapin ang may-ari","elena":"Kausapin si Elena"}.get(nearby,""))
 		if nearby_resident != null and nearby != "board":
 			action = life.t("Kausapin ang bisita","Talk to visitor") if nearby_resident.display_name=="Bisita" else tr("Kausapin si %s") % nearby_resident.display_name
+		if nearby in expansion.HOURS and expansion.closed(nearby):
+			action=life.t("Sarado    ","Closed    ")+expansion.schedule(nearby)
 		if nearby.begins_with("spirit:"):
 			action = tr("Payapain: %s") % tr(Haunting.SPIRIT_NAMES[nearby.trim_prefix("spirit:")])
 		prompt.text = hint if hint!="" else vigil.hint(5)+"  "+tr(action)
@@ -1001,7 +1007,9 @@ func resident_dialogue() -> Array:
 	match nearby_resident.action:
 		"guest":
 			var echo=vigil.estate.rumor(nearby_resident.profile)
-			if echo!="":return [echo,""]
+			if echo!="":
+				var id=nearby_resident.profile%12
+				return [echo,"bay"+str(id) if id else "echo170_"+str(vigil.estate.x.ending*2+int(world.kind not in ["hub","apartment_map"]))]
 			var guest:String=nearby_resident.display_name
 			if guest=="Bisita":
 				guest=Townsfolk.NEIGHBORS[nearby_resident.profile%Townsfolk.NEIGHBORS.size()][0]
@@ -1047,6 +1055,13 @@ func interact() -> void:
 	if world.wild:
 		world.wild.interact(self,nearby)
 		return
+	if is_instance_valid(nearby_resident) and is_instance_valid(nearby_resident.feet):
+		var offset=nearby_resident.feet.position-pos*IndoorResidents.ROOM_SIZE
+		if offset.length()>1:
+			facing=HumanWalk.direction_row(offset)
+			update_sprite(false)
+			nearby_resident.sprite.face(-offset)
+			gesture.perform("talk")
 	if expansion.interact(nearby):return
 	if life.interact(nearby): return
 	if nearby == "guest" and nearby_resident != null:
@@ -1125,7 +1140,7 @@ func close_modal() -> void:
 	if is_instance_valid(modal):
 		modal.hide()
 		# A replacement can be opened in the same frame, before queue_free releases the name.
-		if modal.name in ["Silangan","Excursion","Gabi","Haunt112","EresaHunt","EresaWalk"]:
+		if modal.name in ["Silangan","Excursion","Gabi","Haunt112","EresaHunt","EresaWalk","TideLens","TideRite"]:
 			modal.name="Retired_%d"%modal.get_instance_id()
 		modal.queue_free()
 		modal = null

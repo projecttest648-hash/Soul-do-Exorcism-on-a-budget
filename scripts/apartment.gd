@@ -2,9 +2,9 @@ extends Node2D
 ## Shared home plan in PixelWorld's 688 x 384 grid. Reflect around the
 ## entry aisle so mirrored homes keep the same exit and both open doorways.
 const PRIVATE := ["apartment","albularyo_home","driver_home","maya_home","nico_home"]
-const FAMILY := ["rivera","santos","reyes"]
+const FAMILY := ["rivera","santos","reyes","navarro","dizon"]
 const HOMES := PRIVATE + FAMILY
-const MIRRORED := ["albularyo_home","nico_home","rivera","reyes"]
+const MIRRORED := ["albularyo_home","nico_home","rivera","reyes","dizon"]
 # Lounge upholstery, pillow, floor runner and centre rug tint.
 const COLORS := {
 	"apartment":["366365","b45835","9a503b","ffffff"],
@@ -14,7 +14,9 @@ const COLORS := {
 	"nico_home":["724538","c78a3c","445571","d4dcff"],
 	"rivera":["82473a","e2a95a","8d4b40","ffdfb0"],
 	"santos":["664056","c38757","67435c","f1c5de"],
-	"reyes":["3a5f52","a24a4e","40635b","bce7cb"]
+	"reyes":["3a5f52","a24a4e","40635b","bce7cb"],
+	"navarro":["384b6a","d49745","346475","b5cadf"],
+	"dizon":["397169","e09562","9d5438","f5d392"]
 }
 var room_id: String
 var fabric: Array
@@ -96,7 +98,7 @@ func work_corner(w) -> void:
 			w.furnishing(w.ORIGIN_PROPS,1,shelf,Vector2(74,79),shelf_base)
 			w.furnishing(w.ORIGIN_PROPS,0,bench,Vector2(103,82),bench_base)
 			w.furnishing(w.PROPS,14,side,Vector2(42,51),side_base)
-		"driver_home":
+		"driver_home","navarro":
 			w.furnishing(w.INTERIOR,2,shelf,Vector2(82,82),shelf_base)
 			w.furnishing(w.ORIGIN_PROPS,2,bench,Vector2(102,82),bench_base)
 			w.furnishing(w.ORIGIN_PROPS,3,side,Vector2(47,55),side_base)
@@ -108,7 +110,7 @@ func work_corner(w) -> void:
 			w.furnishing(w.ORIGIN_PROPS,6,shelf,Vector2(80,84),shelf_base)
 			w.furnishing(w.ORIGIN_PROPS,7,bench,Vector2(100,83),bench_base)
 			w.furnishing(w.INTERIOR,3,side,Vector2(39,52),side_base)
-		"rivera":
+		"rivera","dizon":
 			w.furnishing(w.INTERIOR,2,shelf,Vector2(85,80),shelf_base)
 			w.furnishing(w.PROPS,1,bench,Vector2(90,78),bench_base)
 			w.furnishing(w.PROPS,14,side,Vector2(42,51),side_base)
@@ -316,6 +318,42 @@ func television():
 	r(378,317,28,1,HONEY)
 
 func keepsakes():
+	if room_id=="navarro":
+		# The workshop's radio, twin speakers, copper antenna and tuning scale.
+		r(294,85,99,5,BEAM)
+		r(296,86,95,1,HONEY)
+		r(301,56,85,29,INK)
+		r(303,58,81,25,"8e5535")
+		for x in [314,373]:
+			draw_circle(Vector2(x,71),10,Color(INK))
+			draw_circle(Vector2(x,71),7,Color("54444a"))
+			draw_circle(Vector2(x,71),4,Color("302938"))
+			draw_circle(Vector2(x,70),2,Color(HONEY))
+		r(326,61,35,13,INK)
+		r(328,63,31,9,"9fcab9")
+		for i in 10:r(329+3*i,64,1,3+i%3,"365454")
+		r(349,63,1,9,"c44732")
+		for i in 5:r(328+i*7,76,4,5,HONEY)
+		draw_line(Vector2(378,56),Vector2(354,43),Color("ceaa78"),2)
+	if room_id=="dizon":
+		# Knotted fishing net and cork floats hanging from the rafters.
+		for j in 12:
+			var x=288+j*9
+			var h=roundi(sin(j*PI/11)*15)
+			for i in 4:
+				var y=52+h+i*6
+				draw_line(Vector2(x,y),Vector2(x+9,y+5),Color("d3bd8e"),1)
+				draw_line(Vector2(x,y+5),Vector2(x+9,y),Color("d3bd8e"),1)
+			if j%2==0:
+				r(x,50+h,6,5,"a45238")
+				r(x+1,51+h,4,1,LINEN)
+		for x in [118,134,150]:
+			r(x,55,1,7,LINEN)
+			r(x-2,63,6,12,"607782")
+			r(x,64,2,9,"c4d6c8")
+			r(x-2,76,6,3,"9cb4af")
+			r(x+1,66,2,2,INK)
+
 	# Small details from each family's story, away from the walking lanes.
 	match room_id:
 		"driver_home":
