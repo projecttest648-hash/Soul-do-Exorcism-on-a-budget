@@ -1,0 +1,4 @@
+{
+  "text": "{\"error_format_version\":1,\"error\":{\"code\":\"timeout\",\"retryable\":true,\"detail\":\"The media request timed out. Please retry.\",\"downstream_status\":504,\"attempt_id\":\"c90aadf9-3a11-4708-af1d-2accc7a6bb1b\",\"origin_stage\":\"mango_request\",\"root_cause_known\":true,\"fallback_emitted\":true,\"failure_kind\":\"transport_timeout\",\"source_retryable\":true,\"downstream_request_id\":\"c90aadf9-3a11-4708-af1d-2accc7a6bb1b\"}}",
+  "attachments": []
+}

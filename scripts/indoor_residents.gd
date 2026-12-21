@@ -1,0 +1,78 @@
+extends "res://scripts/townsfolk.gd"
+
+const D=preload("res://scripts/district_data.gd")
+# Quest contacts stay available regardless of the hour, even on the night shift.
+func populate(key: String, map, host_id: int) -> void:
+ setup(map)
+ # The screening rooms have reserved seats and no roaming crowd.
+ if key in D.SCREENS or key in ["ligaya_2f","campo_lane"]:return
+ if key=="cinema":
+  var clerk=D.ROOMS[key]
+  add_host(0,map.host_path,clerk[2],clerk[3],"district_host",46.0)
+  return
+ if key in D.ROOMS:
+  var data:Array=D.ROOMS[key]
+  var index:=D.ROOMS.keys().find(key)
+  var look:int=[0,5,4,7,5,0,6,5,2,7,4,6,5,4,7,5,3,0,6,2,4,0,7,3,5,0,5,3][index%28]
+  if key in ["cemetery","wing_cemetery"]:
+   add_host(HumanWalk.Look.EDDIE,map.host_path,data[2],data[3],"district_host",42.0)
+   dress(people[0].sprite,6)
+   people[0].sprite.material.set_shader_parameter("shirt",Color("819775"))
+   return
+  if key in ["church","wing_church"]:
+   add_host(HumanWalk.Look.LITA,map.host_path,data[2],data[3],"district_host",48.0)
+   dress(people[0].sprite,6)
+   people[0].sprite.material.set_shader_parameter("shirt",Color("af8098"))
+   return
+  if not map.host_path.is_empty():
+   var actor:int={"municipio":5,"kapehan":3,"civil":7,"treasury":4,"welfare":5,"permits":0,"engineering":2,"mayor":5}.get(key,look)
+   add_host(actor,map.host_path,data[2],data[3],"district_host",56.0)
+   dress(people[0].sprite,(index*7)%NEIGHBORS.size())
+   people[0].sprite.material.set_shader_parameter("shirt",Color("f7ead6" if key!="kapehan" else "bc7654"))
+   return
+  if key=="botika":
+   var counter:Vector2=map.npc_positions.botika
+   add_host(HumanWalk.Look.LITA,[counter,counter+Vector2(43,0),counter+Vector2(-24,0)],data[2],data[3],"district_host",56.0)
+   dress(people[0].sprite,6)
+   people[0].sprite.material.set_shader_parameter("shirt",Color("e5f6ec"))
+   return
+  if map.home_plan:
+   # Keep the middle aisle and the two case markers free during visits.
+   var k=map.home_plan.FAMILY.find(key)
+   var host_look:int=[HumanWalk.Look.LITA,HumanWalk.Look.NENA,HumanWalk.Look.EDDIE][k]
+   add_host(host_look,[map.npc_positions[key],Vector2(297,235),Vector2(311,268)],data[2],data[3],"district_host",36.0)
+   add_host([1,4,2][k],[Vector2(386,217),Vector2(377,266),Vector2(389,180)],["Lina","Toto","Luis"][k],"","relative101",28)
+  else:
+   add_host(look,[Vector2(333,178),Vector2(356,228),Vector2(333,256)],data[2],data[3],"district_host",45.0)
+  dress(people[0].sprite,(index*7)%NEIGHBORS.size())
+  return
+ if host_id<0: return
+ var start: Vector2 = world.npc_positions[area]
+ match key:
+  "hall":
+   add_host(host_id,[start,Vector2(303,156),Vector2(388,156)],"Dado","May ipapakita ako sa Raket Board.","board",62.0)
+  "store":
+   add_host(host_id,[start,Vector2(226,182),Vector2(287,182)],"Aling Nena","Ikaw ba ang pinapunta ni Dado?","npc",60.0)
+  "hardware":
+   add_host(host_id,[start,Vector2(373,199),Vector2(337,217),Vector2(370,236)],"Mang Eddie","Sandali, ibababa ko muna ang tools.","npc")
+  "junk":
+   add_host(host_id,[start,Vector2(394,180),Vector2(443,193),Vector2(436,231)],"Mang Boy","Naghahanap ka ba ng lumang talaan?","npc")
+
+func add_host(id: int, route: Array[Vector2], who: String, line: String, action: String, reach := 40.0) -> void:
+ var person := add_resident(id,route[0],who,line)
+ person.route = route
+ person.action = action
+ person.reach = reach
+
+func at_clear_spot(p: Vector2, passing:=false) -> bool:
+ if area in ["church","wing_church"] and absf(p.x-344)<44:return false
+ if area in ["cemetery","wing_cemetery"] and absf(p.x-344)<41:return false
+ if area in D.LUNTIAN and D.LIFT_ZONE.grow(12).has_point(p):return false
+ return super.at_clear_spot(p,passing)
+
+func blocks(point: Vector2) -> bool:
+ for person in people:
+  if not person.feet.visible:continue
+  var distance := (person.feet.position-point).abs()
+  if distance.x < 8.0 and distance.y < 5.0: return true
+ return false

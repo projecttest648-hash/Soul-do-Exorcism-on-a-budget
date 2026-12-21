@@ -1,0 +1,35 @@
+﻿Soul-do v116   /   Local playtest
+Moving title spirits in v116.
+Dissipating title smoke in v115.
+Title lighting and apparition shader update in v114.
+UI, map markers, rooms, lighting and cutscene polish in v113.
+Original game and art from the Soul-do project. Additional game scripts,
+procedural weather, sound design and story additions in this build.
+
+The 58 remastered, 48 v63, 31 v73, 58 v75 and 25 v90 Filipino clips use the local Filipino medium
+Piper model by Ihor Shevchuk, with offline prosody, timing, pitch, EQ and
+reverb adjustments. Model card and credit information follow.
+
+https://huggingface.co/IhorShevchuk/piper-voice-tl-filipino
+CC BY-NC-SA 4.0    https://creativecommons.org/licenses/by-nc-sa/4.0/
+Training data credited to Ridhesh Bhati, Ridhesh34/filipino-tts-10k.
+Base model credited to id_ID-news_tts-medium.
+The model itself is not bundled. These new Filipino audio clips are
+provided for noncommercial playtesting under CC BY-NC-SA 4.0.
+Review the voice assets before commercial distribution.
+
+The 58 v60, 48 v63, 31 v73, 58 v75 and 25 v90 English clips were synthesized locally with Kokoro.
+Earlier project audio, music and voice tracks are retained.
+Godot engine and third-party notices accompany this game.
+
+Market stalls and merchandise pixel art created for Soul-do v94.
+
+Avenida passenger shelters, jeepney liveries and route boards created for Soul-do v94.
+
+Hand-held umbrella animation and shared rain poses created for Soul-do v94.
+
+The four v94 Filipino TODA lines use the same offline Piper model. The four English lines use local Kokoro. Original district scenes, weather, field tests and neighborhood stories created for Soul-do v94.
+
+v101 includes 123 Filipino clips rendered with the local Piper voice and 123 English clips rendered with local Kokoro. Character dialogue, short film and memory scenes are part of Soul-do.
+
+Chapter IV adds 34 Tagalog and 34 English clips generated locally with the Piper Filipino voice and Kokoro models credited above. The new encounters, story and animations use the existing Soul-do sprite atlases.
