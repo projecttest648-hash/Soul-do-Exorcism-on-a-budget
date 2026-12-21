@@ -1,0 +1,148 @@
+extends Node2D
+## A pursuer heard on the boards, distinct from the visible mother and child.
+var w
+var hiding=""
+var behind=Vector2(344,146)
+var elapsed=0.
+var next_step=2.
+var steps=0
+var locked=0.
+var startle=0.
+var safety=0.
+var once=false
+var facing=Vector2.UP
+var feet=Vector2.ZERO
+var changed=false
+var watching=false
+var veil
+var hush=0.
+const SHUT=Color("1b1320")
+const RUST=Color("805345")
+const BRASS=Color("eab675")
+func install(host):
+	w=host
+	veil=Node2D.new()
+	veil.z_index=420
+	add_child(veil)
+	veil.draw.connect(overlay)
+
+func hide_at(id):
+	var game=w.estate.g
+	hiding="" if id=="unhide" else id
+	game.actor.visible=hiding==""
+	game.mission.sounds.play("knock",-5,.64)
+	safety=4.
+	if hiding!="":
+		locked=0.
+		behind=Vector2(344,175)
+		w.settle(game.mission.sounds)
+		game.life.toast(w.estate.t("Wag kang gagalaw. Pakinggan mo ang mga yapak.","Stay still. Listen to the footsteps."))
+		hush=1.4
+	game.update_world()
+	veil.queue_redraw()
+
+func tick(dt,at,sounds):
+	var book=w.estate
+	if not book or not book.open():return
+	var game=book.g
+	feet=at
+	elapsed+=dt
+	queue_redraw()
+	veil.queue_redraw()
+	if book.x.ending==2:
+		locked=0.
+		startle=0.
+		return
+	safety=maxf(0.,safety-dt)
+	locked=maxf(0.,locked-dt)
+	startle=maxf(0.,startle-dt)
+	if hiding!="":
+		if hush>0.:
+			hush-=dt
+			if hush<=0.:
+				game.life.fright(-6)
+				sounds.play("wind",-8,.84)
+		return
+	var toward=feet.direction_to(Vector2(188,64)).dot(facing)
+	if toward<-.25 and watching:changed=not changed
+	if toward>.35:watching=true
+	elif toward<-.25:watching=false
+	if elapsed<next_step or safety>0.:return
+	steps+=1
+	var dist=behind.distance_to(at)
+	var upstairs=w.area!="eresa_hall"
+	# Stops dead when looked at. Slow retreat buys the player time.
+	var seen=feet.direction_to(behind).dot(facing)>.55
+	behind=behind.move_toward(at,(-11 if seen else 24))
+	behind=behind.clamp(Vector2(77,150),Vector2(608,325))
+	next_step=elapsed+(.61 if upstairs else .87)+(1.5 if steps%4==0 else 0.)
+	if book.x.ending==1:next_step+=1.6
+	if not seen or upstairs:
+		sounds.play("estate_step",-3.-minf(14.,dist*.045),.84+.15*(steps%2))
+	if w.area in w.ROOMS and not once and steps>=5 and at.y<305 and book.x.n<10:
+		locked=5.5
+		once=true
+		sounds.play("knock",1,.53)
+		game.life.toast(book.t("Kumandado ang pinto. Huwag maingay.","The door locked. Keep quiet."))
+	if not seen and dist<42 and steps>3:
+		var fear=game.life.state.fear
+		safety=12.
+		behind=Vector2(590 if at.x<344 else 92,170)
+		if fear>=65 and book.v.prefs.flash and not book.v.prefs.low:
+			startle=.86
+			sounds.play("appear",-4,.76)
+		else:sounds.play("wind",-5,.76)
+		game.life.fright(4)
+
+func _draw():
+	if not w.estate or not w.estate.open():return
+	var book=w.estate
+	if w.area=="eresa_hall" and book.x.n>=6:
+		for i in 6:
+			draw_rect(Rect2(277,119+i*5,26,5),SHUT)
+			draw_rect(Rect2(277,119+i*5,26,1),RUST)
+		draw_arc(Vector2(290,134),4,0,TAU,12,BRASS,2)
+		draw_circle(Vector2(290,134),10,Color(1.,.8,.4,.14+.08*sin(elapsed*3)))
+	if book.x.ending==2:return
+	if w.area=="eresa_hall" and changed:
+		draw_rect(Rect2(158,48,64,33),Color("111726"))
+		for i in 3:
+			var x=169+i*19
+			draw_circle(Vector2(x,64-4*(i%2)),8,SHUT)
+			draw_rect(Rect2(x-8,70,16,10),SHUT)
+			for dx in [-3,3]:draw_rect(Rect2(x+dx,63-4*(i%2),2,2),BRASS)
+	# The watcher's face is confined to the glass, never drawn in the room.
+	if w.area in ["eresa_hall","eresa_suite"]:
+		var c=Vector2(465,105) if w.area=="eresa_hall" else Vector2(517,80)
+		if feet.distance_to(c)<160. and sin(elapsed*1.43)>.0:
+			var tex=book.cast.frame("Maniningil",elapsed)
+			draw_texture_rect_region(tex,Rect2(c-Vector2(12,18),Vector2(24,36)),Rect2(11,2,26,40),Color(.7,1.,1.,.78))
+			draw_line(c+Vector2(-10,10),c+Vector2(9,-12),Color("a5e4eb8e"))
+	if locked>0.:
+		for s in [-1,1]:
+			var x=344+roundf(s*(16+31*smoothstep(5.15,5.5,locked)))
+			draw_rect(Rect2(x-16,313,32,51),SHUT)
+			for j in 4:draw_rect(Rect2(x-15+j*8,315,6,46),RUST)
+			for y in [322,353]:draw_rect(Rect2(x-16,y,32,4),SHUT)
+		draw_rect(Rect2(337,334,14,10),BRASS)
+		draw_rect(Rect2(343,336,2,5),SHUT)
+
+func overlay():
+	if not w.estate:return
+	if hiding!="":
+		veil.draw_rect(Rect2(0,0,688,384),Color("050816ac"))
+		var vertical=hiding=="wardrobe"
+		for j in [0,1]:
+			var r=Rect2(j*388,0,300,384) if vertical else Rect2(0,j*229,688,155)
+			veil.draw_rect(r,Color("080c16f6"))
+			veil.draw_rect(r.grow(-4),Color("322430"),false,2)
+		var x=140+fposmod(elapsed*73,400)
+		veil.draw_rect(Rect2(x,191,17,2),Color("efc28d"))
+	if startle<=0.:return
+	var u=1.-startle/.86
+	var a=minf(1.,startle*3.)
+	veil.draw_rect(Rect2(0,0,688,384),Color(.02,.025,.06,.76*a))
+	var tex=w.estate.cast.frame("Maniningil",elapsed,true,false,"dash")
+	var height=132+120*smoothstep(.0,.33,u)
+	veil.draw_texture_rect_region(tex,Rect2(Vector2(344,192)-Vector2(.43,.5)*height,Vector2(.86,1)*height),Rect2(9,1,30,35),Color(1,.78,.64,a))
+	for j in [0,1]:veil.draw_rect(Rect2(0,329*j,688,55),SHUT)

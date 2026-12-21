@@ -3,7 +3,7 @@ extends Node
 const HZ := 22050
 var cache := {}
 
-const PROCEDURAL := ["sms","knock","ball","horn","key","paper","flicker","wind","appear","bell145","static145","eresa_piano"]
+const PROCEDURAL := ["sms","knock","ball","horn","key","paper","flicker","wind","appear","bell145","static145","eresa_piano","estate_step"]
 var level := .8
 
 func set_level(value:float) -> void:
@@ -56,6 +56,9 @@ func synth(cue: String) -> AudioStreamWAV:
 				var u := t if t<0.34 else t-0.34
 				var d := 0.18 if t<0.34 else 0.38
 				s = (sin(398*a)+sin(493*a)+0.31*sin(796*a))*0.25*smoothstep(0,0.014,u)*(1-smoothstep(d,d+0.045,u))
+			"estate_step":
+				s=(.51*sin(97*a)+.22*sin(158*a)+n*.31)*exp(-24*t)
+				if t>.084:s+=(.31*sin(83*a)+.16*n)*exp(-27*(t-.084))
 			"eresa_piano":
 				# Detuned strings, quick hammer contact and damping of the high partials.
 				var strings=sin(261.63*a)+.45*sin(262.26*a)

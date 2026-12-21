@@ -2,6 +2,7 @@ extends Control
 ## Letterbox dioramas, timed to the testimony. A page stays open when the clip ends.
 var book
 var cue=""
+var listener=false
 var who=""
 var t=0.
 var low=false
@@ -45,6 +46,26 @@ func halo(p,c,r):
 func _draw():
 	var cast=book.cast
 	var voice=book.g.mission.voice
+	if listener:
+		draw_rect(Rect2(Vector2.ZERO,size),INK)
+		var g=book.g
+		var scare=cue in ["glass","boss","c58","retry","chase"]
+		var relieved=cue=="end2"
+		var startle=exp(-3.*t) if scare else 0.
+		var breath=sin(t*(9. if scare else 3.2))
+		halo(Vector2(45,55),RED if scare else TIDE,52.)
+		var px=roundf(47+5*startle*sin(29*t))
+		var py=roundf(105+breath*1.6-10*startle)
+		var frame=1 if t>.43 or not scare else 5
+		var k=112./g.player_sprite_height()
+		var h=64*k
+		draw_texture_rect_region(g.avatar.texture,Rect2(px-h*.5,py-g.frame_baseline(frame)*k,h,h),Rect2(frame%4*64,floori(frame/4.)*64,64,64),Color.WHITE if relieved else Color("c5d9e2"))
+		if scare:
+			var u=fposmod(t,1.)
+			draw_circle(Vector2(72,31+19*u),2,Color(.65,.95,1.,1.-u))
+			for i in 3:box(8+6*i,18-i*3,2,7,Color("ffb172"))
+		draw_rect(Rect2(Vector2.ZERO,size),Color("896b4b"),false,2)
+		return
 	if portrait:
 		draw_rect(Rect2(Vector2.ZERO,size),INK)
 		halo(Vector2(47,46),RED if who=="Maniningil" else TIDE,58)
@@ -75,6 +96,17 @@ func _draw():
 			for j in 4:
 				box(x+j*4+1,y+3,2,3,WARM if (j+3*i)%5==0 else TIDE)
 	match cue:
+		"c52":
+			box(-mid,50,mid*2,40,Color("2e242d"))
+			for i in 10:box(-mid,50+i*4,mid*2,1,Color("49323a"))
+			box(27,16,60,49,INK)
+			for j in 5:
+				box(30+j*11,18,4,34,COPPER)
+				box(30+j*11,55,6,10,COPPER)
+			box(26,52,63,4,WARM)
+			halo(Vector2(52,38),MINT,27)
+			cast.paint(self,"Luz",Vector2(-90+104*ease,74),t,46,0.,"walk")
+			for i in 17:box(16+i*2,41+sin(t*3+i*.21)*3,2,5,Color("438ab9"))
 		"c55":
 			# Seven fares on the river. Their lanterns wink out as the boat arrives.
 			box(-mid,45,mid*2+2,44,Color("224051"))

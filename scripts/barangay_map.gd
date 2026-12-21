@@ -372,7 +372,8 @@ func _draw() -> void:
 			for key in wild.points:
 				var at:=pos(wild.points[key])
 				draw_circle(at,4,INK)
-				draw_circle(at,2.5,GOLD if wild.passage(key) else MINT)
+				draw_circle(at,2.5,MINT if wild.passage(key) else GOLD)
+			if wild.area=="eresa_hall" and game.vigil.estate.open() and game.vigil.estate.x.n>=6:draw_circle(pos(Vector2(290,150)),2.5,MINT)
 			if wild.in_manor():
 				for footprint in wild.interior_feet:pad(footprint,Color("554347"))
 		else:
@@ -380,10 +381,11 @@ func _draw() -> void:
 				for y in [0,384]:
 					draw_texture_rect_region(wild.scenery.texture,Rect2(Vector2.ZERO,size),Rect2(0,y,688,384))
 			else:draw_texture_rect(wild.scenery.texture,Rect2(Vector2.ZERO,size),false)
+			if wild.area=="eresa_hall" and game.vigil.estate.open() and game.vigil.estate.x.n>=6:diamond(pos(Vector2(290,150)),7,MINT)
 			for key in wild.points:
 				var point:=pos(wild.points[key])
 				diamond(point,10,INK)
-				diamond(point,7,GOLD if wild.passage(key) else MINT)
+				diamond(point,7,MINT if wild.passage(key) else GOLD)
 	else:
 		ground()
 	hits.clear()

@@ -63,6 +63,11 @@ const COURT = [Vector2(177,191),Vector2(233,204),Vector2(274,200),Vector2(350,21
 	Vector2(390,201),Vector2(484,209),Vector2(541,194),Vector2(545,231),
 	Vector2(471,261),Vector2(445,282),Vector2(271,284),Vector2(221,263)]
 const CLUES = {
+	"cellar":["Buksan ang lagusan","Open the cellar hatch"],
+	"bed":["Magtago sa ilalim ng kama","Hide under the bed"],
+	"wardrobe":["Magtago sa aparador","Hide in the wardrobe"],
+	"unhide":["Lumabas sa taguan","Leave hiding"],
+	"barred":["Hintaying bumukas ang pinto","Wait for the door to unlock"],
 	"bell":["Suriin ang kampana","Examine the bell","May tali pa ang kampana. Nakabaon sa lupa ang dulo nito. May humila mula sa ilalim.","The bell rope runs into the earth. Something pulled it from below."],
 	"book":["Basahin ang talaan","Read the register","Huling tala ng katiwala. “Inilibing namin silang pito. Pagbalik sa bahay, walo ang nakahain.”","The caretaker’s last entry. “We buried seven. When we came home, the table was set for eight.”"],
 	"hut":["Silipin ang kubo","Peer inside the hut","May pitong pares ng putikang sapatos. May bakas ng mga paang papunta sa mansiyon.","Seven pairs of muddy shoes. Bare footprints lead to the manor."],
@@ -214,6 +219,7 @@ func draw_flock():
 
 var estate
 var draft
+var watch
 var apparition=""
 var dissolve=0.
 var area:String
@@ -282,6 +288,9 @@ func setup(world, key:String):
 			echoes = ROOMS[key].echoes
 	if in_manor():
 		manor_fittings()
+		watch=preload("res://scripts/eresa_watch.gd").new()
+		add_child(watch)
+		watch.install(self)
 		draft=preload("res://scripts/eresa_draft.gd").new()
 		draft.room=IDS.find(key)-2
 		draft.z_index=-5
@@ -369,6 +378,13 @@ func walkable(p:Vector2) -> bool:
 	return false
 
 func action_at(p:Vector2) -> String:
+	if watch and estate and estate.open():
+		if watch.hiding!="":return "unhide"
+		if area=="eresa_hall" and estate.x.n>=6 and p.distance_to(Vector2(290,150))<26:return "cellar"
+		if area=="eresa_suite":
+			if p.distance_to(Vector2(590,144))<29:return "wardrobe"
+			if p.distance_to(Vector2(187,159))<23:return "bed"
+		if watch.locked>0. and p.distance_to(Vector2(344,350))<34:return "barred"
 	if area=="eresa_hall" and p.y<134 and absf(p.x-344)<39:return "stairs"
 	if area=="eresa_landing" and p.y>302 and absf(p.x-344)<53:return "downstairs"
 	if area in ROOMS and p.y>326 and absf(p.x-344)<36:return "corridor"
@@ -387,11 +403,20 @@ func cross_floor(g, at:Vector2, dy:float) -> bool:
 	if area=="eresa_hall" and dy<0 and at.y<=106 and absf(at.x-344)<39:
 		interact(g,"stairs")
 		return true
+	if watch and watch.locked>0.:return false
 	if dy<=0 or at.y<368 or not walkable(Vector2(at.x,367)):return false
 	interact(g,"outside" if area=="eresa_hall" else ("downstairs" if area=="eresa_landing" else "corridor"))
 	return true
 
 func interact(g, id:String):
+	if watch and estate and estate.open():
+		if id=="cellar":
+			estate.walk(5,true)
+			return
+		if id in ["wardrobe","bed","unhide"]:
+			watch.hide_at(id)
+			return
+		if (id in ["corridor","barred"] and watch.locked>0.) or watch.hiding!="":return
 	if not points.has(id):return
 	if id in DOORS:
 		g.facing=3
@@ -417,6 +442,7 @@ func interact(g, id:String):
 
 func follow(feet:Vector2, facing:int):
 	var dir:Vector2 = [Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT,Vector2.UP][facing]
+	if watch:watch.facing=dir
 	var height:float = get_parent().adult_height()
 	var origin := feet+Vector2(0,-height*0.43)+dir*height*0.22
 	light.set_shader_parameter("lamp",Vector4(origin.x,origin.y,dir.x,dir.y))
@@ -430,6 +456,9 @@ func tick(dt:float, feet:Vector2, sounds):
 	if area in FLIGHTS:fly_nearby(dt,feet)
 	light.set_shader_parameter("seconds",elapsed)
 	queue_redraw()
+	if watch:
+		watch.tick(dt,feet,sounds)
+		if watch.hiding!="":return
 	if estate and in_manor() and estate.x.ending==2:
 		settle(sounds)
 		return
@@ -456,7 +485,15 @@ func tick(dt:float, feet:Vector2, sounds):
 		fading=false
 		sounds.play("wind",-8)
 	phase += dt
-	spirit.position = echoes[index]+Vector2(sin(phase*1.5)*3,-3+sin(phase*2)*1.6)
+	if not fading:
+		var base=echoes[index]
+		if apparition=="Isabel":
+			if phase<=dt:spirit.position=base
+			spirit.position=spirit.position.move_toward(feet,dt*11.)
+		elif apparition=="Luz":
+			var path=base.direction_to(Vector2(344,210))
+			spirit.position=base+path*minf(48.,phase*18.)+Vector2(8*sin(phase*2.3),-3*absf(sin(phase*4)))
+		else:spirit.position=base+Vector2(sin(phase*1.5)*3,-3+sin(phase*2)*1.6)
 	if not fading and (feet.distance_to(spirit.position)<(52 if in_manor() else 43) or phase>7):
 		fading=true
 		phase=0

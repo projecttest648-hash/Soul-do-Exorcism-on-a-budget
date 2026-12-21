@@ -91,6 +91,7 @@ func nightmare():challenge(true)
 func challenge(dream):
 	var v=h.card(t("Bangungot","Nightmare") if dream else title(),"gunita_extra7" if dream else "",920)
 	g.modal.name="Haunt112"
+	preload("res://scripts/combat_slots.gd").mount(g.modal,true)
 	field=Trial.new()
 	field.setup(g,dream)
 	v.add_child(field)
@@ -175,7 +176,7 @@ func epilogue():
 	h.col(r,t("Balikan","Replay"),reveal.bind(0))
 	h.col(r,t("Mga tala","Records"),journal)
 	h.btn(v,t("Silangan    ·    041–050","East district    ·    041–050"),g.vigil.book.silangan,true)
-	h.btn(v,"New Game +",g.ext.plus)
+	if g.vigil.estate.finished():h.btn(v,"New Game +",g.ext.plus)
 	h.btn(v,t("Bumalik sa bayan","Back to town"),g.close_modal,true)
 func journal(i=-1):
 	var v=h.card(t("Mga bakas   ·   IV","Traces   ·   IV"))

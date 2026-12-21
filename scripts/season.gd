@@ -572,7 +572,7 @@ func stories():
 	label(goal() if l.state.q>=11 else g.tr(g.mission.objective()),385,72,17,g.MINT)
 	button(t("Siyasatin   [H]","Investigate   [H]"),463,casebook)
 	button(t("Balikan ang wakas","Replay ending"),463,scene.bind(x.final,menu.bind(6)),1,x.final=="")
-	button("New Game +",536,plus,0,not g.expansion.finished(),true)
+	button("New Game +" if g.vigil.estate.finished() else "New Game +    /    060",536,plus,0,not g.vigil.estate.finished(),true)
 	button(t("Tala ng mga kaso","Case files"),536,l.open.bind("case"),1)
 func memory():
 	if x.mem>=3 or g.world.kind!=MEMORY[g.player_role][x.mem]:return
@@ -582,7 +582,7 @@ func memory():
 	commit()
 	if x.mem==3:scene(g.player_role,menu.bind(6))
 func plus():
-	if not g.expansion.finished():return
+	if not g.vigil.estate.finished():return
 	var v=g.mission.card("New Game +",730)
 	g.text(v,t("Pumili ng ibang slot. Mananatili ang antas, talento, kagamitan at mga parangal. Babalik ang kuwento sa una.","Choose another slot. Keep levels, skills, gear and achievements. Restart the story."),18)
 	for i in range(1,4):
@@ -592,7 +592,7 @@ func plus():
 		b.disabled=i==g.saves.slot
 	g.button(v,t("Bumalik","Back"),g.close_modal)
 func start_plus(slot,replace=false):
-	if not g.expansion.finished() or g.saves.slot==slot or (not replace and not g.saves.read_slot(slot).is_empty()):return
+	if not g.vigil.estate.finished() or g.saves.slot==slot or (not replace and not g.saves.read_slot(slot).is_empty()):return
 	if slot<1 or slot>3:return
 	var record=l.state.duplicate(true)
 	var old=x.duplicate(true)
@@ -651,6 +651,7 @@ func begin_chase(id):
 	trial=game
 	v.add_child(game)
 	game.chase(self,id)
+	if id=="boss":preload("res://scripts/combat_slots.gd").mount(g.modal)
 func resolve(id):
 	g.close_modal()
 	if id.begins_with("job"):

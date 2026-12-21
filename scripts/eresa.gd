@@ -33,6 +33,20 @@ func valid(record,episode):
 	if record.trial==1:return i in [8,9] and count==D.CUTS[i+1]
 	return true
 
+func finished():
+	return open() and x.n==10 and x.ending in [0,1,2]
+
+func rumor(profile):
+	if not finished() or profile<0:return ""
+	var town=g.world.kind
+	if town not in ["hub","central","avenida","apartment_map","market","bayan"]:return ""
+	var group=0 if town in ["hub","apartment_map"] else 1
+	var lines=[
+		["Tuwing alas-otso, binabasa na sa plaza ang pangalan ni Luz.|They read Luz’s name in the square at eight now.","Nasa unang pahina ng diyaryo ang talaan ni Tomas. Nakilala ko ang lolo ko.|Tomas’s list made the front page. I recognized my grandfather."],
+		["Amoy sunog na papel sa bakuran. Sino kaya ang nagbabantay roon?|The yard smells of burnt paper. Who’s keeping watch?","May nagpapadala pa rin ng kandila sa kapilya. Kay Isabel daw.|Candles still arrive for the chapel. They're addressed to Isabel."],
+		["Tahimik na sa mansiyon. Kagabi, dalawa ang aninong dumaan sa amin.|The manor’s quiet. Two shadows passed our house last night.","May nag-iwan ng bughaw na laso sa huling biyahe. Wala nang sumundo.|Someone left a blue ribbon on the last ride. Nobody came back for it."]]
+	return p(lines[x.ending][group])
+
 func open():
 	return v.data.episode==10 and g.expansion.finished()
 
@@ -90,7 +104,7 @@ func mark(w):
 	w.draw_rect(Rect2(at-Vector2(4,1),Vector2(8,2)),c)
 
 func sheet(heading,clip="",wide=860):
-	var animated=clip in ["c55","c58","end0","end1","end2"]
+	var animated=clip in ["c52","c55","c58","end0","end1","end2"]
 	var card=v.panel(heading,980 if animated else wide)
 	if animated:
 		card.add_theme_constant_override("separation",7)
@@ -119,6 +133,10 @@ func quote_line(card,clip):
 	words.alignment=BoxContainer.ALIGNMENT_CENTER
 	g.text(words,who.to_upper(),16,g.MINT)
 	g.text(words,"“"+row[2 if g.language=="en" else 1]+"”",21)
+	var reply=Memory.new()
+	reply.setup(self,clip,true)
+	reply.listener=true
+	line.add_child(reply)
 	g.mission.voice.speak("eresa_"+clip)
 
 func desk():
@@ -175,6 +193,7 @@ func recall(i):
 		var card=sheet(title(i),"c"+str(51+i))
 		g.text(card,p(D.NOTES[i]),18)
 		for idx in range(D.CUTS[i],D.CUTS[i+1]):v.note(card,p(D.SITES[idx]))
+		if i in [1,4,5,7]:v.btn(card,t("Balikan ang tagpo","Revisit scene"),walk.bind(i,true))
 		v.btn(card,t("Bumalik","Back"),files,true)
 
 func inspect(w,id):
@@ -211,55 +230,51 @@ func resume_case():
 	elif x.trial==1:brief()
 	else:puzzle()
 
-func puzzle(seq=[],miss=false):
+func puzzle():
 	if not ready() or x.trial!=0 or not here():return
 	var data=D.LOCKS[x.n]
 	var card=sheet(title(x.n))
 	var detail=preload("res://scripts/eresa_exhibit.gd").new()
 	detail.begin(self,x.n)
-	detail.sequence=seq.duplicate()
 	card.add_child(detail)
 	g.text(card,p(data[0]),21)
 	v.note(card,p(data[3]))
-	var answer=[]
-	for j in data[2].size():answer.append(p(data[1][seq[j]]) if j<seq.size() else "       ?       ")
-	g.text(card,"   /   ".join(answer),23,g.GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	var direct=x.n in detail.HANDS_ON
-	if direct:
-		detail.answer=card.get_child(-1)
-		detail.hint=g.text(card,detail.instructions(),16,g.MINT)
-		detail.repaint()
-	else:
-		var picks=v.row(card)
-		for j in data[1].size():v.col(picks,p(data[1][j]),press.bind(x.n,seq,j))
-		if miss:v.note(card,t("May mali. Suriin ang pahiwatig at subukan ulit.","Check the clue and try again."),16)
+	detail.answer=g.text(card,"",23,g.GOLD)
+	detail.answer.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	detail.hint=g.text(card,detail.instructions(),16,g.MINT)
+	detail.repaint()
 	var r=v.row(card)
 	v.col(r,t("Pakinggan muli","Hear again"),exhibit.bind(index(),false))
-	v.col(r,t("Ulitin","Reset"),puzzle,false,not direct and seq.is_empty() and not miss)
+	v.col(r,t("Ulitin","Reset"),puzzle)
 	v.col(r,t("Isara","Close"),g.close_modal)
-
-func press(i,seq,j):
-	if i!=x.n or not ready() or not here() or x.trial!=0:return
-	var data=D.LOCKS[i]
-	if j<0 or j>=data[1].size():return
-	var result=seq+[j]
-	if result.size()<data[2].size():puzzle(result)
-	elif result!=data[2]:puzzle([],true)
-	else:unlock(i)
 
 func unlock(i):
 	if x.n!=i or not ready() or not here() or x.trial!=0:return
-	if i<8:complete(i)
+	if i in [1,4,5,7]:walk(i)
+	elif i<8:complete(i)
 	else:
 		x.trial=1
 		g.life.save()
 		brief()
 
+func walk(i,replay=false):
+	if not open() or i not in [1,4,5,7]:return
+	if replay and x.n<=i:return
+	if not replay and (x.n!=i or not ready() or not here()):return
+	g.close_modal()
+	if g.quest_drawer.visible:g.toggle_quest_drawer()
+	g.prompt.hide()
+	var field=preload("res://scripts/eresa_walk.gd").new()
+	field.name="EresaWalk"
+	g.modal=field
+	g.ui.add_child(field)
+	field.enter(self,i,replay)
+
 func brief(failed=false):
 	if x.trial!=1:return
 	var boss=x.n==9
 	var card=sheet(title(x.n),"retry" if failed else ("boss" if boss else "chase"))
-	v.note(card,t("Pawiin ang apat na tatak. Umiwas sa pulang linya bago sumugod ang Maniningil.","Break four seals. Dodge the red line before the Collector charges.") if boss else t("Takasan ang anino. Daanan ang tatlong ilaw sa tamang pagkakasunod.","Escape the shadow. Reach the three lights in order."))
+	v.note(card,t("Pawiin ang apat na tatak. Iwasan ang pulang guhit, bilog at alon.","Break four seals. Dodge the red line, circle and waves.") if boss else t("Takasan ang anino. Daanan ang tatlong ilaw sa tamang pagkakasunod.","Escape the shadow. Reach the three lights in order."))
 	g.text(card,v.key(0)+v.key(1)+v.key(2)+v.key(3)+"    ·    "+v.key(4)+t("  Takbo    ·    Esc  Umatras","  Sprint    ·    Esc  Retreat"),17,g.GOLD)
 	v.btn(card,t("Subukan muli","Try again") if failed else t("Handa na","Begin"),begin_hunt,true)
 	v.btn(card,t("Mamaya na","Later"),g.close_modal)
@@ -333,4 +348,5 @@ func ending(pay=0,xp=0):
 	v.note(card,p(D.RESULTS[x.ending]))
 	if pay:g.text(card,"+₱%d     ·     +%d XP     ·     +%d "%[pay,xp,12 if x.ending==0 else 2]+t("reputasyon","reputation"),18,g.GOLD)
 	v.btn(card,t("Mga tala","Case files"),desk)
+	v.btn(card,"New Game +",g.ext.plus)
 	v.btn(card,t("Bumalik sa laro","Return to game"),g.close_modal,true)

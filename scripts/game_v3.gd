@@ -852,6 +852,7 @@ func _process(delta: float) -> void:
 		court_seconds += delta
 		street_game.update_game(court_seconds,delta,pos*IndoorResidents.ROOM_SIZE)
 	var direction:Vector2=ext.input.direction()
+	if world.wild and world.wild.watch and world.wild.watch.hiding!="":return
 	if city.cases.hidden:return
 	if city.daily.moving>=0:
 		city.daily.adjust(direction,delta)
@@ -999,6 +1000,8 @@ func resident_dialogue() -> Array:
 		return [hello[1],hello[2]]
 	match nearby_resident.action:
 		"guest":
+			var echo=vigil.estate.rumor(nearby_resident.profile)
+			if echo!="":return [echo,""]
 			var guest:String=nearby_resident.display_name
 			if guest=="Bisita":
 				guest=Townsfolk.NEIGHBORS[nearby_resident.profile%Townsfolk.NEIGHBORS.size()][0]
@@ -1047,7 +1050,8 @@ func interact() -> void:
 	if expansion.interact(nearby):return
 	if life.interact(nearby): return
 	if nearby == "guest" and nearby_resident != null:
-		life.social(nearby_resident.display_name,nearby_resident.greeting,resident_dialogue()[1])
+		var response=vigil.estate.rumor(nearby_resident.profile)
+		life.social(nearby_resident.display_name,nearby_resident.greeting if response=="" else response,resident_dialogue()[1])
 		return
 	if district.interact(nearby): return
 	if mission.interact(nearby): return
@@ -1121,7 +1125,7 @@ func close_modal() -> void:
 	if is_instance_valid(modal):
 		modal.hide()
 		# A replacement can be opened in the same frame, before queue_free releases the name.
-		if modal.name in ["Silangan","Excursion","Gabi","Haunt112","EresaHunt"]:
+		if modal.name in ["Silangan","Excursion","Gabi","Haunt112","EresaHunt","EresaWalk"]:
 			modal.name="Retired_%d"%modal.get_instance_id()
 		modal.queue_free()
 		modal = null

@@ -253,6 +253,7 @@ func show_map(local:=false) -> void:
   if wild.area=="eresa_hall":
    exits.append(game.life.t("Hagdan  ·  Ikalawang palapag","Stairs  ·  Second floor"))
    exits.append(game.life.t("Timog  ·  Bakuran","South  ·  Grounds"))
+   if game.vigil.estate.open() and game.vigil.estate.x.n>=6:exits.append(game.life.t("Kaliwa ng hagdan  ·  Silong","Left of stairs  ·  Cellar"))
    guide=game.life.t("Umakyat sa gitnang hagdan para makarating sa mga kuwarto.","Climb the central staircase to reach the rooms upstairs.")
   elif wild.area in wild.ROOMS:
    exits.append(game.life.t("Timog  ·  Pasilyo sa itaas","South  ·  Upstairs corridor"))
@@ -264,8 +265,8 @@ func show_map(local:=false) -> void:
    if wild.area=="eresa":exits.append(game.life.t("E  ·  Pumasok sa mansiyon","E  ·  Enter the manor"))
   for i in exits.size():caption(root,exits[i],Rect2(845,147+45*i,290,44),16,MINT)
   caption(root,guide,Rect2(845,310,269,116),16,PAPER)
-  caption(root,game.life.t("Ginto  ·  Mga daan at pasukan","Gold  ·  Trails and entrances"),Rect2(845,445,280,48),15,GOLD)
-  caption(root,game.life.t("Berde  ·  Siyasatin gamit ang E","Mint  ·  Examine with E"),Rect2(845,497,280,48),15,MINT)
+  caption(root,game.life.t("Berde  ·  Mga daan at pasukan","Mint  ·  Trails and entrances"),Rect2(845,445,280,48),15,MINT)
+  caption(root,game.life.t("Ginto  ·  Siyasatin","Gold  ·  Inspect")+"  "+game.vigil.hint(5),Rect2(845,497,280,48),15,GOLD)
   return
  if D.district(game.world.kind) in D.NEW_STREETS:game.expansion.atlas();return
  if not local and D.district(game.world.kind) in D.EXTENDED:
@@ -306,7 +307,8 @@ func show_map(local:=false) -> void:
  caption(c,info[0],Rect2(0,0,435,26),19,MINT)
  caption(c,info[1],Rect2(0,34,450,72),16,PAPER)
  game.menu_rule(c,Rect2(475,2,1,94),Color("#3e5958"))
- caption(c,"SUSUNOD NA HAKBANG" if game.quest_step!=Step.DONE or game.expansion.has_route() or (game.expansion.finished() and game.vigil.data.episode<10) else "TAPOS NA",Rect2(504,2,565,24),14,GOLD)
+ var active_estate=game.vigil.estate.open() and not game.vigil.estate.finished()
+ caption(c,"SUSUNOD NA HAKBANG" if active_estate or game.quest_step!=Step.DONE or game.expansion.has_route() or (game.expansion.finished() and game.vigil.data.episode<10) else "TAPOS NA",Rect2(504,2,565,24),14,GOLD)
  caption(c,game.expansion.objective() if game.expansion.finished() or game.expansion.has_route() else game.mission.objective(),Rect2(504,33,577,72),18)
  if not filtered and (game.mission.found & 2):
   var school:=button(root,tr("Lumang paaralan")+"  ·  "+tr("Bukas" if game.life.cases.school_open() else "Sarado"),Rect2(185,0,202,41),select_place.bind("school"),selected=="school",14)

@@ -36,7 +36,7 @@ func case_page():
 		h.note(v,h.pair(Data.ENDINGS[x.fate],0))
 		g.text(v,h.pair(Data.ENDINGS[x.fate],2),21)
 		h.btn(v,t("Kabanata IV   ·   Ang Mga Nakalimutan","Chapter IV   ·   The Forgotten"),h.iv.page,true)
-		if h.finished():h.btn(v,"New Game +",g.ext.plus)
+		if g.vigil.estate.finished():h.btn(v,"New Game +",g.ext.plus)
 		archive(v)
 		return
 	var row=case_row()

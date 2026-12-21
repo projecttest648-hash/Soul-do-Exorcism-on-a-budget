@@ -9,6 +9,11 @@ var banish=0.
 var pulse=0.
 var ring_center=Vector2.ZERO
 var attack_no=0
+var rank=1
+var transform_time=0.
+var wave=-1.
+var origin=Vector2.ZERO
+var status:Label
 var ash=[]
 var book
 var g
@@ -49,13 +54,21 @@ func start(owner,final):
 	g.world.wild.queue_redraw()
 	var diff=book.v.prefs.danger
 	hearts=[4,3,2][diff]
-	grace=1.0
-	timer=1.45
+	grace=.08 if boss else 1.0
+	timer=.1 if boss else 1.45
 	ui_text=g.text(self,"",17,g.GOLD)
-	ui_text.position=Vector2(270,698)
-	ui_text.size=Vector2(836,44)
+	ui_text.position=Vector2(270,660)
+	ui_text.size=Vector2(836,30)
 	ui_text.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	ui_text.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	if boss:
+		preload("res://scripts/combat_slots.gd").mount(self)
+		status=g.text(self,"",16,g.GOLD)
+		status.position=Vector2(409,83)
+		status.size=Vector2(558,31)
+		status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		status.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		status.add_theme_stylebox_override("normal",g.style(Color("0e1925ef"),Color("8e704a"),0))
 	g.mission.sounds.play("wind",-3)
 	caption()
 
@@ -64,6 +77,12 @@ func caption():
 	ui_text.text=task+"   %d / %d     ·     "%[step,targets.size()]+book.t("Buhay","Life")+"   %d     ·     "%hearts+book.v.key(4)+book.t("  Takbo     ·     Esc  Umatras","  Sprint     ·     Esc  Retreat")
 	if pulse>0:ui_text.text=book.t("LUMABAS SA PULANG BILOG","LEAVE THE RED CIRCLE")
 	if phase=="warn":ui_text.text=book.t("UMIWAS SA PULANG GUHIT","DODGE THE RED LINE")
+	if boss:
+		var titles=[book.t("Ang katiwala","The keeper"),book.t("Ang may utang","The debtor"),book.t("Ang anino ni Isabel","Isabel’s shadow")]
+		status.text=book.t("Maniningil","Collector")+"   ·   "+["I","II","III"][rank-1]+"   /   "+titles[rank-1]+"    ·    "+task+" "+str(step)+"/4    ·    "+book.t("Buhay ","Life ")+str(hearts)
+		if pulse<=0 and phase!="warn":ui_text.text=book.t("Daanan ang nagliliwanag na tatak","Reach the glowing seal")
+		if wave>=0:ui_text.text=book.t("LUMAYO O TUMAKBO SALUBONG SA ALON","OUTRUN THE WAVE OR SPRINT THROUGH IT")
+		if transform_time>0.:ui_text.text=book.t("Nagpapalit ng anyo ang Maniningil…","The Collector changes form…")
 	if banish>0:ui_text.text=book.t("NABASAG ANG TATAK","THE SEAL BREAKS")
 	if frozen:ui_text.text=book.t("Huminto ang laro    ·    Enter  Magpatuloy    ·    Esc  Umatras","Paused    ·    Enter  Resume    ·    Esc  Retreat")
 
@@ -83,6 +102,7 @@ func handle(e):
 		else:frozen=true
 	elif proceed:frozen=false
 	caption()
+	queue_redraw()
 	return e is InputEventKey or e is InputEventJoypadButton
 
 func _notification(what):
@@ -120,7 +140,13 @@ func _process(delta):
 		g.anim+=dt*(1.55 if control.sprint() else 1.)
 	g.update_sprite(dir!=Vector2.ZERO)
 	layer.z_index=g.actor.z_index-2
-	if at.distance_to(targets[step])<20:
+	if transform_time>0.:
+		transform_time=maxf(0.,transform_time-dt)
+		if transform_time<=0.:caption()
+		queue_redraw()
+		return
+	var protected_seal=boss and ((rank==1 and attack_no==0) or (rank==3 and (attack_no<2 or (wave>=0. and wave<1.1))))
+	if at.distance_to(targets[step])<20 and not protected_seal:
 		g.mission.sounds.play("bell145",-3,1.+.14*step)
 		step+=1
 		shield=.55
@@ -129,6 +155,17 @@ func _process(delta):
 			caption()
 			queue_redraw()
 			return
+		if boss and step in [1,3]:
+			rank+=1
+			transform_time=.75
+			grace=.06
+			shield=.52
+			pulse=0.
+			wave=-1.
+			phase="follow"
+			timer=.08
+			attack_no=1
+			g.mission.sounds.play("appear",-5,.82)
 		caption()
 	grace-=dt
 	shield-=dt
@@ -141,6 +178,13 @@ func _process(delta):
 				burst=ring_center.distance_to(at)<55.
 				g.mission.sounds.play("knock",-4,.74)
 				caption()
+		if wave>=0.:
+			wave+=dt
+			var gap=absf(at.distance_to(origin)-wave*105.)
+			if wave>.35 and gap<6 and not (control.sprint() and dir!=Vector2.ZERO):burst=true
+			if wave>2.6:
+				wave=-1.
+				caption()
 		if (burst or at.distance_to(stalker)<21) and shield<=0:
 			hearts-=1
 			shield=1.65
@@ -150,6 +194,7 @@ func _process(delta):
 				return
 			ash.append({"age":.02,"pos":stalker})
 			pulse=0.
+			wave=-1.
 			stalker=Vector2(120 if at.x>344 else 565,152)
 			phase="follow"
 			timer=2.1
@@ -161,10 +206,17 @@ func pursue(dt,at):
 	var pace=[.74,1.,1.16][book.v.prefs.danger]
 	match phase:
 		"follow":
-			stalker=stalker.move_toward(at,dt*(64 if boss else 49)*pace)
+			stalker=stalker.move_toward(at,dt*(56+rank*7 if boss else 49)*pace)
 			if boss and timer<=0:
 				attack_no+=1
-				if attack_no%2==0:
+				if rank==3 and attack_no%2==0:
+					wave=0.
+					origin=stalker
+					timer=3.
+					g.mission.sounds.play("bell145",-3,.59)
+					caption()
+					return
+				if rank==2 and attack_no%2==0:
 					pulse=1.15
 					ring_center=at
 					timer=2.15
@@ -173,7 +225,7 @@ func pursue(dt,at):
 					return
 				phase="warn"
 				aim=(stalker+stalker.direction_to(at)*290).clamp(Vector2(84,140),Vector2(595,326))
-				timer=.92
+				timer=.68 if rank==1 else .92
 				g.mission.sounds.play("wind",-6)
 				caption()
 		"warn":
@@ -189,10 +241,14 @@ func pursue(dt,at):
 
 func _draw():
 	if done or not g:return
-	draw_rect(Rect2(265,696,846,48),Color("091723f6"))
-	draw_rect(Rect2(265,696,846,2),Color("9d8556"))
+	var half=280 if boss and not frozen else 425
+	draw_rect(Rect2(688-half,659,half*2,33),Color("091723f6"))
+	draw_rect(Rect2(688-half,659,half*2,2),Color("9d8556"))
 	draw_set_transform(Vector2.ZERO,0,Vector2(2,2))
 	if banish>0.:return
+	if wave>=0.:
+		for band in 3:
+			draw_arc(origin,maxf(1.,wave*105.-band*4),0,TAU,74,[Color("ffdda2"),Color("f5694b"),Color("a7495d99")][band],2)
 	if pulse>0.:
 		draw_circle(ring_center,55,Color("b6254026"))
 		draw_arc(ring_center,55,0,TAU,40,Color("fe8368"),2.)
@@ -214,13 +270,13 @@ func _draw():
 		center.y-=9+3*sin(elapsed*4)
 		draw_rect(Rect2(center-Vector2(3,6),Vector2(6,11)),Color("ffd588"))
 		draw_rect(Rect2(center-Vector2(1,9),Vector2(2,10)),Color("fffae8"))
-	if shield>0:draw_arc(g.pos*S,20,0,TAU,30,Color("ffeda3"),2)
+	if shield>0:draw_arc(g.pos*S,15,0,TAU,30,Color("ffeda3"),2)
 
 func draw_enemy():
 	if done:return
 	var body=stalker+Vector2(0,2*sin(4*elapsed))
 	var state="chant" if pulse>0. else phase
-	var height=72 if boss else 56
+	var height=62+rank*8 if boss else 56
 	var fade=clampf(banish/.84,0.,1.)
 	var glow=1.-fade
 	for j in 5:layer.draw_circle(body-Vector2(0,28),20+j*5,Color(.51,.07,.16,.095*glow))
@@ -228,6 +284,22 @@ func draw_enemy():
 		var back=aim.direction_to(stalker)
 		for j in range(1,6):layer.draw_circle(body+back*(j*9)-Vector2(0,31),18-j,Color(.72,.25,.24,.09*glow))
 	for cloud in ash:book.cast.paint(layer,"Maniningil",cloud.pos,elapsed,height,cloud.age/.6)
+	if rank>1 and fade<1.:
+		var reveal=clampf(1.-transform_time/.75,0.,1.)*(1.-fade)
+		var center=body-Vector2(0,height*.61)
+		for j in 9:
+			var axis=Vector2.UP.rotated(-1.42+j*.355)
+			var pt=center+axis*(37+3*sin(elapsed*4+j))*reveal
+			layer.draw_line(center,pt,Color("62273a"),4)
+			layer.draw_line(center,pt,Color("ed8757"),1)
+			layer.draw_rect(Rect2(pt-Vector2(2,2),Vector2(4,4)),Color("ffdf88"))
+		if rank==3:
+			for side in [-1,1]:
+				for i in 8:
+					var end=center+Vector2(side*(63-5*i),i*6-23+sin(elapsed*4+i)*4)*reveal
+					layer.draw_line(center+Vector2(0,i*4),end,Color("261930"),9)
+					layer.draw_line(center+Vector2(0,i*4-1),end,Color("b54e52"),2)
+	if transform_time>0.:fade=.55*sin(transform_time/.75*PI)
 	book.cast.paint(layer,"Maniningil",body,elapsed,height,fade,state)
 	for j in 17:
 		var z=fposmod(j*.386+elapsed*.63,1.)

@@ -369,7 +369,7 @@ func ending():
 	note(v,[t("Doble ang kita sa puwesto.","Your stall earns double."),t("Kalahati ang takot.","Fear grows half as fast."),t("Libre na ang bus at tren.","Buses and trains are free.")][x.ending])
 	btn(v,t("Mga larawan at salaysay","Photos and statements"),album)
 	btn(v,t("Ang lihim ni Clara","Clara’s secret"),community.case_page,true)
-	if finished():btn(v,"New Game +",g.ext.plus)
+	if g.vigil.estate.finished():btn(v,"New Game +",g.ext.plus)
 	btn(v,t("Bumalik sa bayan","Return to town"),g.close_modal,true)
 const LRT=["hub","campus","avenida","central","salina","silong"]
 const SHIFTS=[[5,14],[6,19],[10,22],[7,17]]
