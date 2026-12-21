@@ -3,6 +3,8 @@ extends RefCounted
 const D = preload("res://scripts/eresa_data.gd")
 const Strip = preload("res://scripts/eresa_strip.gd")
 const Hunt = preload("res://scripts/eresa_hunt.gd")
+const Memory=preload("res://scripts/eresa_memory.gd")
+var cast=preload("res://scripts/eresa_cast.gd").new()
 var g
 var v
 var x:
@@ -88,19 +90,35 @@ func mark(w):
 	w.draw_rect(Rect2(at-Vector2(4,1),Vector2(8,2)),c)
 
 func sheet(heading,clip="",wide=860):
-	var card=v.panel(heading,wide)
-	var art=Strip.new()
-	art.done=x.n
-	art.custom_minimum_size.y=70
-	card.add_child(art)
+	var animated=clip in ["c55","c58","end0","end1","end2"]
+	var card=v.panel(heading,980 if animated else wide)
+	if animated:
+		card.add_theme_constant_override("separation",7)
+		var film=Memory.new()
+		film.name="Memory"
+		film.setup(self,clip,false)
+		card.add_child(film)
+	else:
+		var art=Strip.new()
+		art.done=x.n
+		art.custom_minimum_size.y=70
+		card.add_child(art)
 	if clip!="":quote_line(card,clip)
 	return card
 
 func quote_line(card,clip):
 	var row=D.LINES[clip]
 	var who=row[0] if row[0]!="Maniningil" else t("Maniningil","The Collector")
-	g.text(card,who.to_upper(),16,g.MINT)
-	g.text(card,"“"+row[2 if g.language=="en" else 1]+"”",22)
+	var line=v.row(card)
+	var face=Memory.new()
+	face.name="Speaking"
+	face.setup(self,clip,true)
+	line.add_child(face)
+	var words=g.column(line,4)
+	words.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	words.alignment=BoxContainer.ALIGNMENT_CENTER
+	g.text(words,who.to_upper(),16,g.MINT)
+	g.text(words,"“"+row[2 if g.language=="en" else 1]+"”",21)
 	g.mission.voice.speak("eresa_"+clip)
 
 func desk():
@@ -198,32 +216,40 @@ func puzzle(seq=[],miss=false):
 	var data=D.LOCKS[x.n]
 	var card=sheet(title(x.n))
 	var detail=preload("res://scripts/eresa_exhibit.gd").new()
-	detail.case_id=x.n
-	detail.sequence=seq
-	detail.custom_minimum_size.y=94
+	detail.begin(self,x.n)
+	detail.sequence=seq.duplicate()
 	card.add_child(detail)
 	g.text(card,p(data[0]),21)
 	v.note(card,p(data[3]))
 	var answer=[]
 	for j in data[2].size():answer.append(p(data[1][seq[j]]) if j<seq.size() else "       ?       ")
 	g.text(card,"   /   ".join(answer),23,g.GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var direct=x.n in detail.HANDS_ON
+	if direct:
+		detail.answer=card.get_child(-1)
+		detail.hint=g.text(card,detail.instructions(),16,g.MINT)
+		detail.repaint()
+	else:
+		var picks=v.row(card)
+		for j in data[1].size():v.col(picks,p(data[1][j]),press.bind(x.n,seq,j))
+		if miss:v.note(card,t("May mali. Suriin ang pahiwatig at subukan ulit.","Check the clue and try again."),16)
 	var r=v.row(card)
-	for j in data[1].size():v.col(r,p(data[1][j]),press.bind(x.n,seq,j))
-	if miss:v.note(card,t("Hindi bumukas ang kandado. Suriin ang pahiwatig at subukan ulit.","The lock held. Check the clue and try again."),16)
-	r=v.row(card)
 	v.col(r,t("Pakinggan muli","Hear again"),exhibit.bind(index(),false))
-	v.col(r,t("Ulitin","Reset"),puzzle,false,seq.is_empty() and not miss)
+	v.col(r,t("Ulitin","Reset"),puzzle,false,not direct and seq.is_empty() and not miss)
 	v.col(r,t("Isara","Close"),g.close_modal)
 
 func press(i,seq,j):
 	if i!=x.n or not ready() or not here() or x.trial!=0:return
 	var data=D.LOCKS[i]
 	if j<0 or j>=data[1].size():return
-	if i in [0,2]:g.mission.sounds.play("bell145",-4,[1.,1.122,1.26,1.5][j] if i==2 else [1.3,.82][j])
 	var result=seq+[j]
 	if result.size()<data[2].size():puzzle(result)
 	elif result!=data[2]:puzzle([],true)
-	elif i<8:complete(i)
+	else:unlock(i)
+
+func unlock(i):
+	if x.n!=i or not ready() or not here() or x.trial!=0:return
+	if i<8:complete(i)
 	else:
 		x.trial=1
 		g.life.save()
@@ -297,8 +323,9 @@ func complete(i,choice=-1):
 	g.text(card,p(D.NOTES[i]),18)
 	g.text(card,"+₱%d     ·     +%d XP     ·     +2 "%[pay,xp]+t("reputasyon","reputation"),18,g.GOLD)
 	v.note(card,title(x.n)+"\n"+objective(),16)
-	v.btn(card,t("Magpatuloy","Continue"),g.close_modal,true)
-	v.btn(card,t("Mga tala","Case files"),desk)
+	var links=v.row(card)
+	v.col(links,t("Magpatuloy","Continue"),g.close_modal,true)
+	v.col(links,t("Mga tala","Case files"),desk)
 
 func ending(pay=0,xp=0):
 	if x.n!=10:return

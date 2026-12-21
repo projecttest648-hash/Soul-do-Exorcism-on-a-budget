@@ -107,6 +107,9 @@ func handle(e):
 		estate.desk()
 		return true
 	if book.input(e):return true
+	if g.modal.name=="Gabi" and e is InputEventKey:
+		var exhibit=g.modal.find_child("Evidence",true,false)
+		if exhibit and exhibit.has_method("keyboard") and exhibit.keyboard(e):return true
 	if g.modal.name=="Gabi" and e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode==KEY_ESCAPE:g.close_modal();return true
 		if e.keycode in [KEY_TAB,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_ENTER,KEY_SPACE]:return false

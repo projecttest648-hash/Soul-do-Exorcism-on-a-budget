@@ -213,6 +213,9 @@ func draw_flock():
 		draw_set_transform(Vector2.ZERO)
 
 var estate
+var draft
+var apparition=""
+var dissolve=0.
 var area:String
 var scenery:Sprite2D
 var light:ShaderMaterial
@@ -279,6 +282,10 @@ func setup(world, key:String):
 			echoes = ROOMS[key].echoes
 	if in_manor():
 		manor_fittings()
+		draft=preload("res://scripts/eresa_draft.gd").new()
+		draft.room=IDS.find(key)-2
+		draft.z_index=-5
+		add_child(draft)
 		haunting=Haunting.new()
 		add_child(haunting)
 		haunting.setup(key,scenery.texture,light)
@@ -419,6 +426,7 @@ func follow(feet:Vector2, facing:int):
 
 func tick(dt:float, feet:Vector2, sounds):
 	elapsed += dt
+	if draft:draft.update_room(elapsed,feet,haunting.strength,estate!=null and estate.v.prefs.low)
 	if area in FLIGHTS:fly_nearby(dt,feet)
 	light.set_shader_parameter("seconds",elapsed)
 	queue_redraw()
@@ -438,6 +446,9 @@ func tick(dt:float, feet:Vector2, sounds):
 				next=i
 		if next<0 or best>220: return
 		index=next
+		apparition=""
+		if estate and estate.open() and in_manor():
+			apparition="Luz" if area=="eresa_nursery" or (area!="eresa_suite" and index%2==0) else "Isabel"
 		spirit.frame = [5,2,0,4,7,1][index]*16+1
 		spirit.show()
 		if haunting:haunting.begin(echoes[index])
@@ -450,7 +461,8 @@ func tick(dt:float, feet:Vector2, sounds):
 		fading=true
 		phase=0
 	var fade := smoothstep(0,0.48,phase) if fading else 1.0-smoothstep(0,0.11,phase)
-	spirit.material.set_shader_parameter("fade",fade)
+	dissolve=fade
+	spirit.material.set_shader_parameter("fade",fade if apparition=="" else 1.2)
 	spirit.material.set_shader_parameter("seconds",elapsed)
 	if haunting:haunting.move_objects(phase,fading,fade,sounds)
 	if fading and fade>=1:
@@ -471,6 +483,8 @@ func _draw():
 		for j in 10:
 			var glow_scale := 1.7 if in_manor() else 1.0
 			draw_circle(spirit.position+Vector2(0,-15*glow_scale),(6+j*2)*glow_scale,Color(.37,.94,.86,.029*strength))
+		if apparition!="" and estate:
+			estate.cast.paint(self,apparition,spirit.position,elapsed,43 if apparition=="Luz" else 56,dissolve,"idle",false,true)
 		for j in 13:
 			var u := fposmod(elapsed*.44+j*.381,1.0)
 			var p := spirit.position+Vector2(sin(j*9+u*3)*(7+u*9),-u*39)

@@ -3,7 +3,7 @@ extends Node
 const HZ := 22050
 var cache := {}
 
-const PROCEDURAL := ["sms","knock","ball","horn","key","paper","flicker","wind","appear","bell145","static145"]
+const PROCEDURAL := ["sms","knock","ball","horn","key","paper","flicker","wind","appear","bell145","static145","eresa_piano"]
 var level := .8
 
 func set_level(value:float) -> void:
@@ -35,7 +35,7 @@ func play(cue: String, trim:=0.0, pitch:=1.0) -> AudioStreamPlayer:
 func synth(cue: String) -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = cue.hash()
-	var length: float = {"sms":0.49,"horn":0.92,"wind":2.0,"flicker":0.45,"appear":1.2}.get(cue,0.35)
+	var length: float = {"eresa_piano":1.38,"sms":0.49,"horn":0.92,"wind":2.0,"flicker":0.45,"appear":1.2}.get(cue,0.35)
 	var pcm := PackedByteArray()
 	var samples := int(length*HZ)
 	pcm.resize(samples*2)
@@ -56,6 +56,11 @@ func synth(cue: String) -> AudioStreamWAV:
 				var u := t if t<0.34 else t-0.34
 				var d := 0.18 if t<0.34 else 0.38
 				s = (sin(398*a)+sin(493*a)+0.31*sin(796*a))*0.25*smoothstep(0,0.014,u)*(1-smoothstep(d,d+0.045,u))
+			"eresa_piano":
+				# Detuned strings, quick hammer contact and damping of the high partials.
+				var strings=sin(261.63*a)+.45*sin(262.26*a)
+				var overtones=.58*sin(523.48*a)+.28*sin(786.3*a)+.16*sin(1050.6*a)
+				s=.32*(strings*exp(-2.65*t)+overtones*exp(-6.8*t)+n*.23*exp(-95*t))*smoothstep(0.,.004,t)
 			"bell145":s=(sin(523*a)+sin(1046*a)*.41+sin(1573*a)*.22)*exp(-5*t)*.45
 			"static145":s=(n*.19+sin(777*a)*.07)*sin(PI*t/length)
 			"key": s=(sin(a*1430)+sin(a*2312))*exp(-18*t)*0.24

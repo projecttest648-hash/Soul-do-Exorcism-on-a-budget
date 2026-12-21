@@ -34,4 +34,4 @@ v101 includes 123 Filipino clips rendered with the local Piper voice and 123 Eng
 
 Chapter IV adds 34 Tagalog and 34 English clips generated locally with the Piper Filipino voice and Kokoro models credited above. The new encounters, story and animations use the existing Soul-do sprite atlases.
 
-Hasyenda Eresa (051-060) includes 32 Tagalog and 32 English recordings generated offline using the Piper Filipino voice and Kokoro models credited above.
+Hasyenda Eresa (051-060) v154 includes 32 Filipino clips using Microsoft Filipino neural voices (Blessica and Angelo), with local performance and sound editing, and 32 English clips using the Kokoro models credited above. All recordings play offline.

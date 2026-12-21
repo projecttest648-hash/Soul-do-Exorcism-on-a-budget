@@ -39,7 +39,7 @@ const LOCKS = [
 	["Aling bakas ang susundan mo? Ano ang itatali sa duyan?|Whose tracks do you follow? What belongs on the cradle?",
 	["Sapatos|Shoes","Paa|Bare feet","Bughaw na laso|Blue ribbon","Itim na tali|Black cord"],[1,2],"Pitong pares ng sapatos sa kubo. May putik sa asul na sinulid na nakasabit sa duyan.|Seven pairs of shoes left behind. Mud on a strand of blue thread at the cradle."],
 	["Saluhin ang huling dalawang nota ng awit ni Luz.|Echo the final two notes of Luz’s song.",
-	["Do","Re","Mi","Sol"],[2,1],"Do    ·    Mi    ·    Re          Do    ·    Mi    ·    Re"],
+	["Do","Re","Mi","Fa","Sol","La","Si"],[2,1],"Do    ·    Mi    ·    Re          Do    ·    Mi    ·    Re"],
 	["Isulat ang totoong pangalan mula sa salamin.|Recover the name from the looking glass.",
 	["Z","L","U","S"],[1,2,0],"Z    U    L      ·      Magsimula sa kanan.|Z    U    L      ·      Start at the right."],
 	["Ayusin ang mga resibo mula sa pinakauna.|Sort the receipts from earliest to latest.",

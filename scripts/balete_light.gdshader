@@ -22,7 +22,8 @@ float fog(vec2 p) {
 }
 float light_at(vec2 p,vec2 origin){
 	float d=length(p-origin);
-	return (1.-smoothstep(.0,52.,d))*.36+(1.-smoothstep(1.,13.,d))*.64;
+	float veil=1.-smoothstep(9.,94.,d);
+	return (.68/(1.+d*d*.0014)+.32*(1.-smoothstep(1.,15.,d)))*veil;
 }
 void fragment(){
 	// Both layer UVs map to the same room and share the same flashlight.
@@ -46,7 +47,11 @@ void fragment(){
 	if(room==3)glow=light_at(p,vec2(544,182));
 	if(room==4)glow=max(light_at(p,vec2(136,270)),light_at(p,vec2(547,270)));
 	if(room==5)glow=max(light_at(p,candles.xy),light_at(p,candles.zw));
-	float flutter=.76+.07*sin(8.*t)+.08*cos(3.3*t)-.38*smoothstep(.96,.998,sin(1.71*t));
+	float flutter=.78+.055*sin(8.*t)+.026*cos(14.6*t)+.095*(fog(vec2(t*2.4,float(room)))-.5);
+	// Warm pool against cool light from the capiz windows.
+	float pool=1.-smoothstep(28.,135.,abs(p.x-344.));
+	shade+=vec3(.012,.028,.048)*pool*(1.-smoothstep(130.,290.,p.y))*(.85+.15*sin(t*1.6));
+	shade*=1.-.17*(1.-smoothstep(.0,12.,abs(p.y-139.)));
 	shade=mix(shade,wood*vec3(1.37,.93,.53)+vec3(.22,.085,.03),glow*flutter);
 	vec2 wind=p*vec2(.011,.038)-vec2(.067*t,0.);
 	shade+=vec3(.035,.059,.073)*smoothstep(.37,.91,fog(wind)*.66+fog(2.3*wind)*.34);
@@ -55,7 +60,7 @@ void fragment(){
 	float beam=smoothstep(.78,.978,dot(rel/max(1.,dist),lamp.zw));
 	float lit=max(1.-smoothstep(3.,62.,dist),beam*(1.-smoothstep(9.,190.,dist)));
 	vec3 warm=wood*vec3(1.10,1.02,.83)+vec3(.105,.091,.051);
-	vec3 final_color=mix(shade,warm,lit*(.96+.018*sin(5.*t)));
+	vec3 final_color=mix(shade,warm,lit*(.92+.018*sin(5.*t))*(1.-.67*glow));
 	vec3 cold=base*vec3(.73,1.04,1.07)+vec3(.048,.19,.19);
 	COLOR=vec4(mix(final_color,cold,energy*(.75+.08*sin(t*4.))),texel.a);
 }
