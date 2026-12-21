@@ -1,0 +1,309 @@
+extends RefCounted
+
+const D = preload("res://scripts/eresa_data.gd")
+const Strip = preload("res://scripts/eresa_strip.gd")
+const Hunt = preload("res://scripts/eresa_hunt.gd")
+var g
+var v
+var x:
+	get: return v.data.eresa
+
+func setup(owner):
+	v=owner
+	g=v.g
+
+func fresh():
+	return {"n":0, "evidence":[], "trial":0, "ending":-1}
+
+func valid(record,episode):
+	if not record is Dictionary or not record.get("evidence") is Array:return false
+	if record.size()!=4:return false
+	for k in ["n","trial","ending"]:
+		if not g.saves.whole(record.get(k),-1,10):return false
+	var i=int(record.n)
+	var count=record.evidence.size()
+	if i<0 or count<D.CUTS[i] or count>D.CUTS[mini(10,i+1)]:return false
+	if record.evidence!=D.ORDER.slice(0,count):return false
+	if episode!=10 and (i>0 or count>0):return false
+	if record.trial<0 or record.trial>2 or record.ending>2:return false
+	if (i==10)!=(record.ending>=0):return false
+	if record.trial==2:return i==9 and count==14
+	if record.trial==1:return i in [8,9] and count==D.CUTS[i+1]
+	return true
+
+func open():
+	return v.data.episode==10 and g.expansion.finished()
+
+func p(s):return v.book.p(s)
+func t(a,b):return v.t(a,b)
+func title(i):
+	var j=mini(i,9)
+	return "%03d    ·    "%(51+j)+p(D.TITLES[j])
+
+func ready():
+	return x.n<10 and x.evidence.size()==D.CUTS[x.n+1]
+
+func index():
+	return mini(13,x.evidence.size()-(1 if ready() else 0))
+
+func objective():
+	if x.n==10:return "060    ·    "+p(D.FATES[x.ending])+"\n"+v.hint(15)+"  "+t("Balikan ang wakas","Replay ending")
+	var site=p(D.SITES[index()])
+	if x.trial==2:return v.hint(15)+"  "+t("Piliin ang kapalaran nina Isabel at Luz.","Choose Isabel and Luz’s fate.")
+	if ready():
+		var verb=t("Lutasin ang palaisipan","Solve the puzzle")
+		if x.trial==1:verb=t("Takasan ang anino","Escape the shadow") if x.n==8 else t("Harapin ang Maniningil","Face the Collector")
+		return site+"\n"+v.hint(15)+"  "+verb
+	return site+"\n"+v.hint(5)+"  "+t("Suriin","Inspect")+"    "+v.hint(15)+"  "+t("Mga tala at ruta","Files and route")
+
+func tracker():
+	g.quest_drawer.find_child("QuestHeading",true,false).text=title(x.n)
+	g.quest_status.text="%d / 10"%x.n
+	g.objective_label.text=objective()
+	g.spirit_progress.text=t("Katibayan  ","Evidence  ")+str(x.evidence.size())+"/14"
+	if not g.quest_drawer.visible:g.quest_toggle.text="%03d    [Q]"%mini(60,51+x.n)
+	g.quest_drawer.reset_size()
+
+func here():
+	return is_instance_valid(g.world) and g.world.kind==D.ROOMS[index()]
+
+func waypoint(w):
+	var room=D.ROOMS[index()]
+	if room==w.area:return w.points[D.ORDER[index()]]
+	if w.area=="uwakan":return Vector2(354,48)
+	if w.area=="eresa":return Vector2(344,346) if room=="uwakan" else w.points.manor
+	if w.area=="eresa_hall":return w.points.outside if room in ["uwakan","eresa"] else w.points.stairs
+	if w.area=="eresa_landing":return w.points.get(room,w.points.downstairs)
+	return w.points.corridor
+
+func mark(w):
+	if not open() or x.n>=10 or x.trial==2 or (is_instance_valid(g.modal) and g.modal.name=="EresaHunt"):return
+	var pt:Vector2=waypoint(w)
+	var c:Color=g.GOLD if w.area==D.ROOMS[index()] else g.MINT
+	var at=(pt+Vector2(0,-11+2*sin(w.elapsed*3))).round()
+	for j in 5:w.draw_circle(at,6+j*2,Color(c,.055))
+	w.draw_rect(Rect2(at-Vector2(2,5),Vector2(4,10)),Color("112030"))
+	w.draw_rect(Rect2(at-Vector2(5,2),Vector2(10,4)),Color("112030"))
+	w.draw_rect(Rect2(at-Vector2(1,4),Vector2(2,8)),c)
+	w.draw_rect(Rect2(at-Vector2(4,1),Vector2(8,2)),c)
+
+func sheet(heading,clip="",wide=860):
+	var card=v.panel(heading,wide)
+	var art=Strip.new()
+	art.done=x.n
+	art.custom_minimum_size.y=70
+	card.add_child(art)
+	if clip!="":quote_line(card,clip)
+	return card
+
+func quote_line(card,clip):
+	var row=D.LINES[clip]
+	var who=row[0] if row[0]!="Maniningil" else t("Maniningil","The Collector")
+	g.text(card,who.to_upper(),16,g.MINT)
+	g.text(card,"“"+row[2 if g.language=="en" else 1]+"”",22)
+	g.mission.voice.speak("eresa_"+clip)
+
+func desk():
+	if not open():return
+	var card=sheet(t("Ang Sumpa ng Hasyenda Eresa","The Curse of the Eresa Estate"),"start" if x.evidence.is_empty() else "",940)
+	if x.evidence.is_empty():
+		v.note(card,t("Sa likod ng kasulatan mula sa Silangan, may mapa ng Uwakan. Isang kampana ang nakaguhit sa kaliwang kubo.","On the back of the deed from Silangan is a map of Uwakan. A bell marks the hut on the left."),16)
+	g.text(card,title(x.n),22,g.GOLD)
+	g.text(card,objective(),18)
+	if x.n==10:v.btn(card,t("Balikan ang wakas","Replay the ending"),ending,true)
+	elif x.trial==2 or (ready() and here()):v.btn(card,t("Ipagpatuloy ang kaso","Resume investigation"),resume_case,true)
+	elif g.world.wild:
+		v.note(card,t("Sundan ang luntiang ilaw papunta sa silid. Ginto ang tanda ng ebidensiya.","Follow mint lights to the room. Gold marks the evidence."),16)
+		v.btn(card,t("Magpatuloy sa paglalakad","Return to the trail"),g.close_modal,true)
+	else:v.btn(card,t("Maglakbay sa Uwakan","Travel to Uwakan"),travel,true)
+	var r=v.row(card)
+	v.col(r,t("Katibayan","Evidence")+"   %d / 14"%x.evidence.size(),archive,false,x.evidence.is_empty())
+	v.col(r,t("Mga kaso","Case list")+"   %d / 10"%x.n,files)
+	v.col(r,t("Silangan   041–050","Silangan   041–050"),v.book.silangan)
+	v.btn(card,t("Isara","Close"),g.close_modal)
+
+func travel():
+	if not open() or v.data.room>=0:return
+	if g.city.road.driving or g.city.cases.hunting:
+		g.life.toast(t("Huminto muna sa ligtas na lugar.","Park and reach safety first."))
+		return
+	g.close_modal()
+	g.district.trail_origin="hub"
+	g.district.arrive("uwakan",Vector2(335,348))
+	g.life.save()
+
+func archive(page=0):
+	var card=sheet(t("Katibayan ng Hasyenda","Estate evidence"))
+	for i in range(7*page,mini(7*page+7,x.evidence.size())):
+		v.btn(card,"%02d      "%(i+1)+p(D.SITES[i]),exhibit.bind(i,true))
+	var r=v.row(card)
+	v.col(r,t("Nakaraan","Previous"),archive.bind(0),false,page==0)
+	v.col(r,t("Susunod","Next"),archive.bind(1),false,page==1 or x.evidence.size()<=7)
+	v.col(r,t("Bumalik","Back"),desk,true)
+
+func files():
+	var card=sheet(t("Mga kaso ng Hasyenda","Estate case files"),"",1060)
+	for j in 5:
+		var r=v.row(card)
+		for k in 2:
+			var i=2*j+k
+			var caption=title(i) if i<=x.n else "%03d    ·    "%(51+i)+t("Nakasara","Locked")
+			v.col(r,("✓   " if i<x.n else "")+caption,recall.bind(i),i==x.n,i>x.n)
+	v.btn(card,t("Bumalik","Back"),desk)
+
+func recall(i):
+	if i==x.n:desk()
+	elif i<x.n:
+		var card=sheet(title(i),"c"+str(51+i))
+		g.text(card,p(D.NOTES[i]),18)
+		for idx in range(D.CUTS[i],D.CUTS[i+1]):v.note(card,p(D.SITES[idx]))
+		v.btn(card,t("Bumalik","Back"),files,true)
+
+func inspect(w,id):
+	if not open() or id not in D.ORDER:return false
+	var i=D.ORDER.find(id)
+	if w!=g.world.wild or w.area!=D.ROOMS[i]:return false
+	if i==x.evidence.size() and not ready() and x.n<10:
+		x.evidence.append(id)
+		g.mission.sounds.play("paper")
+		g.life.save()
+	elif id not in x.evidence:
+		var card=v.panel(g.district.label(w.area))
+		g.text(card,t("Hindi pa malinaw ang naririnig mo. Balikan ito pagkatapos ng kasalukuyang pahiwatig.","The words are still faint. Follow the current lead and come back."),20)
+		v.note(card,objective())
+		v.btn(card,t("Magpatuloy","Continue"),g.close_modal,true)
+		return true
+	exhibit(i,false)
+	return true
+
+func exhibit(i,replay):
+	if i>=x.evidence.size():return
+	var card=sheet("%02d / 14    ·    "%(i+1)+p(D.SITES[i]),D.ORDER[i])
+	if replay:
+		v.btn(card,t("Bumalik sa katibayan","Back to evidence"),archive.bind(floori(i/7.0)),true)
+		return
+	v.note(card,objective())
+	if ready() and i==index():v.btn(card,t("Magpatuloy","Continue"),resume_case,true)
+	v.btn(card,t("Isara","Close"),g.close_modal)
+
+func resume_case():
+	if not open() or not ready():return
+	if x.trial==2:choose()
+	elif not here():desk()
+	elif x.trial==1:brief()
+	else:puzzle()
+
+func puzzle(seq=[],miss=false):
+	if not ready() or x.trial!=0 or not here():return
+	var data=D.LOCKS[x.n]
+	var card=sheet(title(x.n))
+	var detail=preload("res://scripts/eresa_exhibit.gd").new()
+	detail.case_id=x.n
+	detail.sequence=seq
+	detail.custom_minimum_size.y=94
+	card.add_child(detail)
+	g.text(card,p(data[0]),21)
+	v.note(card,p(data[3]))
+	var answer=[]
+	for j in data[2].size():answer.append(p(data[1][seq[j]]) if j<seq.size() else "       ?       ")
+	g.text(card,"   /   ".join(answer),23,g.GOLD).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	var r=v.row(card)
+	for j in data[1].size():v.col(r,p(data[1][j]),press.bind(x.n,seq,j))
+	if miss:v.note(card,t("Hindi bumukas ang kandado. Suriin ang pahiwatig at subukan ulit.","The lock held. Check the clue and try again."),16)
+	r=v.row(card)
+	v.col(r,t("Pakinggan muli","Hear again"),exhibit.bind(index(),false))
+	v.col(r,t("Ulitin","Reset"),puzzle,false,seq.is_empty() and not miss)
+	v.col(r,t("Isara","Close"),g.close_modal)
+
+func press(i,seq,j):
+	if i!=x.n or not ready() or not here() or x.trial!=0:return
+	var data=D.LOCKS[i]
+	if j<0 or j>=data[1].size():return
+	if i in [0,2]:g.mission.sounds.play("bell145",-4,[1.,1.122,1.26,1.5][j] if i==2 else [1.3,.82][j])
+	var result=seq+[j]
+	if result.size()<data[2].size():puzzle(result)
+	elif result!=data[2]:puzzle([],true)
+	elif i<8:complete(i)
+	else:
+		x.trial=1
+		g.life.save()
+		brief()
+
+func brief(failed=false):
+	if x.trial!=1:return
+	var boss=x.n==9
+	var card=sheet(title(x.n),"retry" if failed else ("boss" if boss else "chase"))
+	v.note(card,t("Pawiin ang apat na tatak. Umiwas sa pulang linya bago sumugod ang Maniningil.","Break four seals. Dodge the red line before the Collector charges.") if boss else t("Takasan ang anino. Daanan ang tatlong ilaw sa tamang pagkakasunod.","Escape the shadow. Reach the three lights in order."))
+	g.text(card,v.key(0)+v.key(1)+v.key(2)+v.key(3)+"    ·    "+v.key(4)+t("  Takbo    ·    Esc  Umatras","  Sprint    ·    Esc  Retreat"),17,g.GOLD)
+	v.btn(card,t("Subukan muli","Try again") if failed else t("Handa na","Begin"),begin_hunt,true)
+	v.btn(card,t("Mamaya na","Later"),g.close_modal)
+
+func begin_hunt():
+	if not open() or x.trial!=1 or not here():return
+	g.close_modal()
+	if g.quest_drawer.visible:g.toggle_quest_drawer()
+	var scene=Hunt.new()
+	scene.name="EresaHunt"
+	g.modal=scene
+	g.ui.add_child(scene)
+	scene.start(self,x.n==9)
+
+func hunted(scene,won):
+	if g.modal!=scene or x.trial!=1:return
+	g.close_modal()
+	g.update_sprite(false)
+	g.update_world()
+	if not won:
+		brief(true)
+	elif x.n==8:complete(8)
+	else:
+		x.trial=2
+		g.life.save()
+		choose()
+
+func choose():
+	if x.trial!=2 or not open():return
+	var card=sheet(title(9),"c60")
+	v.note(card,t("Isang pasya lang. Itatala agad ang wakas sa kasalukuyang slot.","One decision. The ending saves immediately to the current slot."),16)
+	for j in 3:v.btn(card,p(D.CHOICES[j]),confirm.bind(j))
+
+func confirm(j):
+	var card=sheet(p(D.FATES[j]))
+	g.text(card,p(D.RESULTS[j]),21)
+	v.note(card,p(D.CHOICES[j]))
+	v.btn(card,t("Panindigan ang pasya","Confirm decision"),complete.bind(9,j),true)
+	v.btn(card,t("Bumalik","Go back"),choose)
+
+func complete(i,choice=-1):
+	if not open() or i!=x.n or not ready():return
+	if i==9 and (x.trial!=2 or choice not in [0,1,2]):return
+	if i==8 and x.trial!=1:return
+	x.n+=1
+	x.trial=0
+	var pay=700+i*100
+	var xp=240+i*15
+	if i==9:
+		x.ending=choice
+		if choice==1:pay+=1200
+		v.book.award("Tagapagmana ng alaala|Heir to memory")
+	g.coins+=pay
+	g.life.earn(xp,12 if choice==0 else 2)
+	g.mission.sounds.play("release")
+	g.life.save()
+	if i==9:
+		ending(pay,xp)
+		return
+	var card=sheet(title(i),"c"+str(51+i))
+	g.text(card,p(D.NOTES[i]),18)
+	g.text(card,"+₱%d     ·     +%d XP     ·     +2 "%[pay,xp]+t("reputasyon","reputation"),18,g.GOLD)
+	v.note(card,title(x.n)+"\n"+objective(),16)
+	v.btn(card,t("Magpatuloy","Continue"),g.close_modal,true)
+	v.btn(card,t("Mga tala","Case files"),desk)
+
+func ending(pay=0,xp=0):
+	if x.n!=10:return
+	var card=sheet("060    ·    "+p(D.FATES[x.ending]),"end"+str(x.ending))
+	v.note(card,p(D.RESULTS[x.ending]))
+	if pay:g.text(card,"+₱%d     ·     +%d XP     ·     +%d "%[pay,xp,12 if x.ending==0 else 2]+t("reputasyon","reputation"),18,g.GOLD)
+	v.btn(card,t("Mga tala","Case files"),desk)
+	v.btn(card,t("Bumalik sa laro","Return to game"),g.close_modal,true)

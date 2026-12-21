@@ -212,6 +212,7 @@ func draw_flock():
 		draw_texture(crow_frames[2+pose],Vector2(-18,-18))
 		draw_set_transform(Vector2.ZERO)
 
+var estate
 var area:String
 var scenery:Sprite2D
 var light:ShaderMaterial
@@ -403,6 +404,7 @@ func interact(g, id:String):
 		"outside": g.district.arrive("eresa",Vector2(432,211))
 		_:
 			if id in CLUES:
+				if g.vigil.estate.inspect(self,id):return
 				var line:Array = CLUES[id]
 				g.info(g.district.label(area),g.life.t(line[2],line[3]),g.close_modal)
 
@@ -420,8 +422,11 @@ func tick(dt:float, feet:Vector2, sounds):
 	if area in FLIGHTS:fly_nearby(dt,feet)
 	light.set_shader_parameter("seconds",elapsed)
 	queue_redraw()
+	if estate and in_manor() and estate.x.ending==2:
+		settle(sounds)
+		return
 	if not spirit.visible:
-		cooldown -= dt
+		cooldown -= dt * (0.35 if estate and in_manor() and estate.x.ending==1 else 1.0)
 		if cooldown>0: return
 		# Pick a different haunt, within earshot but never on the player.
 		var best := INF
@@ -452,7 +457,14 @@ func tick(dt:float, feet:Vector2, sounds):
 		spirit.hide()
 		cooldown=randf_range(5.0,10.0)
 
+func settle(sounds):
+	if not spirit.visible:return
+	if haunting:haunting.move_objects(phase,true,1.,sounds)
+	spirit.hide()
+	cooldown=3.
+
 func _draw():
+	if estate:estate.mark(self)
 	if spirit.visible:
 		if haunting:haunting.draw_dust(self,spirit.position+Vector2(0,-28))
 		var strength := 1.0-smoothstep(0,0.48,phase) if fading else smoothstep(0,0.11,phase)

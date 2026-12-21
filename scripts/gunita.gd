@@ -174,7 +174,7 @@ func epilogue():
 	var r=h.row(v)
 	h.col(r,t("Balikan","Replay"),reveal.bind(0))
 	h.col(r,t("Mga tala","Records"),journal)
-	h.btn(v,t("Silangan    ·    041–050","East district    ·    041–050"),g.vigil.book.index_page,true)
+	h.btn(v,t("Silangan    ·    041–050","East district    ·    041–050"),g.vigil.book.silangan,true)
 	h.btn(v,"New Game +",g.ext.plus)
 	h.btn(v,t("Bumalik sa bayan","Back to town"),g.close_modal,true)
 func journal(i=-1):

@@ -527,6 +527,7 @@ func build_world(which: String) -> void:
 	world = World.new()
 	art.add_child(world)
 	world.build(which)
+	if world.wild:world.wild.estate=vigil.estate
 	if which == "hub" and current_screen == "hub" and quest_step == Step.HALL and not mission.heard:
 		world.add_night_light(Vector2(166,177),69,0.76)
 	if which == "court" and quest_step >= Step.ELENA:
@@ -832,7 +833,7 @@ func update_sprite(moving: bool) -> void:
 func _process(delta: float) -> void:
 	if closing:return
 	if not current_screen in ["hub","apartment_map","interior","court","district"] or is_instance_valid(modal) or mission.locked: return
-	if world.wild: world.wild.tick(delta,pos*IndoorResidents.ROOM_SIZE,mission.sounds)
+	if world.wild:world.wild.tick(delta,pos*IndoorResidents.ROOM_SIZE,mission.sounds)
 	vigil.advance(delta)
 	if is_instance_valid(modal):return
 	expansion.tick(delta)
@@ -1120,7 +1121,7 @@ func close_modal() -> void:
 	if is_instance_valid(modal):
 		modal.hide()
 		# A replacement can be opened in the same frame, before queue_free releases the name.
-		if modal.name in ["Silangan","Excursion","Gabi","Haunt112"]:
+		if modal.name in ["Silangan","Excursion","Gabi","Haunt112","EresaHunt"]:
 			modal.name="Retired_%d"%modal.get_instance_id()
 		modal.queue_free()
 		modal = null

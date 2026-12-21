@@ -33,3 +33,5 @@ The four v94 Filipino TODA lines use the same offline Piper model. The four Engl
 v101 includes 123 Filipino clips rendered with the local Piper voice and 123 English clips rendered with local Kokoro. Character dialogue, short film and memory scenes are part of Soul-do.
 
 Chapter IV adds 34 Tagalog and 34 English clips generated locally with the Piper Filipino voice and Kokoro models credited above. The new encounters, story and animations use the existing Soul-do sprite atlases.
+
+Hasyenda Eresa (051-060) includes 32 Tagalog and 32 English recordings generated offline using the Piper Filipino voice and Kokoro models credited above.

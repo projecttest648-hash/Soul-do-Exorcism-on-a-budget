@@ -237,6 +237,8 @@ func show_map(local:=false) -> void:
   game.place(local_map,Rect2(6,96,809,452))
   local_map.setup(game,game.world.kind,false)
   var wild=game.world.wild
+  if game.vigil.estate.open():
+   button(root,"Hasyenda Eresa   "+game.vigil.hint(15),Rect2(845,561,280,38),game.vigil.estate.desk)
   if wild.area=="eresa_landing":
    caption(root,game.life.t("MULA SA KALIWA","FROM LEFT TO RIGHT"),Rect2(845,104,285,30),18,GOLD)
    var row:=0
@@ -289,9 +291,12 @@ func show_map(local:=false) -> void:
   chart.picked.connect(select_place)
   charts.append(chart)
  button(root,game.life.t("Ipako","Pin route") if game.vigil.data.pin=="" else game.district.label(game.vigil.data.pin),Rect2(8,422,189,38),game.vigil.pins)
- button(root,game.life.t("Silangan","East district"),Rect2(207,422,178,38),game.vigil.book.index_page)
+ button(root,"Hasyenda Eresa" if game.vigil.estate.open() else game.life.t("Silangan","East district"),Rect2(207,422,178,38),game.vigil.book.index_page)
  var pending=game.district.label(game.expansion.iv.row()[0] if game.expansion.past_clara() else game.expansion.community.case_row()[0]) if game.expansion.complete() and not game.expansion.finished() else tr(Chart.NAMES.get(game.mission.destination(),"TAPOS NA"))
  if game.expansion.finished() and game.vigil.data.episode<10:pending=game.vigil.book.place(game.vigil.data.episode)
+ if game.vigil.estate.open() and game.vigil.data.eresa.n<10:
+  var estate=game.vigil.estate
+  pending=game.district.label(estate.D.ROOMS[estate.index()])
  caption(root,tr("Puntahan")+"  ·  "+pending,Rect2(400,426,348,32),16,GOLD)
  caption(root,"Ipinapakita ang mga puwedeng puntahan." if filtered else "Kandado  ·  Saradong bahay o susunod na gawain",Rect2(759,428,380,41),14,MUTED)
  var detail:PanelContainer=game.panel(root,Rect2(6,466,1134,137))

@@ -27,10 +27,14 @@ func reset():
 	progress=[]
 	paused=false
 func objective():
+	if v.estate.open():return v.estate.objective()
 	var i=d.episode
 	var next=t("Naitala ang limampung kaso.","All 50 cases recorded.") if i==10 else place(i)+"   ·   "+[t("Hanapin ang tala","Find the record"),t("Suriin ang ebidensiya","Examine the evidence"),t("Kausapin ang kaluluwa","Talk to the spirit")][d.stage]
 	return next+"\n"+v.hint(15)+"   "+t("Silangan","East district")
 func tracker():
+	if v.estate.open():
+		v.estate.tracker()
+		return
 	if not g.expansion.finished():return
 	var i=d.episode
 	g.quest_drawer.find_child("QuestHeading",true,false).text=title(mini(9,i))
@@ -39,6 +43,9 @@ func tracker():
 	if not g.quest_drawer.visible:g.quest_toggle.text="%03d    [Q]"%mini(50,41+i)
 	g.quest_drawer.reset_size()
 func index_page():
+	if v.estate.open():v.estate.desk()
+	else:silangan()
+func silangan():
 	if not g.expansion.finished():
 		var card=v.panel(t("Silangan   ·   Sarado","Silangan   ·   Locked"))
 		v.note(card,t("Sa huling pahina ng kaso 040 mo makikita ang nawawalang distrito. Buksan ang mga naunang kaso gamit ang ","The missing district appears after case 040. Review current files with ")+v.hint(15))
@@ -217,9 +224,11 @@ func end_page():
 	var lines=["Nasa pader na ng munisipyo ang mga pangalan. Sa bawat gabing umuulan, sinasagot ng bayan ang tawag sa estero. Libre na ang mga sakay sa TODA.|The names are on the town hall wall. Each rainy night the town answers the call from the drains. Tricycle fares are waived.","Umuwi ang mga pamilya. Naririnig na ang tawanan sa Villa Rosal. May naghahain na ng almusal sa bahay mo araw-araw.|The families returned. Laughter carries through Villa Rosal. Breakfast waits at home each morning.","Bukas ang arkibo sa sinumang nagtataka kung bakit umuulan sa loob ng bahay. Sa wakas, tahimik na ang mga radyo sa gabi.|The archive welcomes anyone who wonders why it rains indoors. At last the radios are quiet at night."]
 	g.text(card,p(lines[d.final]),22,g.PAPER)
 	v.note(card,t("Sa mga saksi  ","Witnesses  ")+str(d.choices.count(0))+t("     ·     Sa pamilya  ","     ·     Families  ")+str(d.choices.count(1)))
-	v.btn(card,t("Balikan ang distrito","Return to the district"),index_page)
+	if v.data.eresa.evidence.is_empty():v.estate.quote_line(card,"deed")
+	v.btn(card,v.estate.title(v.data.eresa.n),v.estate.desk,true)
+	v.btn(card,t("Balikan ang distrito","Return to the district"),silangan)
 	v.btn(card,"New Game +",g.ext.plus)
-	v.btn(card,t("Umuwi","Return home"),g.close_modal,true)
+	v.btn(card,t("Umuwi","Return home"),g.close_modal)
 func begin(n):
 	puzzle=n
 	progress=[]
@@ -328,6 +337,7 @@ func journal(tab=0,page=0):
 			lines.append(g.player_name+"    ───    "+name+"     ·    "+[t("Di kilala","Stranger"),t("Kakilala","Acquaintance"),t("Kaibigan","Friend"),t("Katiwala","Confidant")][0 if n==0 else (1 if n<4 else (2 if n<9 else 3))]+"   %d"%n)
 		v.btn(card,t("Kausapin ang mga kakilala","Contacts"),g.life.contacts)
 	elif tab==3:
+		if v.estate.open():v.btn(card,"051 – 060     /     Hasyenda Eresa",v.estate.desk)
 		for i in d.clues:lines.append("%03d   "%(31+i)+p(Files.FILES[i][3]))
 		for i in d.episode:lines.append(p(Files.DOCS[i])+"   ·   "+p(Files.FILES[10+i][3]))
 		for i in d.relics:lines.append("★   "+p(Files.SECRET[i]))

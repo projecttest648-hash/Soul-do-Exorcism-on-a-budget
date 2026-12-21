@@ -4,6 +4,7 @@ const CONFIG="user://larawan145.cfg"
 var g
 var data={}
 var prefs={"flash":true,"low":false,"gain":1,"type":1,"danger":1,"fatigue":1,"window":0}
+var estate=preload("res://scripts/eresa.gd").new()
 var book=preload("res://scripts/hatinggabi.gd").new()
 var atmosphere=preload("res://scripts/lamat.gd").new()
 var settings_page=0
@@ -21,6 +22,7 @@ func row(v):return g.expansion.row(v)
 func col(r,msg,action,main=false,off=false):return g.expansion.col(r,msg,action,main,off)
 func setup(game):
 	g=game
+	estate.setup(self)
 	book.setup(self)
 	atmosphere.setup(self)
 	reset()
@@ -37,11 +39,16 @@ func reset():
 	time_frac=0.
 	thumbnail=""
 	captured=0
+	data.eresa=estate.fresh()
 	book.reset()
 	atmosphere.reset()
 func valid(d):
 	if not d is Dictionary:return false
 	for k in data:
+		if k=="eresa":
+			# Saves through v152 have no estate record.
+			if d.has(k) and not estate.valid(d[k],d.episode):return false
+			continue
 		if not d.has(k):return false
 		if data[k] is int:
 			if not g.saves.whole(d[k],-1,2147483647):return false
@@ -62,13 +69,16 @@ func valid(d):
 		for x in d[k]:
 			if unique.has(int(x)):return false
 			unique[int(x)]=true
-	if d.episode==10 and (d.choices.back()!=d.final or d.stage!=0):return false
+	if d.episode==10 and (d.choices.is_empty() or d.choices.back()!=d.final or d.stage!=0):return false
 	if d.final==2 and d.relics.size()<7:return false
 	return d.episode>=0 and d.episode<=10 and d.choices.size()==d.episode and int(d.stage) in [0,1,2] and d.floor>=1 and d.floor<=13 and d.room<10 and d.final<=2 and ((d.episode==10)==(d.final>=0))
 func restore(d):
 	reset()
 	if not valid(d):return
-	for k in data:data[k]=int(d[k]) if data[k] is int else d[k]
+	for k in data:
+		if d.has(k):data[k]=int(d[k]) if data[k] is int else d[k]
+	data.eresa=data.eresa.duplicate(true)
+	for k in ["n","ending","trial"]:data.eresa[k]=int(data.eresa[k])
 	for k in ["hide","relics","clues","choices","seen","spot"]:
 		for j in data[k].size():data[k][j]=int(data[k][j])
 func key(i):return OS.get_keycode_string(g.ext.input.bindings[i])
@@ -91,6 +101,10 @@ func handle(e):
 		g.ext.input.device=e.device
 		var codes={JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_F,JOY_BUTTON_Y:KEY_P,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_START:KEY_ESCAPE}
 		if e.pressed and codes.has(e.button_index):g.ext.input.inject(codes[e.button_index],true)
+		return true
+	if g.modal.name=="EresaHunt":return g.modal.handle(e)
+	if g.kit.page=="map" and estate.open() and e is InputEventKey and e.pressed and not e.echo and map_key(e)==KEY_H:
+		estate.desk()
 		return true
 	if book.input(e):return true
 	if g.modal.name=="Gabi" and e is InputEventKey and e.pressed and not e.echo:
@@ -132,7 +146,9 @@ func slot_card(b,i,title,d):
 		if int(run.get("room",-1))>=0:place=book.place(int(run.room))
 		second="%s    ·    %02d:%02d    ·    %s %dh %02dm"%[place,floori(minutes/60.),minutes%60,t("Oras","Played"),floori(seconds/3600.),floori(seconds/60.)%60]
 		if d.get("salina",{}).get("book",-1)==10 and d.get("city",{}).get("arc",-1)==18:
-			info=info.replace("040    ·","%03d    ·"%mini(50,41+int(run.get("episode",0))))
+			var number=41+int(run.get("episode",0))
+			if number>50:number=mini(60,51+int(run.get("eresa",{}).get("n",0)))
+			info=info.replace("040    ·","%03d    ·"%number)
 		info=info.replace("    ·    ","   ·   ")
 	var pic=d.get("preview","")
 	var right=10
@@ -211,7 +227,7 @@ func pause_row(v):
 	var r=row(v)
 	col(r,t("Mga opsyon","Options"),options)
 	col(r,t("Talaarawan","Diary"),journal)
-	col(r,t("Silangan","East district"),book.index_page)
+	col(r,"Hasyenda Eresa" if estate.open() else t("Silangan","East district"),book.index_page)
 func store():
 	var cfg=ConfigFile.new()
 	for k in prefs:cfg.set_value("screen",k,prefs[k])
