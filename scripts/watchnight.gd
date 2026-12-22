@@ -175,6 +175,7 @@ func guide(i=0):
 	var records=g.life.cases
 	var unlocked=book.open()
 	var total=9 if unlocked else 6
+	if book.resolved():total+=mini(10,book.x.coast+1)
 	i=posmod(i,total)
 	var card=v.panel(t("Gabay sa mga kaluluwa","Spirit guide")+"    %02d  /  %02d"%[i+1,total],885)
 	var row=v.row(card)
@@ -197,12 +198,23 @@ func guide(i=0):
 		g.text(notes,info[0]+"   ·   "+g.life.pair(records.LOCATIONS[i],0),21,g.GOLD)
 		g.text(notes,g.life.pair(info,1),18,g.PAPER)
 		clue=g.life.pair(info,7) if key in g.cleared_spirits else book.p(WEAK[i])
-	else:
+	elif i<9:
 		var info=ESTATE[i-6]
 		portrait.texture=book.cast.frame(info[0],.6)
 		g.text(notes,info[0]+"   ·   Hasyenda Eresa",22,g.GOLD)
 		g.text(notes,book.p(info[1]),18,g.PAPER)
 		clue=book.p(info[2])
+	else:
+		var n=i-9
+		var coast=book.tide
+		portrait.texture=coast.cast.frame(n,.7,3 if n==9 else 0)
+		portrait.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		var place=g.district.label(coast.FILES[n][0]) if n!=6 else t("Ingat-yaman","Treasury")
+		var who=coast.cast.NAMES[n] if n!=9 else t("Ang Tagalunod","The Drowner")
+		g.text(notes,who+"   ·   "+place,22,g.GOLD)
+		g.text(notes,book.p(coast.cast.LORE[n]),18,g.PAPER)
+		clue=coast.title(n)+"\n“"+book.p(coast.cast.LINES[n])+"”"
+		v.btn(card,t("Pakinggan","Listen"),g.mission.voice.speak.bind("laot197_"+str(n)))
 	v.note(card,clue)
 	var nav=v.row(card)
 	v.col(nav,t("Nauna","Previous"),guide.bind(i-1))

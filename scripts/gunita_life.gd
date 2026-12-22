@@ -15,7 +15,7 @@ var town
 var field
 var patient
 var update_clock=0.
-const LIMITS={"book":10,"act":2,"training":3,"trained":99999999,"injury":2,"supply_day":99999999,"side":2,"floor_mask":31,"files":7,"stripe":4,"restored":99999999,"lure":9,"festival_day":99999999,"repairs":99999999,"nightmares":99999999,"fuses":4}
+const LIMITS={"board_day":99999999,"boarded":262143,"book":10,"act":2,"training":3,"trained":99999999,"injury":2,"supply_day":99999999,"side":2,"floor_mask":31,"files":7,"stripe":4,"restored":99999999,"lure":9,"festival_day":99999999,"repairs":99999999,"nightmares":99999999,"fuses":4}
 func t(a,b):return g.life.t(a,b)
 func defaults():
 	update_clock=0
@@ -69,6 +69,8 @@ func tick(dt):
 		var sky=g.ext.view
 		x.gear=2 if sky.level>=2 else (1 if sky.level==1 or sky.summer() else 0)
 func morning():
+	x.board_day=day
+	x.boarded=0
 	var names=g.life.neighbors.NAMES
 	for i in names.size():
 		var who=names[i]

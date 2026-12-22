@@ -157,6 +157,7 @@ func refresh():
 
 func ready_now():
 	if not is_instance_valid(field) or not is_instance_valid(g.modal) or get_parent()!=g.modal:return false
+	if mode=="coast":return field.playing()
 	if mode=="dojo":return not field.paused
 	if mode=="estate":return not field.frozen and not field.done and field.banish<=0 and field.transform_time<=0
 	return field.running if mode=="tower" else not field.done and field.frozen<=0
@@ -218,7 +219,7 @@ func use(i):
 		refresh()
 		return false
 	vector=g.ext.input.direction().normalized()
-	if vector==Vector2.ZERO:vector=[Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT,Vector2.UP][g.facing]
+	if vector==Vector2.ZERO:vector=[Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT,Vector2.UP][field.facing if mode=="coast" else g.facing]
 	cool[i]=delay(i)
 	casts[i]=.62
 	g.life.state.energy-=PRICE[i]
@@ -249,7 +250,7 @@ func use(i):
 					slow=5.
 					flash=.48
 				"Maya":
-					if mode=="dojo":field.hearts=mini(4,field.hearts+1)
+					if mode in ["dojo","coast"]:field.hearts=mini(4,field.hearts+1)
 					elif mode=="estate":field.hearts=mini([4,3,2][g.vigil.prefs.danger],field.hearts+1)
 					elif mode=="tower":field.possession=maxf(0.,field.possession-65.)
 					else:field.grace=4.
@@ -414,13 +415,16 @@ func paint(canvas,p,elapsed):
 func show_hits(c,at,time,ink):
 	var foe=enemy_position()
 	var top=Vector2(foe.x-24,maxf(77.,foe.y-(89 if mode=="estate" else 68))).round()
-	c.draw_rect(Rect2(top,Vector2(48,6)),Color("120f1e"))
-	c.draw_rect(Rect2(top+Vector2.ONE,Vector2(46,4)),Color("472638"))
-	var width=roundf(46.*vitality/maximum)
-	if width>0:
-		c.draw_rect(Rect2(top+Vector2.ONE,Vector2(width,4)),Color("d45751"))
-		c.draw_rect(Rect2(top+Vector2.ONE,Vector2(width,1)),Color("ffc477"))
-	if vulnerable>0.:c.draw_rect(Rect2(top+Vector2.ONE,Vector2(46.*vulnerable/3.,4)),Color("84ebcf"))
+	if mode=="coast":
+		top.y=maxf(54.,foe.y-(70+10*field.stage))
+	if mode!="coast" or not field.boss():
+		c.draw_rect(Rect2(top,Vector2(48,6)),Color("120f1e"))
+		c.draw_rect(Rect2(top+Vector2.ONE,Vector2(46,4)),Color("472638"))
+		var width=roundf(46.*vitality/maximum)
+		if width>0:
+			c.draw_rect(Rect2(top+Vector2.ONE,Vector2(width,4)),Color("d45751"))
+			c.draw_rect(Rect2(top+Vector2.ONE,Vector2(width,1)),Color("ffc477"))
+		if vulnerable>0.:c.draw_rect(Rect2(top+Vector2.ONE,Vector2(46.*vulnerable/3.,4)),Color("84ebcf"))
 	for h in hits:
 		var pos=(h[0]+Vector2(11,-39*(.75-h[2]))).round()
 		var tint=Color("ffd178") if h[3] else Color.WHITE

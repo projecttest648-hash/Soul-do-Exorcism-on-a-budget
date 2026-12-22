@@ -395,7 +395,8 @@ func update_people(delta: float, player: Vector2) -> void:
    if mode=="meal":dest=home.point(Vector2(468 if first else 521,233))
    if mode!="" or absf(current.x-344)>66:
     var waypoint=dest
-    var lane=home.point(Vector2(0,218 if first else 239))
+    # Let the far diner pass behind the seated resident in mirrored rooms.
+    var lane=home.point(Vector2(0,(239 if first else 215) if mode=="meal" else (218 if first else 239)))
     if absf(current.x-dest.x)>3.:
      if absf(current.y-lane.y)>1.:waypoint=Vector2(current.x,lane.y)
      else:waypoint=Vector2(dest.x,lane.y)

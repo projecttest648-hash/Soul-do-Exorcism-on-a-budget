@@ -170,7 +170,7 @@ func track() -> void:
  var optional:bool=(game.vigil.estate.resolved() and not game.vigil.estate.finished()) or game.vigil.data.pin!="" or game.expansion.has_route() or game.district.tracked!="" or game.city.focus()!="" or game.city.cases.active()
  if game.city.cases.hunting or game.mission.locked or (game.quest_step==Step.DONE and not optional and not game.life.cases.ready()): return
  var destination:Vector2=game.district.route_point()
- if game.vigil.data.pin!="":destination=game.vigil.pin_point()
+ if game.vigil.data.pin!="" and game.vigil.data.pin!=game.world.kind:destination=game.vigil.pin_point()
  if game.world.passage and destination.is_finite():
   destination=game.world.passage.project_exit(destination)
  if not destination.is_finite(): return

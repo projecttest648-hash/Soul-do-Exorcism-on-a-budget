@@ -22,10 +22,11 @@ func setup(owner):
 	town.setup(self)
 
 func fresh():
-	return {"n":0,"evidence":[],"trial":0,"ending":-1,"trail":-1,"memories":0,"relics":0,"coast":0,"capture":0,"verdict":-1,"calm_until":0,"ranks":[1,1,1,1,1,1],"slots":[0,1,2,3,4,5],"last_hide":0,"search_until":0,"errors":0,"haunt":0,"cleansed":0,"photos":0,"bonds":0,"shop":0,"burn":0.,"pairs":0,"album":{},"daily":town.defaults()}
+	return {"n":0,"evidence":[],"trial":0,"ending":-1,"trail":-1,"memories":0,"relics":0,"coast":0,"capture":0,"verdict":-1,"calm_until":0,"ranks":[1,1,1,1,1,1],"slots":[0,1,2,3,4,5],"last_hide":0,"search_until":0,"errors":0,"haunt":0,"cleansed":0,"photos":0,"exposed":0,"shore":0,"bonds":0,"shop":0,"burn":0.,"pairs":0,"album":{},"daily":town.defaults()}
 
 func restore(record):
 	tide.board_case=-1
+	if not record.has("shore") and record.get("pairs",0)>0:record.shore=5
 	town.restore(record)
 	record.burn=float(record.get("burn",0.))
 	g.ext.input.archive.migrate({"gabi":{"eresa":record}},g.saves.slot)
@@ -85,7 +86,14 @@ func valid(record,episode):
 	var coast=int(record.get("coast",0))
 	var capture=int(record.get("capture",0))
 	var verdict=int(record.get("verdict",-1))
-	if record.get("pairs",0)>0 and (capture!=3 or coast>=9):return false
+	if not g.saves.whole(record.get("exposed",0),0,1):return false
+	if record.get("exposed",0)==1 and (i!=10 or coast not in [1,4,7] or capture&1):return false
+	if not g.saves.whole(record.get("shore",0),0,5):return false
+	var shore=int(record.get("shore",5 if record.get("pairs",0)>0 else 0))
+	if shore>0 and (i!=10 or coast>=10 or capture!=3):return false
+	if shore==4:return false
+	if shore in [1,2,3] and not (coast==9 or (coast==1 and shore==1)):return false
+	if record.get("pairs",0)>0 and (capture!=3 or coast>=9 or shore!=5):return false
 	if coast<0 or coast>10 or capture<0 or capture>3 or verdict>1:return false
 	if i<10 and (coast!=0 or capture!=0):return false
 	if (coast==10)!=(verdict>=0) or (coast==10 and capture!=0):return false
@@ -262,7 +270,7 @@ func archive(page=0):
 	var r=v.row(card)
 	v.col(r,t("Nakaraan","Previous"),archive.bind(0),false,page==0)
 	v.col(r,t("Susunod","Next"),archive.bind(1),false,page==1 or x.evidence.size()<=7)
-	v.col(r,t("Bumalik","Back"),desk,true)
+	v.col(r,t("Bumalik","Back"),estate_files,true)
 
 func files():
 	var card=sheet(t("Mga kaso ng Hasyenda","Estate case files"),"",1060)
@@ -272,7 +280,7 @@ func files():
 			var i=2*j+k
 			var caption=title(i) if i<=x.n else "%03d    ·    "%(51+i)+t("Nakasara","Locked")
 			v.col(r,("✓   " if i<x.n else "")+caption,recall.bind(i),i==x.n,i>x.n)
-	v.btn(card,t("Bumalik","Back"),desk)
+	v.btn(card,t("Bumalik","Back"),estate_files)
 
 func recall(i):
 	if i==x.n:desk()

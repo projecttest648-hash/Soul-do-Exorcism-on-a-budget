@@ -29,6 +29,9 @@ func start(owner,which):
 	size=Vector2(1376,768)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	target=Vector2([1,8,2,7,4,0,9,6,3,10][index],[2,1,4,3,0,5,2,4,1,3][index])
+	if mode==0 and file.x.exposed==1 and index in [1,4,7]:
+		phase=1
+		target=Vector2(10,5)-target
 	if mode==1:
 		target=Vector2([12,3,16,6,18,2,13,8,15,4][index],3)
 		dial.x=10
@@ -82,6 +85,8 @@ func handle(e):
 	if (pad and e.button_index==JOY_BUTTON_A) or (key and e.keycode in [KEY_ENTER,g.ext.input.bindings[5]]):
 		if aligned() and phase==0 and mode==0 and index in [1,4,7]:
 			phase=1
+			file.x.exposed=1
+			g.life.save()
 			target=Vector2(10,5)-target
 			g.mission.sounds.play("paper")
 			update_hint()

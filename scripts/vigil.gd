@@ -105,7 +105,7 @@ func handle(e):
 		var codes={JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_F,JOY_BUTTON_Y:KEY_P,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_START:KEY_ESCAPE}
 		if e.pressed and codes.has(e.button_index):g.ext.input.inject(codes[e.button_index],true)
 		return true
-	if g.modal.name in ["EresaHunt","EresaWalk","TideLens","TideRite","CoastPhoto","Practice"]:return g.modal.handle(e)
+	if g.modal.name in ["EresaHunt","EresaWalk","TideLens","TideRite","CoastPhoto","LaotRun","Practice"]:return g.modal.handle(e)
 	if g.kit.page=="map" and estate.open() and e is InputEventKey and e.pressed and not e.echo and map_key(e)==KEY_H:
 		estate.desk()
 		return true
@@ -271,6 +271,7 @@ func advance(dt):
 		data.seconds+=int(time_frac)
 		time_frac=fmod(time_frac,1.)
 	if captured!=g.world.get_instance_id():capture(g.world)
+	if data.pin==g.world.kind and data.last==g.world.kind:data.pin=""
 	if data.last!=g.world.kind:
 		var town=g.expansion.iv.town
 		if is_instance_valid(town) and town.w==g.world and data.last!="":town.stage.arrive()
@@ -331,7 +332,7 @@ func pins():
 	btn(v,t("Alisin ang marka","Clear waypoint"),pin.bind(""))
 	btn(v,t("Bumalik","Back"),g.close_modal)
 func pin(id):
-	data.pin=id
+	data.pin="" if id==g.world.kind else id
 	g.close_modal()
 	g.life.save()
 func tracker():book.tracker()

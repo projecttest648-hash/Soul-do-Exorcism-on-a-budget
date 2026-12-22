@@ -12,6 +12,7 @@ var hearts=4
 var dummy=false
 var variant=0
 var score=0
+var peak=0
 var facing=2
 var moving=false
 var sprite
@@ -53,7 +54,7 @@ func handle(e):
 		if slots.dealt>0:
 			var ledger=book.town.d
 			ledger.duels+=1
-			ledger.best=maxi(ledger.best,score)
+			ledger.best=maxi(ledger.best,maxi(peak,score))
 			g.life.save()
 		book.loadout()
 	elif (key and e.keycode in [KEY_P,KEY_ENTER]) or (pad and e.button_index==JOY_BUTTON_START):
@@ -90,6 +91,7 @@ func _process(delta):
 		ghost=Vector2(520 if hero.x<344 else 165,209)
 		grace=1.
 		if hearts==0:
+			peak=maxi(peak,score)
 			score=0
 			hearts=4
 	queue_redraw()

@@ -181,6 +181,7 @@ func visit(id):
 		if tide.here():
 			note(v,t("Belen   ·   Tingnan mo ang pirma sa talaan ng parola. Kapag umilaw ulit, pakinggan mo ang radyo.","Belen   ·   Check the signature in the lighthouse log. When the light comes back on, listen to the radio."))
 			btn(v,tide.title(8),tide.desk,true)
+			g.mission.voice.speak("laot197_14")
 		elif tide.x.coast>8:
 			note(v,t("Belen   ·   Nakilala ko ang pirma. Si Ramon ang sumagip sa amin.","Belen   ·   I recognized the signature. Ramon was the one who saved us."))
 		else:
@@ -507,12 +508,15 @@ func delivery():
 func business():
 	var v=card(t("Puwesto sa palengke","Market stall"))
 	var here=g.world.kind=="palengke"
+	var trading=here and stall_open()
+	if here and not trading:
+		note(v,t("Bagyo. Sarado ang puwesto.","Storm. The stall is closed.") if g.world.downpour else t("Bukas mula 5 AM hanggang 5 PM.","Open from 5 AM to 5 PM."),16)
 	var rank=g.vigil.estate.town.d.business
 	note(v,t("Antas %d   ·   Hanggang %d paninda bawat araw   ·   ₱%d bawat isa","Tier %d   ·   Up to %d sales per day   ·   ₱%d each")%[rank+1,4+2*rank,(45+x.perks[2]*5)*(2 if x.ending==0 else 1)])
 	note(v,t("Paninda %d   ·   Kita ₱%d   ·   Hawak ₱%d","Stock %d   ·   Revenue ₱%d   ·   Wallet ₱%d")%[x.stock,x.income,g.coins])
-	if not x.business:btn(v,t("Bilhin","Purchase")+"   ₱850",trade.bind(0),true,not here or g.coins<850)
+	if not x.business:btn(v,t("Bilhin","Purchase")+"   ₱850",trade.bind(0),true,not trading or g.coins<850)
 	else:
-		btn(v,t("Magdagdag ng 5","Restock 5")+"   ₱80",trade.bind(1),false,not here or x.stock>94 or g.coins<80)
+		btn(v,t("Magdagdag ng 5","Restock 5")+"   ₱80",trade.bind(1),false,not trading or x.stock>94 or g.coins<80)
 		btn(v,t("Kolektahin","Collect"),trade.bind(2),true,not here or x.income<=0)
 		if rank<3:
 			var price_tag=400*(rank+1)
@@ -520,8 +524,6 @@ func business():
 		if rank>0:note(v,t("Kapag kulang ang stock sa umaga, ₱80 mula sa kita ang pambili ng 5.","If stock runs low, spend ₱80 from sales on 5 more portions each morning."),16)
 		var done=g.vigil.estate.x.shop==g.life.state.day
 		btn(v,t("Naihatid na ang order","Order delivered") if done else t("Ihanda ang order   ·   1 oras","Pack an order   ·   1 hour"),order_page,false,done or not here or x.stock<1 or not stall_open())
-		if here and not stall_open() and not g.world.downpour:note(v,t("Order mula 5 AM hanggang 5 PM. Isang oras ang paghahanda.","Orders from 5 AM through 5 PM. Allow one hour to pack."))
-		if here and g.world.downpour:note(v,t("Tigil ang mga order habang may bagyo.","Orders paused during the storm."))
 	btn(v,t("Bumalik","Back"),livelihood)
 func upgrade_shop(expected):
 	var d=g.vigil.estate.town.d
@@ -568,7 +570,7 @@ func pack_order(change):
 	business()
 
 func trade(i):
-	if g.world.kind!="palengke":return
+	if g.world.kind!="palengke" or (i in [0,1] and not stall_open()):return
 	if i==0 and not x.business and g.ext.spend(850):x.business=true;x.stock=5
 	elif i==1 and x.business and x.stock<=94 and g.ext.spend(80):x.stock+=5
 	elif i==2 and x.income>0:g.coins+=x.income;x.income=0
@@ -579,7 +581,7 @@ func morning():
 	if g.vigil.data.final==1:
 		g.city.s.hunger=100.
 		g.city.s.thirst=100.
-	if not x.business:return
+	if not x.business or g.world.downpour:return
 	var rank=g.vigil.estate.town.d.business
 	if rank>0 and x.income>=80 and x.stock<4+2*rank:
 		x.income-=80

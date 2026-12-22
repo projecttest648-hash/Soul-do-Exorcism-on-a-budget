@@ -1142,7 +1142,7 @@ func close_modal() -> void:
 	if is_instance_valid(modal):
 		modal.hide()
 		# A replacement can be opened in the same frame, before queue_free releases the name.
-		if modal.name in ["Silangan","Excursion","Gabi","Haunt112","EresaHunt","EresaWalk","TideLens","TideRite","CoastPhoto","Practice"]:
+		if modal.name in ["Silangan","Excursion","Gabi","Haunt112","EresaHunt","EresaWalk","TideLens","TideRite","CoastPhoto","LaotRun","Practice"]:
 			modal.name="Retired_%d"%modal.get_instance_id()
 		modal.queue_free()
 		modal = null

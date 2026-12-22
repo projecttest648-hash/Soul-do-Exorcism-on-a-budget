@@ -6,7 +6,6 @@ const WORK=["hub","bayan","palengke","hub","palengke","bayan","palengke","hub","
 const LOOK=[1,4,2,3,6,1,3,5,4]
 const DEST=[201,311,251,349,571,479,414,535,199]
 var commuters={}
-var riding={}
 var family_time=""
 var mats=[]
 class Banig extends Node2D:
@@ -88,16 +87,23 @@ func route(j,u):
 		return w.sidewalk(lerpf(343,stop_x+side*8*(j%3),clampf((progress-.62)/.38,0,1)),side,31)
 	return w.sidewalk(lerpf(stop_x,DEST[j],clampf((u-.74)/.26,0,1)),side,31)
 
+# One outbound and one return ticket per resident, kept across map changes.
+func ticket(j):
+	return 1<<(j*2+int(g.game_minutes>=SHIFT[j][2]*60))
+
 func board(side):
 	for j in commuters:
 		if commuters[j]==side and actors[j].visible:
-			riding[j]=day*2+int(g.game_minutes>=SHIFT[j][2]*60)
+			x.boarded|=ticket(j)
 			actors[j].hide()
 			return LOOK[j]
 	return -1
 
 func routines():
 	day=g.life.state.day
+	if x.board_day!=day:
+		x.board_day=day
+		x.boarded=0
 	var hour=g.game_minutes/60.
 	var i=g.expansion.community.HOMES.keys().find(w.kind)
 	if i>=0 and is_instance_valid(g.population) and g.population.people.size()>1:
@@ -130,7 +136,7 @@ func routines():
 		var local=w.kind=="apartment_map"
 		if (local and u>.59) or (not local and u<.68):continue
 		if (local and not back and u>=.43) or (not local and back and u<=.74):
-			if riding.get(j,-1)==day*2+int(back):continue
+			if x.boarded & ticket(j):continue
 			commuters[j]=1 if j in [5,6] else 0
 		a.show()
 		var p=route(j,u)

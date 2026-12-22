@@ -37,6 +37,14 @@ const PAIRS=[
 	["Presinto|Police station","Isla|Island"],
 	["Huling pasahero|Last passenger","Bangkero|Boatman"]]
 const ANSWER=[1,0,0,1,0,1,0,1,1]
+var cast=preload("res://scripts/laot_cast.gd").new()
+const TASKS=[
+	"Sundan ang mga ilaw|Follow the lanterns","Timbangin ang sako|Weigh the sack",
+	"Patayin ang makina|Stop the machinery","Languyin ang lagusan|Swim the tunnel",
+	"Sindihan ang walong kandila|Light eight candles","Siyasatin ang salaysay|Question the witnesses",
+	"Buksan ang kaha|Open the vault","Patunugin ang mga kampana|Ring the bells",
+	"Pasukin ang parola|Enter the lighthouse","Balikan ang paglubog|Relive the sinking"
+]
 var owner
 var book:
 	get:return owner.get_ref()
@@ -69,9 +77,16 @@ func entrance():
 func here():
 	return active() and g.world.kind==FILES[x.coast][0]
 
+func instruction():
+	if x.shore==5:return book.t("Pagdugtungin ang mga bakas","Link the clues")
+	if x.shore==1 and x.coast==1:return book.t("Tumakas sa bodega","Escape the warehouse")
+	if x.coast==9 and x.shore>0:return book.t("Ang Tagalunod","The Drowner")+"   %d / 3"%x.shore
+	return book.p(TASKS[x.coast])
+
 func objective():
 	if x.coast==10:return book.t("070    ·    Natapos ang mga kaso sa laot","070    ·    Coastal cases complete")
 	var verb=book.p(["Kamera at rekorder|Camera and recorder","Irekord ang boses|Record the voice","Kunan ng larawan|Take a photo","Pagdugtungin ang mga bakas|Link the clues"][x.capture])
+	if x.capture==3:verb=instruction()
 	return g.district.label(DISTRICTS[x.coast])+"   /   "+place()+"\n"+v.hint(15)+"  "+verb
 
 func tracker():
@@ -90,6 +105,7 @@ func desk():
 	v.note(card,objective())
 	if i==10:
 		v.note(card,ending())
+		v.btn(card,book.t("Balikan ang wakas","Replay ending"),adventure.bind(true))
 		if book.plus_ready():v.btn(card,"New Game +",g.ext.plus,true)
 		else:v.note(card,book.t("70 / 100   ·   New Game + sa pagtatapos ng 100.","70 / 100   ·   New Game + unlocks after 100."))
 	else:
@@ -109,8 +125,9 @@ func desk():
 			for j in 2:
 				var done=x.capture & (1<<j)
 				var label=book.t("Kamera","Camera") if j==0 else book.t("Rekorder","Recorder")
+				if j==0 and x.exposed:label+="  2/2"
 				v.col(row,("✓   " if done else "")+label,scan.bind(j),not done,done!=0)
-			if x.capture==3:v.btn(card,book.t("Pagsamahin ang dalawang bakas","Link both traces"),link,true)
+			if x.capture==3:v.btn(card,instruction(),link,true)
 		else:
 			v.btn(card,book.t("Ituro sa mapa    ·    ","Pin route    ·    ")+g.district.label(DISTRICTS[i]),v.pin.bind(DISTRICTS[i]),true)
 		if x.capture&1:v.note(card,book.p(FILES[i][3]),17)
@@ -118,6 +135,7 @@ func desk():
 	var r=v.row(card)
 	v.col(r,book.t("Mga tala sa laot","Coastal files")+"   %d / 10"%i,archive,false,i==0)
 	v.col(r,book.t("Hasyenda Eresa","Eresa Estate")+"   051–060",book.estate_files)
+	v.col(r,book.t("Gabay","Spirit guide"),book.town.guide.bind(9+mini(i,9)))
 	v.btn(card,book.t("Isara","Close"),g.close_modal)
 
 func patch_tool(tool):
@@ -200,6 +218,7 @@ func record(field):
 				return
 			x.album[str(x.coast)]=id
 			x.photos|=1<<x.coast
+	if bit==1:x.exposed=0
 	g.expansion.iv.use_tool(1-field.mode)
 	g.life.state.battery-=1
 	x.capture|=bit
@@ -248,7 +267,7 @@ func mismatch():
 	g.life.save()
 
 func connect_node(node):
-	if not here() or x.capture!=3 or x.coast!=board_case or node<0 or node>4:return
+	if not here() or x.capture!=3 or x.shore!=5 or x.coast!=board_case or node<0 or node>4:return
 	if node<2:
 		if node in links:return
 		picked=node
@@ -265,8 +284,24 @@ func connect_node(node):
 		return
 	link()
 
+func adventure(outro=false):
+	if outro:
+		if not book.finished():return
+	elif not here() or x.capture!=3 or x.shore==5:return
+	g.close_modal()
+	if g.quest_drawer.visible:g.toggle_quest_drawer()
+	g.prompt.hide()
+	var field=preload("res://scripts/laot_run.gd").new()
+	field.name="LaotRun"
+	g.modal=field
+	g.ui.add_child(field)
+	field.start(self,outro)
+
 func link(wrong=false):
 	if not here() or x.capture!=3:return
+	if x.shore!=5:
+		adventure()
+		return
 	var i=x.coast
 	if board_case!=i:
 		board_case=i
@@ -318,7 +353,7 @@ func link(wrong=false):
 	v.btn(card,book.t("Bumalik","Back"),desk)
 
 func rite(path):
-	if not here() or x.coast!=9 or x.capture!=3 or path not in [0,1]:return
+	if not here() or x.coast!=9 or x.capture!=3 or x.shore!=5 or path not in [0,1]:return
 	g.close_modal()
 	var field=preload("res://scripts/tide_rite.gd").new()
 	field.name="TideRite"
@@ -331,7 +366,7 @@ func ending():
 
 func resolve(i,j):
 	if i==9 and (not is_instance_valid(g.modal) or g.modal.name!="TideRite" or g.modal.path!=j or not g.modal.complete()):return
-	if not here() or i!=x.coast or j not in [0,1] or x.capture!=3:return
+	if not here() or i!=x.coast or j not in [0,1] or x.capture!=3 or x.shore!=5:return
 	if i<9 and (board_case!=i or links.size()!=2):return
 	if i<9 and j!=ANSWER[i]:
 		mismatch()
@@ -339,6 +374,8 @@ func resolve(i,j):
 		return
 	board_case=-1
 	x.pairs=0
+	x.shore=0
+	x.exposed=0
 	x.coast+=1
 	x.capture=0
 	if i==9:x.verdict=j
@@ -347,8 +384,11 @@ func resolve(i,j):
 	g.life.earn(260+10*i,5 if i==9 and j==0 else 2)
 	g.mission.sounds.play("bell145" if i==9 and j==0 else "release")
 	g.life.save()
+	if i==9:
+		adventure(true)
+		return
 	var card=v.panel(title(i))
-	g.text(card,ending() if i==9 else title(i+1),21,g.GOLD)
+	g.text(card,title(i+1),21,g.GOLD)
 	v.note(card,"+₱%d     ·     +%d XP"%[pay,260+10*i])
 	v.btn(card,book.t("Mga tala","Case files"),desk,true)
 	v.btn(card,book.t("Isara","Close"),g.close_modal)
