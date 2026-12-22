@@ -62,6 +62,22 @@ func _draw():
 	draw_line(Vector2(-6,5),Vector2(2,0),Color("241c26"),5)
 	draw_line(Vector2(-6,5),Vector2(2,0),Color("dfa56e"),3)
 	if motion=="talk":return
+	if motion in ["sip","eat","cell"]:
+		draw_set_transform(Vector2(12*side,roundf(-18-16*u)),-.37*u*side if motion=="sip" else 0.,Vector2(side,1))
+		if motion=="sip":
+			draw_rect(Rect2(1,-7,9,10),Color("2c1e21"))
+			draw_rect(Rect2(2,-6,7,8),Color("9fdada"))
+			draw_rect(Rect2(2,-7,7,2),Color("56392b"))
+			draw_rect(Rect2(9,-5,4,6),Color("9fdada"),false,1)
+		elif motion=="eat":
+			draw_circle(Vector2(5,-2),6,Color("74381e"))
+			draw_circle(Vector2(5,-3),5,Color("eeb358"))
+			for i in 3:draw_rect(Rect2(2+2*i,-6,1,3),Color("fff4a0"))
+		else:
+			draw_rect(Rect2(2,-10,7,13),Color("183444"))
+			draw_rect(Rect2(3,-8,5,8),Color("80e9bc"))
+			draw_rect(Rect2(4,-12,3,2),Color("d3b775"))
+		return
 	var paper=motion=="clue"
 	draw_rect(Rect2(0,-7,11,13),Color("101b28"))
 	draw_rect(Rect2(1,-6,9,11),Color("ffe2aa") if paper else Color("375660"))

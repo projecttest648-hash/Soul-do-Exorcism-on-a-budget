@@ -1006,10 +1006,8 @@ func resident_dialogue() -> Array:
 		return [hello[1],hello[2]]
 	match nearby_resident.action:
 		"guest":
-			var echo=vigil.estate.rumor(nearby_resident.profile)
-			if echo!="":
-				var id=nearby_resident.profile%12
-				return [echo,"bay"+str(id) if id else "echo170_"+str(vigil.estate.x.ending*2+int(world.kind not in ["hub","apartment_map"]))]
+			var echo=vigil.estate.testimony(nearby_resident.profile)
+			if echo[0]!="":return echo
 			var guest:String=nearby_resident.display_name
 			if guest=="Bisita":
 				guest=Townsfolk.NEIGHBORS[nearby_resident.profile%Townsfolk.NEIGHBORS.size()][0]
@@ -1140,7 +1138,7 @@ func close_modal() -> void:
 	if is_instance_valid(modal):
 		modal.hide()
 		# A replacement can be opened in the same frame, before queue_free releases the name.
-		if modal.name in ["Silangan","Excursion","Gabi","Haunt112","EresaHunt","EresaWalk","TideLens","TideRite"]:
+		if modal.name in ["Silangan","Excursion","Gabi","Haunt112","EresaHunt","EresaWalk","TideLens","TideRite","CoastPhoto","Practice"]:
 			modal.name="Retired_%d"%modal.get_instance_id()
 		modal.queue_free()
 		modal = null

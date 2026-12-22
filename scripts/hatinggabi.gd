@@ -227,7 +227,7 @@ func end_page():
 	if v.data.eresa.evidence.is_empty():v.estate.quote_line(card,"deed")
 	v.btn(card,v.estate.title(v.data.eresa.n),v.estate.desk,true)
 	v.btn(card,t("Balikan ang distrito","Return to the district"),silangan)
-	if v.estate.finished():v.btn(card,"New Game +",g.ext.plus)
+	if v.estate.plus_ready():v.btn(card,"New Game +",g.ext.plus)
 	v.btn(card,t("Umuwi","Return home"),g.close_modal)
 func begin(n):
 	puzzle=n

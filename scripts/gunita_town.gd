@@ -1,7 +1,7 @@
 extends Node2D
 const Walk=preload("res://scripts/human_walk.gd")
 const D=preload("res://scripts/district_data.gd")
-const SHIFT=[[6,8,16,20],[7,9,15,19],[5,7,17,18],[8,9,17,19],[4,6,14,16]]
+const SHIFT=[[6,8,16,20],[7,9,15,19],[5,7,17,18],[8,9,17,19],[4,6,14,16],[6,7,15,17],[5,6,18,20]]
 var g
 var w
 var x
@@ -24,7 +24,7 @@ func setup(game):
 	street=w.kind in D.ROUTE
 	if w.kind=="apartment_map":
 		for i in SHIFT.size():
-			var worker=Walk.new([1,4,2,3,6][i],w.adult_height())
+			var worker=Walk.new([1,4,2,3,6,1,3][i],w.adult_height())
 			w.add_child(worker)
 			worker.hide()
 			actors.append(worker)
@@ -40,10 +40,19 @@ func routines():
 	for j in actors.size():
 		var duty=SHIFT[j]
 		var a=actors[j]
+		var was_visible=a.visible
 		a.visible=not w.downpour and ((hour>=duty[0] and hour<duty[1]) or (hour>=duty[2] and hour<duty[3]))
 		if not a.visible:continue
-		var p=g.expansion.community.HOMES.values()[j]+Vector2(15+8*sin(age*.76+j),19)
-		a.walk(p-a.position)
+		var door=g.expansion.community.HOMES.values()[j]+Vector2(0,19)
+		var outward=hour<duty[1]
+		var elapsed=(hour-duty[0]) if outward else (duty[3]-hour)
+		var dest=door+Vector2([26,-25,15,31,-22,19,19][j],[-1,2,0,-2,0,0,0][j])
+		# The two southern households leave along the footpath, away from traffic.
+		if j>=5:dest=Vector2(317 if j==5 else 379,324)
+		var p=door.lerp(dest,clampf(elapsed*7.,0.,1.))
+		if not was_visible or p.distance_to(a.position)>100.:a.face(dest-door)
+		elif p.is_equal_approx(a.position):a.face(Vector2.DOWN)
+		else:a.walk(p-a.position)
 		a.position=p
 		a.z_index=int(p.y)
 func crash(p):

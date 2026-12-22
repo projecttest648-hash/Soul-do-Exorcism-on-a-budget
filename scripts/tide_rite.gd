@@ -39,7 +39,7 @@ func show_hint():
 		return
 	if path==0:
 		hint.text=action+"    "+tide.book.t("Pumindot sa berdeng bahagi.","Strike inside the green band.")+"     %d / 8"%step
-		if miss>0:hint.text=tide.book.t("Hindi tumunog. Subukan sa susunod na indayog.","No sound. Try again on the next swing.")
+		if miss>0:hint.text=tide.book.t("Bitawan. Hintaying muling magberde.","Release. Wait for green before striking again.")
 	else:
 		hint.text=tide.book.t("D-pad / WASD    Ilapit sa bangka ang tiket. Iwasan ang mga bato.","D-pad / WASD    Guide the ticket to the boat. Avoid the rocks.")
 		if boat==Vector2i(8,0):hint.text=action+"    "+tide.book.t("Iabot kay Ramon","Give it to Ramon")
@@ -81,13 +81,20 @@ func handle(e):
 		show_hint()
 		queue_redraw()
 		return true
-	if not use or lock>0:return true
+	if not use:return true
+	if path==0 and (lock>0. or miss>0.):
+		# One strike per swing. Repeated taps cannot ride the cooldown.
+		lock=.38
+		miss=.38
+		show_hint()
+		return true
 	if path==0 and absf(swing()-center())>.25:
-		miss=.6
+		step=maxi(0,step-1)
+		miss=.45
 		g.mission.sounds.play("knock",-6)
 	else:
 		miss=0.
-		lock=.32
+		lock=.38
 		step+=1
 		g.mission.sounds.play("bell145",-3,.82+step*.055)
 	show_hint()
@@ -118,7 +125,7 @@ func _draw():
 				draw_circle(Vector2(x0,300),30,Color("fca34c21"))
 				draw_rect(Rect2(x0-8,286,4,16),Color("fff4bf"))
 		draw_rect(Rect2(382,392,612,27),Color("284153"))
-		draw_rect(Rect2(613+center()*300,392,150,27),MINT)
+		draw_rect(Rect2(613+center()*300,392,150,27),MINT if lock<=0 and miss<=0 else Color("506775"))
 		draw_rect(Rect2(683+offset,380,10,52),Color("e1554d") if miss>0 else AMBER)
 		draw_rect(Rect2(687+offset,380,2,52),INK)
 	else:

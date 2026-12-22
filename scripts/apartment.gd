@@ -2,9 +2,9 @@ extends Node2D
 ## Shared home plan in PixelWorld's 688 x 384 grid. Reflect around the
 ## entry aisle so mirrored homes keep the same exit and both open doorways.
 const PRIVATE := ["apartment","albularyo_home","driver_home","maya_home","nico_home"]
-const FAMILY := ["rivera","santos","reyes","navarro","dizon"]
+const FAMILY := ["rivera","santos","reyes","navarro","dizon","flores","marin"]
 const HOMES := PRIVATE + FAMILY
-const MIRRORED := ["albularyo_home","nico_home","rivera","reyes","dizon"]
+const MIRRORED := ["albularyo_home","nico_home","rivera","reyes","dizon","marin"]
 # Lounge upholstery, pillow, floor runner and centre rug tint.
 const COLORS := {
 	"apartment":["366365","b45835","9a503b","ffffff"],
@@ -16,6 +16,8 @@ const COLORS := {
 	"santos":["664056","c38757","67435c","f1c5de"],
 	"reyes":["3a5f52","a24a4e","40635b","bce7cb"],
 	"navarro":["384b6a","d49745","346475","b5cadf"],
+	"flores":["824b64","dfad75","ae646b","f0d4a6"],
+	"marin":["334962","be8b60","376774","ecd093"],
 	"dizon":["397169","e09562","9d5438","f5d392"]
 }
 var room_id: String
@@ -102,7 +104,7 @@ func work_corner(w) -> void:
 			w.furnishing(w.INTERIOR,2,shelf,Vector2(82,82),shelf_base)
 			w.furnishing(w.ORIGIN_PROPS,2,bench,Vector2(102,82),bench_base)
 			w.furnishing(w.ORIGIN_PROPS,3,side,Vector2(47,55),side_base)
-		"maya_home":
+		"maya_home","flores":
 			w.furnishing(w.ORIGIN_PROPS,4,shelf,Vector2(81,82),shelf_base)
 			w.furnishing(w.ORIGIN_PROPS,5,bench,Vector2(90,78),bench_base)
 			w.furnishing(w.INTERIOR,9,side,Vector2(42,46),side_base)
@@ -110,6 +112,10 @@ func work_corner(w) -> void:
 			w.furnishing(w.ORIGIN_PROPS,6,shelf,Vector2(80,84),shelf_base)
 			w.furnishing(w.ORIGIN_PROPS,7,bench,Vector2(100,83),bench_base)
 			w.furnishing(w.INTERIOR,3,side,Vector2(39,52),side_base)
+		"marin":
+			w.furnishing(w.ORIGIN_PROPS,6,shelf,Vector2(80,84),shelf_base)
+			w.furnishing(w.PROPS,1,bench,Vector2(90,78),bench_base)
+			w.furnishing(w.PROPS,14,side,Vector2(42,51),side_base)
 		"rivera","dizon":
 			w.furnishing(w.INTERIOR,2,shelf,Vector2(85,80),shelf_base)
 			w.furnishing(w.PROPS,1,bench,Vector2(90,78),bench_base)
@@ -335,6 +341,40 @@ func keepsakes():
 		r(349,63,1,9,"c44732")
 		for i in 5:r(328+i*7,76,4,5,HONEY)
 		draw_line(Vector2(378,56),Vector2(354,43),Color("ceaa78"),2)
+	if room_id=="flores":
+		# Sampayan with unfinished dresses and a missing place in the middle.
+		r(296,45,96,40,"304344")
+		r(286,53,115,2,"76493d")
+		for j in [0,1,3,4]:
+			var x=293+j*23
+			var fabric=["d5a3a8","6994a4","","b88261","95ae9c"][j]
+			r(x+3,51,2,6,HONEY)
+			r(x+11,51,2,6,HONEY)
+			r(x,56,16,9,INK)
+			r(x+2,62,12,18,INK)
+			r(x+1,57,14,7,fabric)
+			r(x+3,61,10,18,fabric)
+			r(x+3,73,10,2,LINEN)
+			r(x+6,57,4,3,LINEN)
+		r(346,52,2,6,HONEY)
+	if room_id=="marin":
+		# Lighthouse keeper's chart and two oil lamps.
+		r(303,49,81,36,INK)
+		r(305,51,77,32,"9a6345")
+		r(308,54,71,26,"dec392")
+		for i in 70:
+			var y=roundi(64+4*cos(i*.16)+3*sin(i*.33))
+			r(308+i,y,1,80-y,"638992")
+		for j in 11:r(312+6*j,73-j%3,3,1,"abe0df")
+		r(349,56,6,10,"a0443a")
+		r(349,60,6,2,LINEN)
+		r(348,54,8,3,INK)
+		r(350,54,4,2,HONEY)
+		for x in [283,392]:
+			r(x,65,10,17,INK)
+			r(x+1,67,8,12,"c68944")
+			r(x+3,68,4,9,"ffe5a2")
+			draw_circle(Vector2(x+5,72),14,Color("ffc57422"))
 	if room_id=="dizon":
 		# Knotted fishing net and cork floats hanging from the rafters.
 		for j in 12:

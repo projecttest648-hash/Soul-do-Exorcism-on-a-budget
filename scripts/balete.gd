@@ -445,6 +445,11 @@ func follow(feet:Vector2, facing:int):
 	if watch:watch.facing=dir
 	var height:float = get_parent().adult_height()
 	var origin := feet+Vector2(0,-height*0.43)+dir*height*0.22
+	if estate and estate.open():
+		var low_power=estate.g.life.state.battery==0
+		var nearby=spirit and spirit.visible and spirit.position.distance_to(feet)<86.
+		if low_power or (nearby and estate.v.prefs.flash and not estate.v.prefs.low and fposmod(elapsed,3.6)<.14):
+			dir=Vector2.ZERO
 	light.set_shader_parameter("lamp",Vector4(origin.x,origin.y,dir.x,dir.y))
 	if haunting:
 		var t:=global_transform
@@ -459,6 +464,9 @@ func tick(dt:float, feet:Vector2, sounds):
 	if watch:
 		watch.tick(dt,feet,sounds)
 		if watch.hiding!="":return
+	if estate and estate.open():
+		estate.torch_tick(dt)
+		follow(feet,estate.g.facing)
 	if estate and in_manor() and estate.x.ending==2:
 		settle(sounds)
 		return

@@ -81,9 +81,16 @@ func desk():
 	v.note(card,objective())
 	if i==10:
 		v.note(card,ending())
-		v.btn(card,"New Game +",g.ext.plus,true)
+		if book.plus_ready():v.btn(card,"New Game +",g.ext.plus,true)
+		else:v.note(card,book.t("70 / 100   ·   New Game + sa pagtatapos ng 100.","70 / 100   ·   New Game + unlocks after 100."))
 	else:
 		g.text(card,book.p(FILES[i][2]),19)
+		if here():
+			var tools=v.row(card)
+			var recharge_label=book.t("Ikarga","Recharge") if int(g.kit.inventory.extra.get("cell",0))>0 else book.t("Ikarga +1 oras","Recharge +1 hr")
+			v.col(tools,book.t("Baterya   ","Battery   ")+str(g.life.state.battery)+"/6   ·   "+recharge_label,recharge,false,g.life.state.battery>=6)
+			if x.capture&1:v.col(tools,book.t("Suriin ang kuha","Inspect photo"),photo.bind(i))
+			if x.capture&2:v.col(tools,book.t("Pakinggan","Listen"),g.mission.voice.speak.bind("tide"+str(i)))
 		if i==0:v.note(card,book.t("Sa likod ng kasunduan ni Tomas, may tiket. Basa pa ang tinta.","A ticket lies behind Tomas’s contract. The ink is still wet."),16)
 		if here():
 			var row=v.row(card)
@@ -101,8 +108,33 @@ func desk():
 	v.col(r,book.t("Hasyenda Eresa","Eresa Estate")+"   051–060",book.estate_files)
 	v.btn(card,book.t("Isara","Close"),g.close_modal)
 
+func recharge():
+	if not here() or g.life.state.battery>=6:return
+	if g.life.remove_one("cell"):g.life.state.battery=mini(6,g.life.state.battery+3)
+	else:
+		g.life.hours(1)
+		g.life.state.battery=mini(6,g.life.state.battery+2)
+	g.mission.sounds.play("torch")
+	g.life.save()
+	desk()
+
+func photo(i):
+	if i<0 or i>x.coast or (i==x.coast and not (x.capture&1)):return
+	var field=preload("res://scripts/tide_photo.gd").new()
+	g.close_modal()
+	field.name="CoastPhoto"
+	g.modal=field
+	g.ui.add_child(field)
+	field.start(self,i)
+
+func photo_path(i):
+	return "user://laot_%d_%d.jpg"%[g.saves.slot,i]
+
 func scan(which):
 	if not here() or which not in [0,1] or x.capture & (1<<which):return
+	if g.life.state.battery<=0:
+		g.life.toast(book.t("Walang karga. Piliin ang Ikarga.","Battery empty. Choose Recharge."))
+		return
 	g.close_modal()
 	if g.quest_drawer.visible:g.toggle_quest_drawer()
 	g.prompt.hide()
@@ -115,7 +147,15 @@ func scan(which):
 func record(field):
 	if not here() or field!=g.modal or field.index!=x.coast or not field.aligned():return
 	var bit=1<<field.mode
-	if x.capture & bit:return
+	if x.capture & bit or g.life.state.battery<=0 or field.paused:return
+	g.life.state.battery-=1
+	if bit==1 and DisplayServer.get_name()!="headless":
+		var view=g.get_viewport().get_texture().get_image()
+		if view and not view.is_empty():
+			var crop=view.get_region(Rect2i(0,roundi(.18*view.get_height()),view.get_width(),roundi(.66*view.get_height())))
+			crop.resize(896,330,Image.INTERPOLATE_LANCZOS)
+			crop.convert(Image.FORMAT_RGB8)
+			if crop.save_jpg(photo_path(x.coast),.89)==OK:x.photos|=1<<x.coast
 	x.capture|=bit
 	g.life.save()
 	g.mission.sounds.play("paper" if bit==1 else "static145",-5)
@@ -137,15 +177,87 @@ func replay(i):
 	v.note(card,book.p(FILES[i][3]))
 	g.text(card,"“"+book.p(FILES[i][4])+"”",20)
 	g.mission.voice.speak("tide"+str(i))
+	if x.photos&(1<<i):v.btn(card,book.t("Suriin ang kuha","Inspect photo"),photo.bind(i))
 	v.btn(card,book.t("Bumalik","Back"),archive)
+
+var links=[]
+var picked=-1
+var board_case=-1
+const DOSSIER=[
+	["Tiket|Ticket","Selyo|Stamp","Luz|Luz","Bodega|Warehouse","Timbangan|Scale"],
+	["Mga sako|Sacks","Mga pangalan|Names","Pito|Seven","Walo|Eight","Siyam|Nine"],
+	["Sirena|Siren","Tatlong tunog|Three blasts","Tarangkahan|Gate","Pagbaha|Flood","Sunog|Fire"],
+	["Bakas|Print","Singsing|Ring","Palad|Palm","Barrio Maligaya|Barrio Maligaya","Talampakan|Footprint"],
+	["Timon|Helm","Kasama sa kuha|Also in photo","Ramon|Ramon","Hepe|Police chief","Pari|Priest"],
+	["Salaysay|Statement","Susi|Key","Ramon|Ramon","Ingat-yaman|Treasury","Kumbento|Convent"],
+	["Barya|Coins","Donasyon|Donation","Walo|Eight","Kampana|Bell","Parola|Lighthouse"],
+	["Ukit|Engraving","Utos|Order","Mapa|Map","Palubugin|Sink them","Saklolo|Rescue"],
+	["Pirma|Signature","Ilaw|Light","Ramon|Ramon","Parola|Lighthouse","Isabel|Isabel"]]
+
+func mismatch():
+	x.errors=mini(999,x.errors+1)
+	book.haunt(12)
+	g.life.fright(4)
+	g.mission.sounds.play("knock")
+	g.life.save()
+
+func connect_node(node):
+	if not here() or x.capture!=3 or x.coast!=board_case or node<0 or node>4:return
+	if node<2:
+		picked=node
+		links.erase(node)
+	elif picked<0:return
+	elif picked==node-2:
+		links.append(picked)
+		picked=-1
+		g.mission.sounds.play("paper")
+	else:
+		mismatch()
+		link(true)
+		return
+	link()
 
 func link(wrong=false):
 	if not here() or x.capture!=3:return
 	var i=x.coast
-	var card=v.panel(title(i),900)
+	if board_case!=i:
+		board_case=i
+		links=[]
+		picked=-1
+	var card=v.panel(title(i),998)
 	v.note(card,book.p(FILES[i][3]))
 	g.text(card,"“"+book.p(FILES[i][4])+"”",20)
 	if i<9:
+		if links.size()<2:
+			var rule=book.t("Pumili sa kaliwa, saka itugma sa kanan. May isang pekeng bakas.","Choose a clue on the left and match it on the right. One lead is false.")
+			if wrong:rule=book.t("Pekeng ugnayan. Tumaas ang takot. Basahin ulit ang mga bakas.","False connection. Fear increased. Check both traces again.")
+			v.note(card,rule,17)
+			var rows=v.row(card)
+			var left=VBoxContainer.new()
+			var right=VBoxContainer.new()
+			var threads=Control.new()
+			for item in [left,threads,right]:
+				item.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+				rows.add_child(item)
+			threads.custom_minimum_size=Vector2(240,180)
+			var order=[(i+1)%3,(i+2)%3,i%3]
+			if i%2==1:order.reverse()
+			for side in 2:
+				var b=v.btn(left,book.p(DOSSIER[i][side]),connect_node.bind(side),picked==side,side in links)
+				b.custom_minimum_size.y=88
+			for k in order:
+				var b=v.btn(right,book.p(DOSSIER[i][k+2]),connect_node.bind(k+2),false,picked<0 or k in links)
+				b.custom_minimum_size.y=57
+			threads.draw.connect(func():
+				for side in 2:
+					var a=Vector2(1,44+92*side)
+					threads.draw_circle(a,5,g.GOLD if side==picked else g.MINT)
+					if side in links:
+						var b=Vector2(threads.size.x,28+61*order.find(side))
+						threads.draw_line(a,b,g.MINT,3,true)
+						threads.draw_circle(b,5,g.GOLD))
+			v.btn(card,book.t("Bumalik","Back"),desk)
+			return
 		var prompt=book.t("Saan susunod ang bakas?","Where does the trail lead?") if i!=8 else book.t("Sino ang pumirma?","Who signed the record?")
 		v.note(card,book.t("Hindi tugma. Balikan ang dalawang bakas.","That doesn't fit. Review both traces.") if wrong else prompt)
 		for j in 2:v.btn(card,book.p(PAIRS[i][j]),resolve.bind(i,j))
@@ -170,10 +282,12 @@ func ending():
 func resolve(i,j):
 	if i==9 and (not is_instance_valid(g.modal) or g.modal.name!="TideRite" or g.modal.path!=j or not g.modal.complete()):return
 	if not here() or i!=x.coast or j not in [0,1] or x.capture!=3:return
+	if i<9 and (board_case!=i or links.size()!=2):return
 	if i<9 and j!=ANSWER[i]:
-		g.mission.sounds.play("knock")
+		mismatch()
 		link(true)
 		return
+	board_case=-1
 	x.coast+=1
 	x.capture=0
 	if i==9:x.verdict=j

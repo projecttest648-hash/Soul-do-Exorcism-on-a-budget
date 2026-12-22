@@ -374,7 +374,7 @@ func ending():
 	note(v,[t("Doble ang kita sa puwesto.","Your stall earns double."),t("Kalahati ang takot.","Fear grows half as fast."),t("Libre na ang bus at tren.","Buses and trains are free.")][x.ending])
 	btn(v,t("Mga larawan at salaysay","Photos and statements"),album)
 	btn(v,t("Ang lihim ni Clara","Clara’s secret"),community.case_page,true)
-	if g.vigil.estate.finished():btn(v,"New Game +",g.ext.plus)
+	if g.vigil.estate.plus_ready():btn(v,"New Game +",g.ext.plus)
 	btn(v,t("Bumalik sa bayan","Return to town"),g.close_modal,true)
 const LRT=["hub","campus","avenida","central","salina","silong"]
 const SHIFTS=[[5,14],[6,19],[10,22],[7,17]]
@@ -502,7 +502,44 @@ func business():
 	else:
 		btn(v,t("Magdagdag ng 5","Restock 5")+"   ₱80",trade.bind(1),false,not here or x.stock>94 or g.coins<80)
 		btn(v,t("Kolektahin","Collect"),trade.bind(2),true,not here or x.income<=0)
+		var done=g.vigil.estate.x.shop==g.life.state.day
+		btn(v,t("Naihatid na ang order","Order delivered") if done else t("Ihanda ang order   ·   1 oras","Pack an order   ·   1 hour"),order_page,false,done or not here or x.stock<1 or g.world.downpour)
+		if here and g.world.downpour:note(v,t("Tigil ang mga order habang may bagyo.","Orders paused during the storm."))
 	btn(v,t("Bumalik","Back"),livelihood)
+func order_size():
+	return 1+posmod(g.life.state.day*5+2,3)
+
+func can_pack():
+	return x.business and g.world.kind=="palengke" and not g.world.downpour and g.vigil.estate.x.shop!=g.life.state.day and x.stock>=order_size()
+
+func order_page(retry=false):
+	var qty=order_size()
+	var v=card(t("Pakyawan","Bulk order"))
+	note(v,t("Pakiabot ang %d balot. Heto ang ₱200.","I need %d portions. Here’s ₱200.")%qty,22)
+	note(v,t("₱55 bawat balot    ·    May %d sa puwesto.","₱55 per portion    ·    %d in stock.")%x.stock)
+	if x.stock<qty:note(v,t("Kulang ang paninda. Magdagdag muna.","Restock before filling this order."))
+	elif retry:note(v,t("Pakibilang ulit ang sukli.","Please count the change again."))
+	var r=row(v)
+	for i in 3:
+		var change=200-55*qty+(i-posmod(g.life.state.day*7,3))*10
+		col(r,t("Sukli","Change")+"  ₱"+str(change),pack_order.bind(change),false,not can_pack())
+	btn(v,t("Bumalik","Back"),business)
+
+func pack_order(change):
+	if not can_pack():return
+	var qty=order_size()
+	if change!=200-55*qty:
+		order_page(true)
+		return
+	g.vigil.estate.x.shop=g.life.state.day
+	x.stock-=qty
+	x.income=mini(99999999,x.income+qty*55)
+	g.life.earn(12,1)
+	g.life.hours(1)
+	g.life.save()
+	g.mission.sounds.play("charm")
+	business()
+
 func trade(i):
 	if g.world.kind!="palengke":return
 	if i==0 and not x.business and g.ext.spend(850):x.business=true;x.stock=5

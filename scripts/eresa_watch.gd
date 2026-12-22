@@ -38,9 +38,14 @@ func install(host):
 
 func hide_at(id):
 	var game=w.estate.g
-	var repeated=id==last_spot and recent>0
+	var spot=1 if id=="bed" else 2
+	var data=w.estate.x
+	var now=w.estate.v.data.seconds
+	var repeated=(id==last_spot and recent>0) or (data.last_hide==spot and data.search_until>now)
 	hiding="" if id=="unhide" else id
 	if hiding!="":
+		data.last_hide=spot
+		data.search_until=now+35
 		last_spot=id
 		recent=18.
 		search=randf_range(2.5,4.3) if (repeated or noise>0.) and w.estate.x.ending!=2 else 0.
@@ -83,6 +88,7 @@ func tick(dt,at,sounds):
 			if search<=0.:
 				hide_at("unhide")
 				game.life.fright(5.)
+				book.haunt(10)
 				sounds.play("knock",-1,.6)
 				game.life.toast(book.t("Nahanap ka. Lumipat ng taguan.","It found you. Change hiding places."))
 				return
@@ -99,6 +105,7 @@ func tick(dt,at,sounds):
 			sounds.play("knock",-3,.9)
 			if at.distance_to(landing)<26:
 				game.life.fright(7.)
+				book.haunt(15)
 				game.life.tiredness(-10.)
 				blink=.55
 	elif elapsed>=next_throw and at.y<293:

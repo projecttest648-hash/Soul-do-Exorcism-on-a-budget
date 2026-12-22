@@ -104,6 +104,7 @@ func tiredness(amount:float):
 func fright(change:float):
 	if change>0:
 		change*=g.ext.scare()
+		if g.vigil.data.get("eresa",{}).get("haunt",0)>=50:change*=1.35
 		if state.buff>0 and g.player_role=="Albularyo":return
 		if 2 in state.skills:change*=.5
 		if state.tool==2:change*=1.0-.16*state.gear[2]
@@ -732,6 +733,7 @@ func consume(id):
 		return
 	if not remove_one(id):return
 	g.city.daily.eat(id)
+	if is_instance_valid(g.gesture):g.gesture.perform("cell" if id=="cell" else "sip" if id in ["tea","coffee"] else "eat")
 	tiredness(GOODS[id][1])
 	fright(-GOODS[id][2])
 	if id=="coffee":state.boost=45.0
@@ -818,7 +820,9 @@ func next_page():
 	else:g.show_origin_intro()
 
 func social(person:String,greeting:String,clip:String):
-	if neighbors.heard_today(person) and clip.begins_with("guest_"):clip=""
+	if neighbors.heard_today(person) and not clip.begins_with("v75_story"):
+		var ref=neighbors.story_key(person)
+		if ref in neighbors.NAMES:clip="v75_story%d_%d"%[neighbors.NAMES.find(ref),int(state.talks[neighbors.chat_id(person)][1])-1]
 	if person=="Bisita":
 		var visitor=g.mission.card(t("Bisita","Visitor"),710,clip)
 		neighbors.conversation(visitor,person,greeting)

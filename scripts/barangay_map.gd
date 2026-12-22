@@ -9,9 +9,9 @@ const GOLD := Color("#ffcf72")
 const MINT := Color("#82f1d3")
 const INK := Color("#0b1d26")
 const HUB := {"store":Vector2(168,168),"hall":Vector2(344,168),"hardware":Vector2(552,168),"junk":Vector2(168,302),"home":Vector2(344,302),"court":Vector2(558,305)}
-const NAMES := {"rivera":"Rivera","santos":"Santos","reyes":"Reyes","navarro":"Navarro","dizon":"Dizon","store":"Tindahan ni Nena","hall":"Barangay Hall","hardware":"Hardware","junk":"Junk Shop","home":"Daan pauwi","court":"Barangay Court"}
+const NAMES := {"rivera":"Rivera","santos":"Santos","reyes":"Reyes","navarro":"Navarro","dizon":"Dizon","flores":"Flores","marin":"Marin","store":"Tindahan ni Nena","hall":"Barangay Hall","hardware":"Hardware","junk":"Junk Shop","home":"Daan pauwi","court":"Barangay Court"}
 const BUILDINGS := {"store":0,"hall":1,"hardware":2,"junk":3,"home":4,"apartment":4,"maya_home":5}
-const HOUSES := {"rivera":2,"santos":0,"reyes":7,"navarro":5,"dizon":1,"albularyo_home":6,"driver_home":4,"nico_home":7}
+const HOUSES := {"rivera":2,"santos":0,"reyes":7,"navarro":5,"dizon":1,"flores":4,"marin":6,"albularyo_home":6,"driver_home":4,"nico_home":7}
 signal picked(key: String)
 var game
 var region: String

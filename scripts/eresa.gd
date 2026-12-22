@@ -4,6 +4,7 @@ const D = preload("res://scripts/eresa_data.gd")
 const Strip = preload("res://scripts/eresa_strip.gd")
 const Hunt = preload("res://scripts/eresa_hunt.gd")
 const Memory=preload("res://scripts/eresa_memory.gd")
+var burn=0.
 var cast=preload("res://scripts/eresa_cast.gd").new()
 var tide=preload("res://scripts/eresa_tide.gd").new()
 var g
@@ -17,18 +18,32 @@ func setup(owner):
 	tide.owner=weakref(self)
 
 func fresh():
-	return {"n":0,"evidence":[],"trial":0,"ending":-1,"trail":-1,"memories":0,"relics":0,"coast":0,"capture":0,"verdict":-1,"calm_until":0}
+	return {"n":0,"evidence":[],"trial":0,"ending":-1,"trail":-1,"memories":0,"relics":0,"coast":0,"capture":0,"verdict":-1,"calm_until":0,"ranks":[1,1,1,1,1,1],"slots":[0,1,2,3,4,5],"last_hide":0,"search_until":0,"errors":0,"haunt":0,"cleansed":0,"photos":0,"bonds":0,"shop":0}
 
 func restore(record):
+	burn=0.
+	tide.board_case=-1
 	var current=fresh()
 	for key in current:
-		if key!="evidence":record[key]=int(record.get(key,current[key]))
+		if key in ["ranks","slots"]:record[key]=record.get(key,current[key]).map(func(i):return int(i))
+		elif key!="evidence":record[key]=int(record.get(key,current[key]))
 
 
 func valid(record,episode):
 	if not record is Dictionary or not record.get("evidence") is Array:return false
 	if not g.saves.whole(record.get("calm_until",0),0,2147483647):return false
 	var defaults=fresh()
+	for key in ["ranks","slots"]:
+		var a=record.get(key,defaults[key])
+		if not a is Array or a.size()!=6:return false
+		var used=[]
+		for j in a:
+			if not g.saves.whole(j,1 if key=="ranks" else 0,5):return false
+			if key=="slots" and int(j) in used:return false
+			used.append(int(j))
+	for key in ["last_hide","search_until","errors","haunt","cleansed","photos","bonds","shop"]:
+		if not g.saves.whole(record.get(key,0),0,2147483647):return false
+	if record.get("haunt",0)>100 or record.get("last_hide",0)>2:return false
 	for k in record:
 		if k not in defaults:return false
 	for k in ["trail","memories","relics","coast","capture","verdict"]:
@@ -67,17 +82,32 @@ func resolved():
 func finished():
 	return resolved() and x.coast==10
 
+func plus_ready():
+	# Reserved until the Season 1 finale can award progress through case 100.
+	return finished() and last_completed()>=100
+
+func last_completed():
+	return 50+x.n+x.coast if open() else 0
+
+func testimony(profile):
+	if not resolved() or profile<0 or g.world.kind not in ["hub","central","avenida","apartment_map","palengke","market","bayan"]:return ["",""]
+	var id=profile%24
+	if x.verdict>=0 or id>=12:
+		var i=12+24*x.verdict+id if x.verdict>=0 else id-12
+		return [p(preload("res://scripts/kanto_voices.gd").LINES[i]),"kanto179_"+str(i)]
+	if id!=0:return [p(tide.reaction(id)),"bay"+str(id)]
+	var group=int(g.world.kind not in ["hub","apartment_map"])
+	return [report_line(group),"echo170_"+str(x.ending*2+group)]
+
 func rumor(profile):
-	if not resolved() or profile<0:return ""
-	var town=g.world.kind
-	if town not in ["hub","central","avenida","apartment_map","palengke","market","bayan"]:return ""
-	var group=0 if town in ["hub","apartment_map"] else 1
+	return testimony(profile)[0]
+
+func report_line(group):
 	var lines=[
 		["Tuwing alas-otso, binabasa na sa plaza ang pangalan ni Luz.|They read Luz’s name in the square at eight now.","Nasa unang pahina ng diyaryo ang talaan ni Tomas. Nakilala ko ang lolo ko.|Tomas’s list made the front page. I recognized my grandfather."],
 		["Amoy sunog na papel sa bakuran. Sino kaya ang nagbabantay roon?|The yard smells of burnt paper. Who’s keeping watch?","May nagpapadala pa rin ng kandila sa kapilya. Kay Isabel daw.|Candles still arrive for the chapel. They're addressed to Isabel."],
 		["Tahimik na sa mansiyon. Kagabi, dalawa ang aninong dumaan sa amin.|The manor’s quiet. Two shadows passed our house last night.","May nag-iwan ng bughaw na laso sa huling biyahe. Wala nang sumundo.|Someone left a blue ribbon on the last ride. Nobody came back for it."]]
-	if profile%12==0:return p(lines[x.ending][group])
-	return p(tide.reaction(profile))
+	return p(lines[x.ending][group])
 
 func open():
 	return v.data.episode==10 and g.expansion.finished()
@@ -323,15 +353,17 @@ func brief(failed=false):
 	g.text(card,v.key(0)+v.key(1)+v.key(2)+v.key(3)+"    ·    "+v.key(4)+t("  Takbo    ·    Esc  Umatras","  Sprint    ·    Esc  Retreat"),17,g.GOLD)
 	v.btn(card,t("Subukan muli","Try again") if failed else t("Handa na","Begin"),begin_hunt,true)
 	v.btn(card,t("Gabay sa anim na kakayahan","Six combat skills"),skill_guide)
+	v.note(card,t("Z / X   Hampas, hawakan para lakasan     C / Y   Kumain","Z / X   Strike, hold for power     C / Y   Eat meal"),16)
 	v.btn(card,t("Mamaya na","Later"),g.close_modal)
 
 func skill_guide():
 	var card=v.panel(t("Mga kakayahan sa laban","Combat skills"),948)
 	var bar=preload("res://scripts/combat_slots.gd")
-	var effects=["Mabilis na umiwas sa direksiyon ng galaw.|Dodge in the direction of travel.","Pabagalin ang multo nang ilang segundo.|Slow the ghost for a few seconds.","Mag-iwan ng bilog na nagpapabagal sa humahabol.|Leave a circle that slows your pursuer.","Pansamantalang salagin ang atake.|Briefly block attacks.","Magbalik ng 36 lakas.|Regain 36 energy.",{"Raketero":"Ihanda ulit ang ibang kakayahan.|Refresh the other skills.","Albularyo":"Bawasan ang takot at protektahan ang sarili.|Calm your fear and extend your ward.","Drayber":"Pabagalin nang matagal ang kalaban.|Slow your pursuer for longer.","Maya":"Magbalik ng isang buhay at bawasan ang takot.|Restore one heart and calm your fear.","Nico":"Bumilis nang hindi napapagod.|Sprint without tiring."}[g.player_role]]
-	for i in 6:
+	var effects=["Mabilis na umiwas sa direksiyon ng galaw.|Dodge in the direction of travel.","Pabagalin ang multo nang ilang segundo.|Slow the ghost for a few seconds.","Mag-iwan ng bilog na nagpapabagal sa humahabol.|Leave a circle that slows your pursuer.","Pansamantalang salagin ang atake.|Briefly block attacks.","Magbalik ng 36–48 lakas.|Regain 36–48 energy.",{"Raketero":"Ihanda ulit ang ibang kakayahan.|Refresh the other skills.","Albularyo":"Bawasan ang takot at protektahan ang sarili.|Calm your fear and extend your ward.","Drayber":"Pabagalin nang matagal ang kalaban.|Slow your pursuer for longer.","Maya":"Magbalik ng isang buhay at bawasan ang takot.|Restore one heart and calm your fear.","Nico":"Bumilis nang hindi napapagod.|Sprint without tiring."}[g.player_role]]
+	for j in 6:
+		var i=x.slots[j]
 		var name=p(bar.NAMES[i] if i<5 else bar.UNIQUE[g.player_role])
-		g.text(card,"%d    %s    ·    %d ⚡    /    %.1f s"%( [i+1,name,bar.PRICE[i],bar.DELAY[i]] ),17,g.GOLD)
+		g.text(card,"%d    %s    ·    %d ⚡    /    %.1f s"%( [j+1,name,bar.PRICE[i],bar.DELAY[i]*(1.-.085*(x.ranks[i]-1))] ),17,g.GOLD)
 		v.note(card,p(effects[i]),16)
 	v.btn(card,t("Bumalik","Back"),brief,true)
 
@@ -355,6 +387,7 @@ func hunted(scene,won):
 		g.life.state.energy=scene.start_energy
 		g.life.tired=scene.start_tired
 		g.life.state.fear=scene.start_fear
+		if scene.start_meals>0:g.kit.inventory.extra["meal"]=scene.start_meals
 		g.life.update_badge()
 		brief(true)
 	elif x.n==8:complete(8)
@@ -414,5 +447,95 @@ func ending(pay=0,xp=0):
 	v.note(card,p(D.RESULTS[x.ending]))
 	if pay:g.text(card,"+₱%d     ·     +%d XP     ·     +%d "%[pay,xp,12 if x.ending==0 else 2]+t("reputasyon","reputation"),18,g.GOLD)
 	v.btn(card,t("Mga tala","Case files") if x.coast==10 else tide.title(x.coast),desk)
-	if finished():v.btn(card,"New Game +",g.ext.plus)
+	if plus_ready():v.btn(card,"New Game +",g.ext.plus)
 	v.btn(card,t("Bumalik sa laro","Return to game"),g.close_modal,true)
+
+func free_ranks():
+	var total=mini(24,1+floori(g.life.level()*.5)+x.coast)
+	for r in x.ranks:total-=r-1
+	return maxi(total,0)
+
+func loadout():
+	var bar=preload("res://scripts/combat_slots.gd")
+	var card=v.panel(t("Pagsasanay","Combat training"),970)
+	v.note(card,t("Puntos   %d     ·     Bawat antas, 8.5%% mas maikling pahinga.","Points   %d     ·     Each rank cuts cooldown by 8.5%%.")%free_ranks())
+	for j in 6:
+		var i=x.slots[j]
+		var r=v.row(card)
+		var skill=p(bar.NAMES[i] if i<5 else bar.UNIQUE[g.player_role])
+		var info=g.text(r,"%d    %s   Lv %d     ·    %.1fs"%[j+1,skill,x.ranks[i],bar.DELAY[i]*(1.-.085*(x.ranks[i]-1))],18,g.PAPER)
+		info.custom_minimum_size.x=375
+		v.col(r,t("Iangat","Rank up"),promote.bind(i),false,free_ranks()==0 or x.ranks[i]>=5)
+		v.col(r,t("Ilipat sa ","Move to ")+str((j+1)%6+1),rotate.bind(j))
+	v.note(card,t("Z / X  Hampas   ·   Hawakan para lakasan. Tatlong sunod na tama para sa combo.","Z / X  Strike   ·   Hold for power. Land three hits to chain a combo."),16)
+	v.note(card,t("Maniningil   I   Tanglaw     II   Asin     III   Malakas na hampas     C / Y   Pagkain","Collector   I   Beacon     II   Salt     III   Charged hit     C / Y   Meal"),16)
+	var r=v.row(card)
+	if x.haunt>0:
+		v.col(r,t("Maglinis","Cleanse")+"  %d%%"%x.haunt,cleanse_menu)
+	v.col(r,t("Magsanay","Spar"),practice,true)
+	v.col(r,t("Ibalik ang puntos","Refund points"),refund)
+	v.col(r,t("Isara","Close"),g.close_modal)
+
+func promote(i):
+	if i not in range(6) or free_ranks()<1 or x.ranks[i]>=5:return
+	x.ranks[i]+=1
+	g.life.save()
+	loadout()
+
+func rotate(j):
+	if j not in range(6):return
+	var k=(j+1)%6
+	var temp=x.slots[k]
+	x.slots[k]=x.slots[j]
+	x.slots[j]=temp
+	g.life.save()
+	loadout()
+
+func refund():
+	x.ranks=[1,1,1,1,1,1]
+	g.life.save()
+	loadout()
+
+func practice():
+	g.close_modal()
+	var dojo=preload("res://scripts/practice.gd").new()
+	dojo.name="Practice"
+	g.modal=dojo
+	g.ui.add_child(dojo)
+	dojo.start(self)
+
+func haunt(amount):
+	var prev=x.haunt
+	x.haunt=mini(100,x.haunt+amount)
+	if prev<50 and x.haunt>=50:
+		g.life.toast(t("Kumakapit ang anino. Maglinis sa Laban.","A shadow clings to you. Cleanse in Combat."))
+
+func cleanse_menu():
+	var card=v.panel(t("Aninong nakadikit","Clinging shadow"),760)
+	v.note(card,t("Sapi   %d%%   ·   Mula 50%%, mas mabilis tumaas ang takot.","Possession   %d%%   ·   At 50%% fear builds faster.")%x.haunt)
+	v.note(card,t("Magdasal nang isang oras o gumamit ng tsaa para humupa ito.","Pray for an hour or use tea for immediate relief."))
+	var r=v.row(card)
+	v.col(r,t("Dasal   −35","Prayer   −35"),cleanse.bind(false),true)
+	v.col(r,t("Tsaa   −60","Tea   −60"),cleanse.bind(true),false,g.kit.inventory.extra.get("tea",0)<1)
+	v.btn(card,t("Bumalik","Back"),loadout)
+
+func cleanse(tea):
+	if x.haunt<=0:return
+	if tea:
+		if not g.life.remove_one("tea"):return
+	else:g.life.hours(1)
+	x.haunt=maxi(0,x.haunt-(60 if tea else 35))
+	x.cleansed+=1
+	g.life.fright(-12.)
+	g.mission.sounds.play("charm")
+	g.life.save()
+	loadout()
+
+func torch_tick(dt):
+	if g.life.state.battery<=0:return
+	burn+=dt
+	if burn<65.:return
+	burn-=65.
+	g.life.state.battery-=1
+	if g.life.state.battery<=1:
+		g.life.toast(t("Ilaw   %d/6   ·   Baterya sa bag","Torch   %d/6   ·   Use a battery in your bag")%g.life.state.battery)

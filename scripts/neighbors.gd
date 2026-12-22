@@ -303,7 +303,37 @@ func confide(person):
 			g.text(v,l.pair(MEMORIES[person],2),20)
 			if stage>9:g.button(v,t("Magpalitan ng balita","Catch up"),support.bind(person,0),true)
 		else:g.text(v,t("Kumustahin ulit bukas.","Check in again tomorrow."),17,g.GOLD)
+	if stage in [1,2] and not bonded(person):
+		g.button(v,t("Magkasamang magbantay   ·   1 oras","Keep watch together   ·   1 hour"),night_watch.bind(person),true)
 	g.button(v,t("Paalam","Goodbye"),g.close_modal)
+
+func bonded(person):
+	var i=NAMES.find(person)
+	return i>=0 and (g.vigil.estate.x.bonds & (1<<i))!=0
+
+func night_watch(person):
+	if not present(person) or person not in NAMES or bonded(person) or mark(person)!=3:return
+	if int(g.expansion.x.memories.get(person,0)) not in [1,2]:return
+	var idx=NAMES.find(person)
+	var record=g.vigil.estate.x
+	record.bonds|=1<<idx
+	var trail=l.pair(MEMORIES[person],2)
+	l.hours(1)
+	l.earn(25,2,person)
+	l.fright(-20)
+	record.haunt=maxi(0,record.haunt-20)
+	l.save()
+	var box=g.mission.card(person,744)
+	g.text(box,trail,20)
+	var after=[
+		["May narinig kayong yabag. Sa unang pagkakataon, dalawa kayong nakarinig.","Footsteps in the alley. For once, someone else hears them too."],
+		["Isinulat ninyo ang oras ng pagkatok. Pareho sa dalawang relo.","You jot down the moment of the knock. Both watches agree."],
+		["Pinagtabi ninyo ang mga tala. May iisang pangalan sa likod ng dalawang papel.","You compare notes. One name appears on the back of both sheets."],
+		["Sa huling minuto, may aninong dumaan sa ilalim ng pinto. Sabay kayong napaatras.","A shadow crosses under the door. You both step back."]]
+	g.text(box,l.pair(after[idx%4],0),19)
+	g.text(box,t("Magkabantay   ·   +25 XP   ·   +2 tiwala","Watch partners   ·   +25 XP   ·   +2 trust"),17,g.MINT)
+	g.button(box,t("Paalam","Goodbye"),g.close_modal,true)
+
 func support(person,choice):
 	if not present(person) or mark(person)!=3 or not person in MEMORIES:return
 	var memories=g.expansion.x.memories

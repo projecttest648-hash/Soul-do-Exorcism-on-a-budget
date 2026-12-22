@@ -7,6 +7,7 @@ const SEALS=[Vector2(190,226),Vector2(496,226),Vector2(344,313),Vector2(344,148)
 var slots
 var start_energy
 var start_tired
+var start_meals=0
 var start_fear
 var layer:Node2D
 var banish=0.
@@ -43,6 +44,7 @@ func start(owner,final):
 	start_energy=g.life.state.energy
 	start_tired=g.life.tired
 	start_fear=g.life.state.fear
+	start_meals=g.kit.inventory.extra.get("meal",0)
 	targets=SEALS if boss else TRAIL
 	size=Vector2(1376,768)
 	mouse_filter=Control.MOUSE_FILTER_STOP
@@ -194,7 +196,7 @@ func _process(delta):
 	grace-=dt
 	shield-=dt
 	if grace<=0:
-		pursue(dt,at)
+		if slots.stun<=0.:pursue(dt*(.24 if slots.perfect>0 else 1.),at)
 		var burst=false
 		if pulse>0:
 			pulse-=dt
@@ -203,9 +205,11 @@ func _process(delta):
 				g.mission.sounds.play("knock",-4,.74)
 				caption()
 		if wave>=0.:
-			wave+=dt
+			wave+=dt*(.24 if slots.perfect>0 else 1.)
 			var gap=absf(at.distance_to(origin)-wave*105.)
-			if wave>.35 and gap<6 and not slots.stride:burst=true
+			if wave>.35 and gap<6:
+				if not slots.stride:burst=true
+				else:slots.perfect_evade()
 			if wave>2.6:
 				wave=-1.
 				caption()
@@ -271,6 +275,11 @@ func _draw():
 	draw_rect(Rect2(688-half,659,half*2,2),Color("9d8556"))
 	if boss:
 		draw_rect(Rect2(409,113,558,11),Color("0b121e"))
+		var max_hearts=[4,3,2][book.v.prefs.danger]
+		draw_rect(Rect2(426,129,120,10),Color("091520"))
+		for j in max_hearts:
+			var unit=116./max_hearts
+			draw_rect(Rect2(428+j*unit,131,unit-2,6),Color("79deb7") if j<hearts else Color("38263a"))
 		for i in 4:
 			draw_rect(Rect2(412+138*i,115,136,6),Color("ce6256") if i<4-step else Color("392530"))
 			if i<4-step:draw_rect(Rect2(412+138*i,115,136,2),Color("ffba80"))
@@ -309,6 +318,7 @@ func draw_enemy():
 	var state="chant" if pulse>0. else phase
 	var height=62+rank*8 if boss else 56
 	var fade=clampf(banish/.84,0.,1.)
+	if boss and elapsed<.72 and banish<=0. and not book.v.prefs.low:fade=maxf(fade,.95*(1.-elapsed/.72))
 	var glow=1.-fade
 	for j in 5:layer.draw_circle(body-Vector2(0,28),20+j*5,Color(.51,.07,.16,.095*glow))
 	if phase=="dash":

@@ -39,6 +39,7 @@ func reset():
 	time_frac=0.
 	thumbnail=""
 	captured=0
+	estate.tide.board_case=-1
 	data.eresa=estate.fresh()
 	book.reset()
 	atmosphere.reset()
@@ -104,7 +105,7 @@ func handle(e):
 		var codes={JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_F,JOY_BUTTON_Y:KEY_P,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_START:KEY_ESCAPE}
 		if e.pressed and codes.has(e.button_index):g.ext.input.inject(codes[e.button_index],true)
 		return true
-	if g.modal.name in ["EresaHunt","EresaWalk","TideLens","TideRite"]:return g.modal.handle(e)
+	if g.modal.name in ["EresaHunt","EresaWalk","TideLens","TideRite","CoastPhoto","Practice"]:return g.modal.handle(e)
 	if g.kit.page=="map" and estate.open() and e is InputEventKey and e.pressed and not e.echo and map_key(e)==KEY_H:
 		estate.desk()
 		return true
@@ -196,7 +197,7 @@ func slot_card(b,i,title,d):
 	paint.call()
 	b.ready.connect(paint)
 func confirm_plus(i):
-	if not estate.finished() or i==g.saves.slot:return
+	if not estate.plus_ready() or i==g.saves.slot:return
 	var prev=g.saves.read_slot(i)
 	if i==g.saves.slot:return
 	if prev.is_empty() and not FileAccess.file_exists(g.saves.path(i)):g.ext.start_plus(i);return
@@ -206,7 +207,7 @@ func confirm_plus(i):
 	btn(v,t("Kanselahin","Cancel"),g.ext.plus,true)
 	btn(v,t("I-backup at palitan","Back up and replace"),replace_plus.bind(i),false,prev.is_empty())
 func replace_plus(i):
-	if i==g.saves.slot or not estate.finished():return
+	if i==g.saves.slot or not estate.plus_ready():return
 	var file="user://bago_ngplus_%d_%d.soul"%[i,int(Time.get_unix_time_from_system()*1000000)]
 	if not g.ext.input.archive.store(file,g.saves.read_slot(i)):
 		g.info("New Game +",t("Hindi makagawa ng ligtas na kopya. Walang pinalitan.","Could not make a backup. Nothing was replaced."),g.ext.plus)
@@ -233,6 +234,7 @@ func compare_roles():
 func pause_row(v):
 	var r=row(v)
 	col(r,t("Mga opsyon","Options"),options)
+	col(r,t("Laban","Combat"),estate.loadout)
 	col(r,t("Talaarawan","Diary"),journal)
 	col(r,t("Mga Tinig sa Laot","Voices at Sea") if estate.resolved() else "Hasyenda Eresa" if estate.open() else t("Silangan","East district"),book.index_page)
 func store():

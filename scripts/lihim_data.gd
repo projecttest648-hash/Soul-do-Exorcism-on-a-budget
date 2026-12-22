@@ -16,4 +16,6 @@ const HOMES=[["Rivera", "Tiya Salve", "Tingnan mo ang mga marka sa dingding. Tuw
 ["Santos", "Aling Tess", "Dati, sa takilya kami ni Tatay nagbibilang ng sukli. Ngayon, ang apo ko ang nagtitinda ng popcorn.", "Dad and I counted change at the ticket booth. Now my grandchild sells popcorn there."],
 ["Reyes", "Mang Isko", "Gabi-gabi, tatlong beses kumakatok ang anak ko bago pumasok. Iyon ang hudyat namin mula noong baha.", "My son knocks three times every night before coming in. It has been our signal since the flood."],
 ["Navarro","Mang Dante","Ako ang naghinang ng radyo ni Ramon. Pakinggan mo ang pagitan ng mga tawag.","I soldered Ramon’s radio. Listen between the calls."],
-["Dizon","Aling Belen","Dito ko pinatuyo ang lambat. Kinabukasan, may tiket na nakasabit sa buhol.","I dried the net here. A ticket was caught in the knot the next morning."]]
+["Dizon","Aling Belen","Dito ko pinatuyo ang lambat. Kinabukasan, may tiket na nakasabit sa buhol.","I dried the net here. A ticket was caught in the knot the next morning."],
+["Flores","Aling Minda","Isinabit ko ang damit ni Mila sa bintana. Pagbalik ko, basa na naman ng alat.","I hung Mila’s dress by the window. When I came back, it was wet with salt again."],
+["Marin","Mang Selo","Tuwing madaling araw, may ilaw sa lumang parola. Ako ang nagtanggal ng bombilya roon.","Every morning the old lighthouse glows. I took out that bulb myself."]]

@@ -8,6 +8,10 @@ var target
 var dial=Vector2(5,3)
 var elapsed=0.
 var hold=0.
+var paused=false
+var phase=0
+var band=0
+var reverse=false
 var hint
 var failed=0.
 var tick=0.
@@ -38,11 +42,19 @@ func start(owner,which):
 	top.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	update_hint()
 
-func aligned():return dial==target
+func aligned():
+	if mode==1 and index in [2,5,8] and band!=[2,1,2][[2,5,8].find(index)]:return false
+	if mode==1 and index in [3,6] and not reverse:return false
+	return dial==target
 
 func update_hint():
 	var controls=file.book.t("D-pad / WASD  Tutok","D-pad / WASD  Aim") if mode==0 else file.book.t("Kaliwa / Kanan  Timpla","Left / Right  Tune")
 	var action=file.book.t("Kunan","Shoot") if mode==0 else file.book.t("Irekord","Record")
+	if mode==1 and index in [2,5,8]:
+		controls+=file.book.t("    Taas / Baba   Linaw %d/3","    Up / Down   Filter %d/3")%(band+1)
+	if mode==1 and index in [3,6]:
+		controls+=file.book.t("    Taas   Baligtarin","    Up   Reverse")+"   "+("◀" if reverse else "▶")
+	if mode==0 and index in [1,4,7]:controls+="   %d/2"%(phase+1)
 	hint.text=controls+"      ·      "+g.vigil.hint(5)+" / A  "+action+"     ·     Esc / B  "+file.book.t("Balik","Back")
 	if failed>0:hint.text=file.book.t("Mahina ang signal. Hanapin ang luntiang ilaw.","Weak signal. Find the mint light.")
 	hint.modulate=MINT if aligned() else Color.WHITE
@@ -51,12 +63,24 @@ func handle(e):
 	if e is InputEventJoypadButton or e is InputEventJoypadMotion:g.ext.input.device=e.device
 	var pad=e is InputEventJoypadButton and e.pressed
 	var key=e is InputEventKey and e.pressed and not e.echo
-	if (pad and e.button_index in [JOY_BUTTON_B,JOY_BUTTON_START]) or (key and e.keycode==KEY_ESCAPE):
+	if (pad and e.button_index==JOY_BUTTON_START) or (key and e.keycode==KEY_P) or (paused and ((pad and e.button_index==JOY_BUTTON_A) or (key and e.keycode==KEY_ENTER))):
+		paused=not paused
+		update_hint()
+		if paused:hint.text=file.book.t("Nakahinto    ·    P / Start   Ituloy","Paused    ·    P / Start   Resume")
+		queue_redraw()
+		return true
+	if (pad and e.button_index==JOY_BUTTON_B) or (key and e.keycode==KEY_ESCAPE):
 		g.close_modal()
 		g.update_world()
 		return true
+	if paused:return true
 	if (pad and e.button_index==JOY_BUTTON_A) or (key and e.keycode in [KEY_ENTER,g.ext.input.bindings[5]]):
-		if aligned():file.record(self)
+		if aligned() and phase==0 and mode==0 and index in [1,4,7]:
+			phase=1
+			target=Vector2(10,5)-target
+			g.mission.sounds.play("paper")
+			update_hint()
+		elif aligned():file.record(self)
 		else:
 			failed=.85
 			g.mission.sounds.play("knock",-6)
@@ -71,14 +95,18 @@ func handle(e):
 func move(d):
 	hold=.175
 	var before=dial
-	if mode==1:dial.x=clampf(dial.x+d.x,0,20)
+	if mode==1:
+		dial.x=clampf(dial.x+d.x,0,20)
+		if d.y!=0:
+			band=posmod(band-int(d.y),3)
+			reverse=not reverse
 	else:dial=(dial+d).clamp(Vector2.ZERO,Vector2(10,5))
 	failed=0.
 	if dial!=before:g.mission.sounds.play("key",-10,1.3-dial.distance_to(target)*.046)
 	update_hint()
 
 func _process(dt):
-	if g.modal!=self:return
+	if g.modal!=self or paused:return
 	elapsed+=dt
 	hold-=dt
 	tick-=dt
@@ -97,8 +125,12 @@ func _draw():
 	draw_rect(Rect2(0,0,1376,768),Color("07122366"))
 	draw_rect(Rect2(264,81,848,49),INK)
 	draw_rect(Rect2(216,677,944,61),INK)
+	if paused:
+		draw_rect(Rect2(0,0,1376,674),Color("031322ac"))
+		return
 	var ink=MINT if aligned() else GOLD
 	var strength=1.-minf(1.,dial.distance_to(target)/11.)
+	if mode==1 and dial==target and not aligned():strength=.61
 	draw_rect(Rect2(380,653,616,12),INK)
 	draw_rect(Rect2(384,656,608*strength,6),ink)
 	if mode==0:
@@ -121,7 +153,7 @@ func _draw():
 			var px=252+i*4
 			var offset=sin(elapsed*4+i*.22)*sin(i*.07)
 			draw_rect(Rect2(px,370-77*offset,4,3),MINT)
-			draw_rect(Rect2(px,370-77*offset*cos((target.x-dial.x)*i*.018),4,3),ink)
+			draw_rect(Rect2(px,370-77*offset*cos(((target.x-dial.x) if strength!=.61 else 4.)*i*.018),4,3),ink)
 		draw_rect(Rect2(246+dial.x*44,487,6,40),ink)
 		draw_string(ThemeDB.fallback_font,Vector2(223,558),"FM     %.1f MHz   /   %d%%"%[88.+dial.x,strength*100],HORIZONTAL_ALIGNMENT_CENTER,930,21,ink)
 
