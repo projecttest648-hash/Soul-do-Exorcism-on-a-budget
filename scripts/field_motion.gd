@@ -16,6 +16,27 @@ func setup(g,h):
 	scale=Vector2.ONE*h/50.
 	z_index=5
 
+var momentum=Vector2.ZERO
+var easing=0.
+var distance=0.
+var splash=0.
+var wet=0.
+var lead=1
+func travel(step,fast):
+	if step.length_squared()<.000001:return
+	var speed=1. if fast else .36
+	var goal=step.normalized()*speed
+	if momentum.dot(goal)<-.08:easing=.14
+	momentum=momentum.lerp(goal,.32)
+	distance+=step.length()
+	var sky=game.ext.view
+	if distance>=12:
+		distance=0.
+		lead=-lead
+		if is_instance_valid(sky) and not sky.roof and sky.level>0:
+			splash=.31
+			if game.expansion.x.gear==0:wet=3.2
+			if sky.level>=2 and not game.vigil.prefs.low:game.mission.sounds.play("drop189",-23,randf_range(.85,1.1))
 func perform(action):
 	motion=action
 	left=.82
@@ -37,7 +58,13 @@ func _process(dt):
 	fear=state.fear>70
 	var hit=game.world.wild and game.world.wild.watch and game.world.wild.watch.blink>0.
 	if left>0.:left=maxf(0.,left-dt)
-	var should=tired or fear or left>0 or hit
+	if not fight:
+		easing=maxf(0.,easing-dt)
+		momentum=momentum.move_toward(Vector2.ZERO,dt*3.3)
+		game.avatar.rotation=.058*momentum.x
+		splash=maxf(0.,splash-dt)
+		wet=maxf(0.,wet-dt)
+	var should=tired or fear or left>0 or hit or wet>0 or splash>0 or easing>0 or momentum.length_squared()>.002
 	if active or should:
 		active=should
 		pant=tired
@@ -45,12 +72,33 @@ func _process(dt):
 			breath=sin(time*8.) if tired else 0.
 			game.avatar.position=Vector2(roundf(sin(time*36.)*2) if hit else 0.,roundf(1.+breath*2.) if tired else 0.)
 			if left>0 and motion=="talk":game.avatar.position.y+=roundf(2*sin(left*15.))
-			game.avatar.modulate=Color("ffab96") if hit else Color.WHITE
+			if easing>0.:game.avatar.position.y+=2.
+			game.avatar.modulate=Color("ffab96") if hit else Color.WHITE.lerp(Color("aad3f4"),.48*minf(1.,wet))
 		queue_redraw()
 
 func _draw():
 	if not game or not active:return
 	var side=-1 if game.facing==1 else 1
+	if splash>0.:
+		var phase=1.-splash/.31
+		var color=Color(.72,.89,1.,.72*(1.-phase))
+		var center=Vector2(lead*4,1)
+		draw_set_transform(center,0,Vector2(1,.38))
+		draw_arc(Vector2.ZERO,3.+11.*phase,0,TAU,14,color,1.5)
+		draw_set_transform(Vector2.ZERO)
+		for i in [-2,-1,1,2]:
+			var p=center+Vector2(i*6*phase,-sin(phase*PI)*(4+abs(i)*2))
+			draw_rect(Rect2(p.round(),Vector2(2,2)),color)
+	if left>0 and motion=="wear":
+		for j in 4:
+			var pos=Vector2(15*cos(j*2.),-4-j*9-(.82-left)*14).round()
+			draw_rect(Rect2(pos,Vector2(1,5)),Color(1,.85,.45,left))
+			draw_rect(Rect2(pos+Vector2(-2,2),Vector2(5,1)),Color(1,.85,.45,left))
+		return
+	if fear and game.facing==0:
+		for i in [-1,1]:
+			draw_line(Vector2(7*i,-33),Vector2(3*i,-35),Color("482836"),1.)
+		draw_rect(Rect2(-1,-28,3,2),Color("5f3b3b"))
 	if pant or fear:
 		for j in 2:
 			var u=fposmod(time*.98+j*.51,1.)

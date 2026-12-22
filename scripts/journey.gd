@@ -515,7 +515,7 @@ func manual_save():
 
 func sleep_home():
 	if g.world.kind!=g.origin().room:return
-	if state.fear>=70:
+	if state.fear>=70 or g.vigil.estate.x.haunt>=70:
 		g.expansion.iv.nightmare()
 		return
 	finish_sleep()
@@ -712,7 +712,10 @@ func remove_one(id):
 	var extra=g.kit.inventory.extra
 	if not extra.has(id):return false
 	extra[id]-=1
-	if extra[id]<=0:extra.erase(id)
+	if extra[id]<=0:
+		extra.erase(id)
+		g.kit.inventory.items.erase(id)
+	else:g.kit.inventory.items[id]=extra[id]
 	return true
 
 func trade(id,buy):
@@ -726,7 +729,7 @@ func trade(id,buy):
 	save()
 	open("shop")
 
-func consume(id):
+func consume(id,quick=false):
 	if not GOODS.has(id):return
 	if id=="cell" and state.battery>=6:
 		toast(t("Puno ang baterya.","Fully charged."))
@@ -740,8 +743,9 @@ func consume(id):
 	if id=="cell":state.battery=mini(6,state.battery+3)
 	g.mission.sounds.play("coffee" if id!="cell" else "torch")
 	save()
-	if g.kit.page=="bag":g.kit.show_bag()
-	else:open("shop")
+	if not quick:
+		if g.kit.page=="bag":g.kit.show_bag()
+		else:open("shop")
 	toast("%s +%d   ·   %s −%d   ·   %s %d/6"%[t("Lakas","Energy"),GOODS[id][1],t("Takot","Fear"),GOODS[id][2],t("Karga","Charge"),state.battery])
 
 func routes():

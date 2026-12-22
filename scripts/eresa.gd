@@ -4,7 +4,10 @@ const D = preload("res://scripts/eresa_data.gd")
 const Strip = preload("res://scripts/eresa_strip.gd")
 const Hunt = preload("res://scripts/eresa_hunt.gd")
 const Memory=preload("res://scripts/eresa_memory.gd")
-var burn=0.
+var burn:
+	get:return x.get("burn",0.)
+	set(value):x.burn=value
+var town=preload("res://scripts/watchnight.gd").new()
 var cast=preload("res://scripts/eresa_cast.gd").new()
 var tide=preload("res://scripts/eresa_tide.gd").new()
 var g
@@ -16,15 +19,20 @@ func setup(owner):
 	v=owner
 	g=v.g
 	tide.owner=weakref(self)
+	town.setup(self)
 
 func fresh():
-	return {"n":0,"evidence":[],"trial":0,"ending":-1,"trail":-1,"memories":0,"relics":0,"coast":0,"capture":0,"verdict":-1,"calm_until":0,"ranks":[1,1,1,1,1,1],"slots":[0,1,2,3,4,5],"last_hide":0,"search_until":0,"errors":0,"haunt":0,"cleansed":0,"photos":0,"bonds":0,"shop":0}
+	return {"n":0,"evidence":[],"trial":0,"ending":-1,"trail":-1,"memories":0,"relics":0,"coast":0,"capture":0,"verdict":-1,"calm_until":0,"ranks":[1,1,1,1,1,1],"slots":[0,1,2,3,4,5],"last_hide":0,"search_until":0,"errors":0,"haunt":0,"cleansed":0,"photos":0,"bonds":0,"shop":0,"burn":0.,"pairs":0,"album":{},"daily":town.defaults()}
 
 func restore(record):
-	burn=0.
 	tide.board_case=-1
+	town.restore(record)
+	record.burn=float(record.get("burn",0.))
+	g.ext.input.archive.migrate({"gabi":{"eresa":record}},g.saves.slot)
+	record.album=record.get("album",{})
 	var current=fresh()
 	for key in current:
+		if key in ["daily","burn","album"]:continue
 		if key in ["ranks","slots"]:record[key]=record.get(key,current[key]).map(func(i):return int(i))
 		elif key!="evidence":record[key]=int(record.get(key,current[key]))
 
@@ -32,6 +40,14 @@ func restore(record):
 func valid(record,episode):
 	if not record is Dictionary or not record.get("evidence") is Array:return false
 	if not g.saves.whole(record.get("calm_until",0),0,2147483647):return false
+	if not town.valid(record.get("daily",town.defaults())):return false
+	var seconds=record.get("burn",0.)
+	if not (seconds is float or seconds is int) or not is_finite(seconds) or seconds<0 or seconds>=65:return false
+	if not g.saves.whole(record.get("pairs",0),0,3):return false
+	var album=record.get("album",{})
+	if not album is Dictionary or album.size()>10:return false
+	for key in album:
+		if not (key is String and key.length()==1 and key.is_valid_int() and album[key] is String and album[key].length()==64 and album[key].is_valid_hex_number()):return false
 	var defaults=fresh()
 	for key in ["ranks","slots"]:
 		var a=record.get(key,defaults[key])
@@ -69,6 +85,7 @@ func valid(record,episode):
 	var coast=int(record.get("coast",0))
 	var capture=int(record.get("capture",0))
 	var verdict=int(record.get("verdict",-1))
+	if record.get("pairs",0)>0 and (capture!=3 or coast>=9):return false
 	if coast<0 or coast>10 or capture<0 or capture>3 or verdict>1:return false
 	if i<10 and (coast!=0 or capture!=0):return false
 	if (coast==10)!=(verdict>=0) or (coast==10 and capture!=0):return false
@@ -472,7 +489,9 @@ func loadout():
 	var r=v.row(card)
 	if x.haunt>0:
 		v.col(r,t("Maglinis","Cleanse")+"  %d%%"%x.haunt,cleanse_menu)
-	v.col(r,t("Magsanay","Spar"),practice,true)
+	var history=t("Magsanay","Spar")
+	if x.daily.duels>0:history+="  ·  "+t("Tuktok ","Best ")+str(x.daily.best)
+	v.col(r,history,practice,true)
 	v.col(r,t("Ibalik ang puntos","Refund points"),refund)
 	v.col(r,t("Isara","Close"),g.close_modal)
 
@@ -507,6 +526,7 @@ func practice():
 func haunt(amount):
 	var prev=x.haunt
 	x.haunt=mini(100,x.haunt+amount)
+	if amount>0:x.daily.shadow=3 if x.haunt>=50 else 1
 	if prev<50 and x.haunt>=50:
 		g.life.toast(t("Kumakapit ang anino. Maglinis sa Laban.","A shadow clings to you. Cleanse in Combat."))
 
@@ -525,6 +545,7 @@ func cleanse(tea):
 		if not g.life.remove_one("tea"):return
 	else:g.life.hours(1)
 	x.haunt=maxi(0,x.haunt-(60 if tea else 35))
+	if x.haunt<50:x.daily.shadow=0
 	x.cleansed+=1
 	g.life.fright(-12.)
 	g.mission.sounds.play("charm")
@@ -533,9 +554,9 @@ func cleanse(tea):
 
 func torch_tick(dt):
 	if g.life.state.battery<=0:return
-	burn+=dt
-	if burn<65.:return
-	burn-=65.
+	var total=burn+dt
+	burn=fposmod(total,65.)
+	if total<65.:return
 	g.life.state.battery-=1
 	if g.life.state.battery<=1:
 		g.life.toast(t("Ilaw   %d/6   ·   Baterya sa bag","Torch   %d/6   ·   Use a battery in your bag")%g.life.state.battery)

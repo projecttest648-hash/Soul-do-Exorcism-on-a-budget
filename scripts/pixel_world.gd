@@ -164,7 +164,7 @@ func is_indoor() -> bool:
 func adult_height() -> float:
 	if wild: return MANOR_HEIGHT if wild.in_manor() else 32.0
 	if not is_indoor(): return ADULT_HEIGHT
-	if kind in ["apartment","maya_home","albularyo_home","driver_home","nico_home","rivera","santos","reyes","navarro","dizon","flores","marin","hall","store","hardware","junk","hospital"]:
+	if kind in ["apartment","maya_home","albularyo_home","driver_home","nico_home","rivera","santos","reyes","navarro","dizon","flores","marin","agbay","lim","hall","store","hardware","junk","hospital"]:
 		return HOME_HEIGHT
 	# These sites use distant scenery or vehicles instead of the room furniture set.
 	if kind in ["terminal","cemetery","campo_lane","wing_cemetery","bank","subdi","pier","drain","woods","village","depot","fair","island","garage90","busport"]:
@@ -297,6 +297,8 @@ func apartment_map() -> void:
 	path([Vector2(-30,209),Vector2(142,201),Vector2(244,195),Vector2(345,205),Vector2(449,196),Vector2(554,207),Vector2(718,206)],38)
 	path([Vector2(344,410),Vector2(330,294),Vector2(346,232)],28)
 	path([Vector2(344,-30),Vector2(345,180)],28)
+	path([Vector2(36,127),Vector2(63,116),Vector2(103,80)],14)
+	path([Vector2(650,132),Vector2(630,109)],14)
 	path([Vector2(103,80),Vector2(155,88),Vector2(214,81),Vector2(279,69),Vector2(342,81)],15)
 	path([Vector2(343,81),Vector2(413,92),Vector2(484,78),Vector2(561,88),Vector2(630,109)],15)
 	frontage(Rect2(226,159,28,20))
@@ -436,7 +438,7 @@ func rect_points(r: Rect2) -> PackedVector2Array:
 
 func furnishing(sheet: String, id: int, point: Vector2, size_drawn: Vector2, footprint: Vector2) -> void:
 	contact_shadow(point+Vector2(2,-2),Vector2(footprint.x*0.52,5),0.23)
-	object(sheet,id,point,size_drawn)
+	object(sheet,id,point,size_drawn).set_meta("furniture",true)
 	solids.append(Rect2(point-Vector2(footprint.x/2,footprint.y),footprint+Vector2(0,1)))
 
 

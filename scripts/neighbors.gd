@@ -305,6 +305,7 @@ func confide(person):
 		else:g.text(v,t("Kumustahin ulit bukas.","Check in again tomorrow."),17,g.GOLD)
 	if stage in [1,2] and not bonded(person):
 		g.button(v,t("Magkasamang magbantay   ·   1 oras","Keep watch together   ·   1 hour"),night_watch.bind(person),true)
+	if bonded(person):g.button(v,t("Ikalawang pagbabantay","Second watch"),g.vigil.estate.town.request.bind(person))
 	g.button(v,t("Paalam","Goodbye"),g.close_modal)
 
 func bonded(person):

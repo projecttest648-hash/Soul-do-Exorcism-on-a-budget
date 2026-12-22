@@ -1,7 +1,26 @@
 extends Node2D
 const Walk=preload("res://scripts/human_walk.gd")
 const D=preload("res://scripts/district_data.gd")
-const SHIFT=[[6,8,16,20],[7,9,15,19],[5,7,17,18],[8,9,17,19],[4,6,14,16],[6,7,15,17],[5,6,18,20]]
+const SHIFT=[[6,8,16,20],[7,9,15,19],[5,7,17,18],[8,9,17,19],[4,6,14,16],[6,7,15,17],[5,6,18,20],[7,8,14,15],[9,10,18,19]]
+const WORK=["hub","bayan","palengke","hub","palengke","bayan","palengke","hub","bayan"]
+const LOOK=[1,4,2,3,6,1,3,5,4]
+const DEST=[201,311,251,349,571,479,414,535,199]
+var commuters={}
+var riding={}
+var family_time=""
+var mats=[]
+class Banig extends Node2D:
+	func _draw():
+		draw_rect(Rect2(-58,-16,67,32),Color("31232a"))
+		draw_rect(Rect2(-56,-15,63,29),Color("ab7442"))
+		for i in 15:
+			draw_rect(Rect2(-55+4*i,-14,2,27),Color("c59858"))
+		for y in [-13,10]:
+			draw_rect(Rect2(-56,y,63,2),Color("793c3a"))
+		draw_rect(Rect2(-53,-12,23,25),Color("9b7660"))
+		draw_rect(Rect2(-52,-12,21,22),Color("f0ddbb"))
+		draw_rect(Rect2(-51,-11,19,2),Color("fff2db"))
+var stage
 var g
 var w
 var x
@@ -22,14 +41,61 @@ func setup(game):
 	x=g.expansion.x
 	z_index=369
 	street=w.kind in D.ROUTE
-	if w.kind=="apartment_map":
+	if w.kind=="apartment_map" or w.kind in WORK:
 		for i in SHIFT.size():
-			var worker=Walk.new([1,4,2,3,6,1,3][i],w.adult_height())
+			var worker=Walk.new(LOOK[i],w.adult_height())
 			w.add_child(worker)
 			worker.hide()
 			actors.append(worker)
 	if w.kind=="palengke":van=w.atlas(w.STREET_PROPS,3)
+	stage=preload("res://scripts/night_stage.gd").new()
+	w.add_child(stage)
+	stage.setup(g)
 	routines()
+
+func path_at(points,u):
+	var length=0.
+	for i in range(1,points.size()):length+=points[i-1].distance_to(points[i])
+	var left=length*clampf(u,0,1)
+	for i in range(1,points.size()):
+		var segment=points[i-1].distance_to(points[i])
+		if left<=segment:return points[i-1].move_toward(points[i],left)
+		left-=segment
+	return points.back()
+
+func route(j,u):
+	var south=j in [5,6]
+	var side=1 if south else -1
+	var stop_x=555 if south else 165
+	if w.kind=="apartment_map":
+		var door=g.expansion.community.HOMES.values()[j]+Vector2(0,18)
+		var path=[door]
+		if south:
+			path.append(Vector2(332,346))
+			path.append(Vector2(339,279))
+		else:
+			if j==7:
+				path.append(Vector2(78,119))
+				path.append(Vector2(103,98))
+			if j==8:path.append(Vector2(598,117))
+			if j==8:path.append(Vector2(566,98))
+			path.append(Vector2(166,98))
+			path.append(w.sidewalk(stop_x+side*8*(j%3),side,31))
+			return path_at(path,u/.43)
+		path.append(w.sidewalk(343,side,31))
+		var progress=u/.43
+		if progress<.62:return path_at(path,progress/.62)
+		return w.sidewalk(lerpf(343,stop_x+side*8*(j%3),clampf((progress-.62)/.38,0,1)),side,31)
+	return w.sidewalk(lerpf(stop_x,DEST[j],clampf((u-.74)/.26,0,1)),side,31)
+
+func board(side):
+	for j in commuters:
+		if commuters[j]==side and actors[j].visible:
+			riding[j]=day*2+int(g.game_minutes>=SHIFT[j][2]*60)
+			actors[j].hide()
+			return LOOK[j]
+	return -1
+
 func routines():
 	day=g.life.state.day
 	var hour=g.game_minutes/60.
@@ -37,24 +103,43 @@ func routines():
 	if i>=0 and is_instance_valid(g.population) and g.population.people.size()>1:
 		var duty=SHIFT[i]
 		g.population.people[1].feet.visible=hour<duty[0] or hour>=duty[3] or w.downpour
+		family_time="sleep" if hour>=22 or hour<4 else ("meal" if hour>=20 and hour<21 else ("chat" if hour>=21 and hour<22 else ""))
+		for member in g.population.people.slice(0,2):
+			member.feet.set_meta("at_home",family_time)
+			if family_time=="":member.sprite.rotation=0.
+		if mats.is_empty():
+			for j in 2:
+				var mat=Banig.new()
+				mat.position=w.home_plan.point(Vector2(202,193 if j==0 else 263))
+				mat.scale.x=-1 if w.home_plan.mirrored else 1
+				mat.z_index=10
+				w.add_child(mat)
+				mats.append(mat)
+		for mat in mats:mat.visible=family_time=="sleep"
+		queue_redraw()
+	commuters.clear()
 	for j in actors.size():
 		var duty=SHIFT[j]
 		var a=actors[j]
 		var was_visible=a.visible
-		a.visible=not w.downpour and ((hour>=duty[0] and hour<duty[1]) or (hour>=duty[2] and hour<duty[3]))
-		if not a.visible:continue
-		var door=g.expansion.community.HOMES.values()[j]+Vector2(0,19)
-		var outward=hour<duty[1]
-		var elapsed=(hour-duty[0]) if outward else (duty[3]-hour)
-		var dest=door+Vector2([26,-25,15,31,-22,19,19][j],[-1,2,0,-2,0,0,0][j])
-		# The two southern households leave along the footpath, away from traffic.
-		if j>=5:dest=Vector2(317 if j==5 else 379,324)
-		var p=door.lerp(dest,clampf(elapsed*7.,0.,1.))
-		if not was_visible or p.distance_to(a.position)>100.:a.face(dest-door)
+		a.hide()
+		if w.downpour or w.kind not in ["apartment_map",WORK[j]]:continue
+		var back=hour>=duty[2]
+		if hour<duty[0] or hour>=duty[3] or (hour>=duty[1] and not back):continue
+		var u=(duty[3]-hour)/(duty[3]-duty[2]) if back else (hour-duty[0])/(duty[1]-duty[0])
+		var local=w.kind=="apartment_map"
+		if (local and u>.59) or (not local and u<.68):continue
+		if (local and not back and u>=.43) or (not local and back and u<=.74):
+			if riding.get(j,-1)==day*2+int(back):continue
+			commuters[j]=1 if j in [5,6] else 0
+		a.show()
+		var p=route(j,u)
+		if not was_visible or p.distance_to(a.position)>100.:a.face(Vector2.DOWN)
 		elif p.is_equal_approx(a.position):a.face(Vector2.DOWN)
 		else:a.walk(p-a.position)
 		a.position=p
 		a.z_index=int(p.y)
+
 func crash(p):
 	if accident>0:return
 	point=p
@@ -64,6 +149,7 @@ func crash(p):
 	g.life.toast(g.life.t("May paparating na saklolo. Magpatingin sa ospital.","Help is on the way. Get checked at the hospital."))
 	g.expansion.scene.effect("siren90",p,-12)
 func advance(dt):
+	stage.advance(dt)
 	age+=dt
 	blink+=dt
 	if blink<.07 and last_slot==int(g.game_minutes/60.) and day==g.life.state.day:return
@@ -77,7 +163,7 @@ func advance(dt):
 		last_slot=int(g.game_minutes/60.)
 		if day!=g.life.state.day:update=true
 		routines()
-	if update or not actors.is_empty() or street and ((day-1)%360 in [300,301] or x.book>0):queue_redraw()
+	if update or family_time!="" or not actors.is_empty() or street and ((day-1)%360 in [300,301] or x.book>0):queue_redraw()
 func b(a,y,width,height,c):draw_rect(Rect2(roundf(a),roundf(y),width,height),Color(c))
 func _draw():
 	if not is_instance_valid(g):return
@@ -94,21 +180,37 @@ func _draw():
 				b(p.x,p.y-6,4,6,"eed9b5")
 				draw_circle(p-Vector2(-2,8),1.6,Color("83ffe3" if x.verdict4==1 else "ffbc59"))
 				if g.time_button.is_night:draw_circle(p-Vector2(-2,9),6+sin(age*4+j),Color(1,.72,.3,.18))
+	if family_time!="" and is_instance_valid(g.population):
+		for j in mini(2,g.population.people.size()):
+			var member=g.population.people[j]
+			if not member.feet.visible or member.stopped:continue
+			var pt=member.feet.position
+			if family_time=="sleep" and member.sprite.rotation!=0.:
+				var left=pt.x-4 if w.home_plan.mirrored else pt.x-29
+				b(left-1,pt.y-12,35,25,"312d34")
+				b(left,pt.y-11,33,22,["32736d","586684"][j])
+				b(left,pt.y-11,33,2,["5b9c88","8596b5"][j])
+				b(left+(29 if w.home_plan.mirrored else 1),pt.y-11,3,22,"dbc390")
+				for k in 2:
+					var top=pt.y-23-8*k+2*sin(age*2+j)
+					b(pt.x+6+5*k,top,5,1,"a4ccee")
+					b(pt.x+6+5*k,top+4,5,1,"a4ccee")
+					for u in 3:b(pt.x+9+5*k-u,top+1+u,1,1,"a4ccee")
+			elif family_time=="meal" and absf(pt.x-344)>90:
+				var y=pt.y-18-maxf(0,sin(age*4+j))*7
+				b(pt.x-6,y,12,4,"a6d6d5")
+				b(pt.x-4,y+4,8,2,"527679")
+				b(pt.x-4,y-2,8,3,"fff0c4")
+			elif family_time=="chat" and int(age*.6)%2==j:
+				b(pt.x-9,pt.y-54,18,8,"253336")
+				for k in 3:b(pt.x-5+k*4,pt.y-51,2,2,"f7d494")
 	for j in actors.size():
-		if not actors[j].visible:continue
+		if not actors[j].visible or j not in commuters:continue
 		var p=actors[j].position
-		match (day+j)%3:
-			0:
-				var tip=p+Vector2(11+6*sin(age*5),0)
-				draw_line(p+Vector2(5,-14),tip,Color("9c6845"),2)
-				b(tip.x-3,tip.y-2,8,3,"eabe68")
-			1:
-				b(p.x+8,p.y-20,34,1,"4c3939")
-				for k in 3:b(p.x+10+k*10+sin(age*2),p.y-19,8,9,["9d6484","bfc1dc","558eb5"][k])
-			2:
-				b(p.x+7,p.y-7,17,8,"663c31")
-				b(p.x+9,p.y-12,13,6,"adb5b1")
-				for k in 3:b(p.x+11+k*3+sin(age*4),p.y-14-fposmod(age*9+k*4,9),2,3,"deeceaa1")
+		var side=1 if commuters[j]==0 else -1
+		var height=16+roundi(2*sin(age*5))
+		draw_line(p+Vector2(5*side,-12),p+Vector2(side*10,-height),Color("3d2c24"),3)
+		b(p.x+side*10-1,p.y-height-1,3,3,"ecaf75")
 	if delivery>0 and van:
 		var a=40+42*smoothstep(0,3,14-delivery)-172*(1.-smoothstep(0,4,delivery))
 		draw_texture_rect(van,Rect2(a,243,85,42),false)

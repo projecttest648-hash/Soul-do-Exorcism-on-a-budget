@@ -59,7 +59,10 @@ func line(x, y, end_x, end_y, tint, width := 1.0):
 func quad(a, b, c, d, tint):
 	draw_colored_polygon(PackedVector2Array([a,b,c,d]), Color(tint))
 
+var sun_offset=0.
 func shadow(x, y, width):
+	x+=sun_offset
+	width+=absf(sun_offset)*.65
 	for j in 3:
 		box(x+j*3, y-j, width-j*6, 2+j*2, "13152138")
 

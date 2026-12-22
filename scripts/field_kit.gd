@@ -370,7 +370,8 @@ func show_bag() -> void:
  var groups=[game.life.t("Lahat","All"),game.life.t("Suplay","Supplies"),game.life.t("Gamot","Medicine"),game.life.t("Iba pa","Other")]
  button(root,groups[category],Rect2(408,65,130,39),pick_group,category!=0)
  button(root,"A–Z" if not sort_by_name else game.life.t("Dami","Count"),Rect2(546,65,113,39),arrange)
- button(root,game.life.t("Kagamitan","Equipment"),Rect2(7,569,314,41),game.vigil.equipment)
+ button(root,game.life.t("Kagamitan","Equipment"),Rect2(7,569,153,41),game.vigil.equipment)
+ button(root,game.life.t("Baon","Supplies"),Rect2(167,569,153,41),game.vigil.estate.town.belt)
  if game.vigil.estate.open():
   button(root,game.life.t("Mga tala","Archive"),Rect2(330,569,150,41),game.vigil.journal)
   button(root,game.life.t("Katibayan","Evidence"),Rect2(488,569,164,41),game.vigil.estate.desk)

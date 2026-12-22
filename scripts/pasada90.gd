@@ -91,6 +91,10 @@ func action(game,id):
 	set_process(true)
 func _process(dt):
 	if mode=="":return
+	if not is_instance_valid(g) or is_instance_valid(g.modal):
+		hide()
+		queue_free()
+		return
 	age+=dt
 	if age>1.55:queue_free();return
 	queue_redraw()

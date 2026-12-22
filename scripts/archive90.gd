@@ -9,6 +9,55 @@ func t(a,b):return g.life.t(a,b)
 func path(i):return "user://reserba_%02d.soul"%i
 func photos(data):
 	return data.get("city",{}).get("photos",{})
+# Coastal negatives have immutable IDs, so a slot copy cannot replace another run's evidence.
+func digest(buf):
+	var hash=HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(buf)
+	return hash.finish().hex_encode()
+
+func valid_shot(buf):
+	if buf.size()<32 or buf.size()>1200000 or buf[0]!=255 or buf[1]!=216:return false
+	# Limit dimensions before decoding the camera's baseline JPEG.
+	var off=2
+	while off+9<buf.size() and buf[off]==255:
+		var marker=buf[off+1]
+		var length=buf[off+2]*256+buf[off+3]
+		if length<2 or off+length+2>buf.size():return false
+		if marker==192:
+			if buf[off+5]*256+buf[off+6]!=330 or buf[off+7]*256+buf[off+8]!=896:return false
+			var img=Image.new()
+			return img.load_jpg_from_buffer(buf)==OK and img.get_size()==Vector2i(896,330)
+		off+=2+length
+	return false
+
+func save_shot(buf):
+	if not valid_shot(buf):return ""
+	var id=digest(buf)
+	var name="user://laot_"+id+".jpg"
+	if FileAccess.file_exists(name) and FileAccess.get_sha256(name)==id:return id
+	var stream=FileAccess.open(name,FileAccess.WRITE)
+	if not stream:return ""
+	stream.store_buffer(buf)
+	stream.close()
+	return id if FileAccess.get_sha256(name)==id else ""
+
+func migrate(data,i):
+	var record=data.get("gabi",{}).get("eresa",{})
+	if record.is_empty():return
+	var mask=int(record.get("photos",0))
+	var album=record.get("album",{}).duplicate()
+	for n in 10:
+		if not (mask&(1<<n)) or album.has(str(n)):continue
+		var file="user://laot_%d_%d.jpg"%[i,n]
+		if not FileAccess.file_exists(file):continue
+		var id=save_shot(FileAccess.get_file_as_bytes(file))
+		if not id.is_empty():album[str(n)]=id
+	record.album=album
+
+func album_of(data):
+	return data.get("gabi",{}).get("eresa",{}).get("album",{})
+
 func bundle(data):
 	var images={}
 	var current={}
@@ -30,7 +79,13 @@ func bundle(data):
 			images[str(key)]=encoded[id]
 			current[id]=encoded[id]
 	encoded=current
-	var content=JSON.stringify([data,images])
+	var coast={}
+	for k in album_of(data):
+		var id=album_of(data)[k]
+		var file="user://laot_"+id+".jpg"
+		if not FileAccess.file_exists(file) or FileAccess.get_sha256(file)!=id:return ""
+		coast[k]=Marshalls.raw_to_base64(FileAccess.get_file_as_bytes(file))
+	var content=JSON.stringify([data,images,coast])
 	return JSON.stringify({"soul":1,"sha256":content.sha256_text(),"payload":content})
 func unpack(file):
 	if not FileAccess.file_exists(file):return []
@@ -47,7 +102,15 @@ func unpack(file):
 	if not text is String or text.sha256_text()!=obj.get("sha256",""):return []
 	if reader.parse(text)!=OK:return []
 	var pair=reader.data
-	if not pair is Array or pair.size()!=2 or not g.saves.valid(pair[0]) or not pair[1] is Dictionary or pair[1].size()>MAX_PHOTOS:return []
+	if not pair is Array or pair.size() not in [2,3] or not g.saves.valid(pair[0]) or not pair[1] is Dictionary or pair[1].size()>MAX_PHOTOS:return []
+	var album=album_of(pair[0])
+	if pair.size()==2:pair.append({})
+	if not pair[2] is Dictionary or pair[2].size()!=album.size():return []
+	for k in pair[2]:
+		if not album.has(k) or not pair[2][k] is String:return []
+		var jpg=Marshalls.base64_to_raw(pair[2][k])
+		if digest(jpg)!=album[k] or not valid_shot(jpg):return []
+		pair[2][k]=jpg
 	var pictures=photos(pair[0])
 	if not pictures is Dictionary or pictures.size()>MAX_PHOTOS or pictures.size()!=pair[1].size():return []
 	for key in pair[1]:
@@ -101,6 +164,9 @@ func recover(i):
 	return rebuild(pair,false)
 func rebuild(pair,renew_ids):
 	var data=pair[0]
+	if pair.size()==3:
+		for k in pair[2]:
+			if save_shot(pair[2][k])!=album_of(data)[k]:return {}
 	for key in pair[1]:
 		var id=str(photos(data)[key])
 		if not id.is_valid_int():return {}
@@ -139,13 +205,15 @@ func choose(i,j):
 	d.popup_centered_ratio(.72)
 func export_to(file,i):
 	if not file.to_lower().ends_with(".soul"):file+=".soul"
-	var ok=store(file,g.saves.read_slot(i))
+	var payload=g.saves.read_slot(i)
+	migrate(payload,i)
+	var ok=store(file,payload)
 	g.info("Soul-do",t("Naisulat ang kopya.","Copy exported.") if ok else t("Hindi kumpleto ang kopya. Suriin ang mga litrato at folder.","Incomplete backup. Check evidence photos and folder access."),panel)
 func confirm(file,i):
 	var pair=unpack(file)
 	if pair.is_empty():g.info("Soul-do",t("Hindi mabasa ang kopya. Walang binago.","Invalid backup. No changes made."),panel);return
 	var v=g.mission.card(t("Ibalik ang slot ","Restore slot ")+str(i)+"?",740)
-	g.text(v,str(pair[0].get("name",""))+"   ·   "+t("Mga larawan","Photos")+" %d / %d"%[pair[1].size(),photos(pair[0]).size()],20,g.MINT)
+	g.text(v,str(pair[0].get("name",""))+"   ·   "+t("Mga larawan","Photos")+" %d / %d"%[pair[1].size()+album_of(pair[0]).size(),photos(pair[0]).size()+album_of(pair[0]).size()],20,g.MINT)
 	g.text(v,t("Papalitan ang progreso sa slot na ito. Itatabi ang dating save kung buo pa.","This replaces the slot. Its previous valid save is kept as a fallback."),19)
 	g.button(v,t("Kanselahin","Cancel"),panel,true)
 	g.button(v,t("Ibalik at buksan","Restore and play"),apply.bind(pair,i))

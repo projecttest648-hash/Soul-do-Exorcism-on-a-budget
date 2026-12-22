@@ -222,6 +222,14 @@ func generator():
 func celebrate():
 	if x.festival_day==day or holiday()=="":return
 	x.festival_day=day
+	var date=(day-1)%360
+	if is_instance_valid(town):town.stage.celebrate(date)
+	if date in [300,301]:
+		var estate=g.vigil.estate
+		estate.x.haunt=maxi(0,estate.x.haunt-30)
+		estate.town.d.shadow=0
+	elif date<2:g.life.tiredness(30)
+	elif date>=345:g.kit.inventory.add_pickup("bread",2)
 	g.city.s.hunger=100.
 	g.life.fright(-30)
 	g.life.earn(20,2)

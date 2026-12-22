@@ -291,6 +291,12 @@ func pickup(dt:float,i:int,remaining:float,dir:int,side:int):
 	if rider_routes[side]<0:
 		rider_routes[side]=i
 		new_commuter(rider)
+		var town=g.expansion.iv.town
+		var look=town.board(side) if is_instance_valid(town) and town.w==w else -1
+		if look>=0:
+			rider.first_frame=look*16
+			rider.material=null
+		rider.set_meta("commute",look)
 		rider.set_meta("profile",last_profile)
 		rider.position=w.sidewalk(curb.x-dir*randf_range(22,39),-dir)
 		hand.direction=-dir
@@ -315,7 +321,8 @@ func pickup(dt:float,i:int,remaining:float,dir:int,side:int):
 	elif elapsed>=.56 and elapsed<1.66:
 		if gear.boarding<0:
 			var who=People.NEIGHBORS[rider.get_meta("profile")]
-			gear.take_step(rider,who[1],Color(who[2]))
+			var commute=rider.get_meta("commute",-1)
+			gear.take_step(rider,commute if commute>=0 else who[1],Color.WHITE if commute>=0 else Color(who[2]))
 		gear.boarding=clampf((elapsed-.56)/1.10,0,1)
 		gear.queue_redraw()
 	elif elapsed>=1.66:
@@ -468,6 +475,8 @@ func drive(i:int,dt:float,player:Vector2):
 	vehicle.z_index=int(y)
 	var height=51 if MODEL[i]==Traffic.BUS else 37
 	vehicle.modulate.a=.47 if absf(player.x-x)<radius+4 and player.y<=y and player.y>y-height and not driving else 1.0
+	var sun=roundf(g.time_button.daylight*clampf((g.game_minutes-720.)/55.,-7.,7.)) if is_instance_valid(g.time_button) else 0.
+	a[5].sun_offset=sun*dir if vehicle is Traffic else sun
 	a[5].roll(travel*(-1 if vehicle.flip_h else 1)*dir,dt,g.time_button.is_night,braking)
 
 func _draw():

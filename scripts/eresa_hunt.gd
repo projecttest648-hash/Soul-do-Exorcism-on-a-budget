@@ -95,20 +95,33 @@ func caption():
 		if wave>=0:ui_text.text=book.t("LUMAYO O TUMAKBO SALUBONG SA ALON","OUTRUN THE WAVE OR SPRINT THROUGH IT")
 		if transform_time>0.:ui_text.text=book.t("Nagpapalit ng anyo ang Maniningil…","The Collector changes form…")
 	if banish>0:ui_text.text=book.t("NABASAG ANG TATAK","THE SEAL BREAKS")
-	if frozen:ui_text.text=book.t("Huminto ang laro    ·    Enter  Magpatuloy    ·    Esc  Umatras","Paused    ·    Enter  Resume    ·    Esc  Retreat")
+	if frozen:ui_text.text=book.t("Hinto    ·    P / Start   Ituloy    ·    Esc / B   Umatras","Paused    ·    P / Start   Resume    ·    Esc / B   Retreat")
 
 func handle(e):
 	var retreat=false
 	var proceed=false
 	if e is InputEventJoypadMotion or e is InputEventJoypadButton:g.ext.input.device=e.device
 	if e is InputEventJoypadButton and e.pressed:
-		retreat=e.button_index in [JOY_BUTTON_B,JOY_BUTTON_START]
+		if e.button_index==JOY_BUTTON_START and banish<=0:
+			frozen=not frozen
+			slots.charging=false
+			caption()
+			queue_redraw()
+			return true
+		retreat=e.button_index==JOY_BUTTON_B
 		proceed=e.button_index==JOY_BUTTON_A
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode==KEY_P and banish<=0:
+			frozen=not frozen
+			slots.charging=false
+			caption()
+			queue_redraw()
+			return true
 		retreat=e.keycode==KEY_ESCAPE
 		proceed=e.keycode==KEY_ENTER
 	if banish>0:return true
 	if retreat:
+		slots.charging=false
 		if frozen:finish(false)
 		else:frozen=true
 	elif proceed:frozen=false
@@ -118,6 +131,7 @@ func handle(e):
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and banish<=0 and is_instance_valid(ui_text):
+		if slots:slots.charging=false
 		frozen=true
 		caption()
 
@@ -171,7 +185,12 @@ func _process(delta):
 		if transform_time<=0.:caption()
 		queue_redraw()
 		return
-	var protected_seal=boss and ((rank==1 and attack_no==0) or (rank==3 and (attack_no<2 or (wave>=0. and wave<1.1))))
+	if boss and rank==2 and pulse>0 and slots.salt>0 and ring_center.distance_to(slots.point)<50:
+		pulse=0.
+		slots.salt=0.
+		slots.counter=1.35
+		g.mission.sounds.play("counter189")
+	var protected_seal=boss and slots.vulnerable<=0. and ((rank==1 and attack_no==0) or (rank==3 and (attack_no<2 or (wave>=0. and wave<1.1))))
 	if at.distance_to(targets[step])<20 and not protected_seal:
 		g.mission.sounds.play("bell145",-3,1.+.14*step)
 		step+=1

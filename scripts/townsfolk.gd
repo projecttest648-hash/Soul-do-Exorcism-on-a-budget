@@ -149,7 +149,7 @@ func room_for(p: Vector2, except: Resident, distance: float) -> bool:
  for fixed in stationary:
   if p.distance_squared_to(fixed)<19*19: return false
  for other in people:
-  if other==except: continue
+  if other==except or not other.feet.visible: continue
   if other.feet.position.distance_to(p)<distance: return false
  return true
 
@@ -383,8 +383,33 @@ func update_people(delta: float, player: Vector2) -> void:
    person.sprite.modulate.a = lerpf(0.23,1.0,smoothstep(6,17,current.distance_to(player)))
   person.stopped = current.distance_to(player) <= reach+(5.0 if was_stopped else 0.0)
   if person.stopped:
+   if person.feet.has_meta("at_home"):person.sprite.rotation=0.
    person.sprite.face(player-current)
    continue
+  if person.feet.has_meta("at_home"):
+   var mode=person.feet.get_meta("at_home")
+   var first=person==people[0]
+   var home=world.home_plan
+   var dest=home.point(Vector2(318 if first else 370,182))
+   if mode=="sleep":dest=home.point(Vector2(202,193 if first else 263))
+   if mode=="meal":dest=home.point(Vector2(468 if first else 521,233))
+   if mode!="" or absf(current.x-344)>66:
+    var waypoint=dest
+    var lane=home.point(Vector2(0,218 if first else 239))
+    if absf(current.x-dest.x)>3.:
+     if absf(current.y-lane.y)>1.:waypoint=Vector2(current.x,lane.y)
+     else:waypoint=Vector2(dest.x,lane.y)
+    var next_home=current.move_toward(waypoint,HumanWalk.SPEED*delta)
+    person.sprite.rotation=0.
+    if not next_home.is_equal_approx(current) and world.free_at(next_home/ROOM_SIZE) and room_for(next_home,person,16):
+     person.feet.position=next_home
+     person.feet.z_index=int(next_home.y)
+     person.sprite.walk(next_home-current)
+    elif mode=="sleep" and current.distance_to(dest)<4.:
+     person.sprite.face(Vector2.DOWN)
+     person.sprite.rotation=-PI/2. if not home.mirrored else PI/2.
+    else:person.sprite.face(Vector2.RIGHT if current.x<dest.x or (first!=home.mirrored and current.x==dest.x) else Vector2.LEFT)
+    continue
   if person.alarmed:continue
   if person.cover.is_finite():
    var shelter_at:=current.move_toward(person.cover,HumanWalk.SPEED*delta*1.4)

@@ -8,6 +8,8 @@ var lit:=false
 var braking:=false
 var timer:=0.0
 var parked:=true
+var sun_offset=0.
+var floor_shade:Polygon2D
 
 func setup(id:int,sprite:Sprite2D):
 	kind=id
@@ -16,6 +18,16 @@ func setup(id:int,sprite:Sprite2D):
 	position=Vector2(0,sprite.offset.y-64)
 	scale=Vector2(128.0/313.5,128.0/313.5)
 	sprite.add_child(self)
+	floor_shade=Polygon2D.new()
+	floor_shade.z_index=-1
+	floor_shade.color=Color(.03,.05,.08,.29)
+	var points=PackedVector2Array()
+	for i in 16:
+		var a=TAU*i/16.
+		points.append(Vector2(cos(a)*51.,sin(a)*8.))
+	floor_shade.polygon=points
+	floor_shade.position=Vector2(0,56.-sprite.offset.y)
+	sprite.add_child(floor_shade)
 
 func roll(distance:float,dt:float,night:bool,brake:bool=false):
 	timer+=dt
@@ -25,6 +37,8 @@ func roll(distance:float,dt:float,night:bool,brake:bool=false):
 	angle=fposmod(angle+distance/(size*(31 if kind!=15 else 39)),TAU)
 	rolling=move_toward(rolling,clampf(absf(distance)/maxf(.01,dt*48),0,1),dt*6)
 	parked=false
+	floor_shade.position.x=sun_offset/absf(sprite.scale.x)
+	floor_shade.scale.x=1.+absf(sun_offset)*.024
 	lit=night
 	braking=brake
 	sprite.offset.y=64.0-float(sprite.get_meta("ground"))+sin(angle*1.8)*rolling*.96+sin(settle*PI)*1.8

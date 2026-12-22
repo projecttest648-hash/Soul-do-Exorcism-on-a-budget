@@ -241,7 +241,7 @@ func furnished_room() -> void:
 		courtyard()
 		return
 	var shell="apartment" if id=="kapehan" else ("hall" if theme in ["department","civic"] else ["hall","store","hardware","junk","maya_home","nico_home"][seed_id%6])
-	w.room({"rivera":"apartment","santos":"nico_home","reyes":"albularyo_home","navarro":"driver_home","dizon":"maya_home","flores":"maya_home","marin":"driver_home"}.get(id,shell),true)
+	w.room({"rivera":"apartment","santos":"nico_home","reyes":"albularyo_home","navarro":"driver_home","dizon":"maya_home","flores":"maya_home","marin":"driver_home","agbay":"driver_home","lim":"nico_home"}.get(id,shell),true)
 	if w.home_plan: return
 	if theme in ["civic","department"] or id=="kapehan":
 		preload("res://scripts/bayan_rooms.gd").furnish(self)

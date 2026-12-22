@@ -205,9 +205,10 @@ func commit():
 func dress(base):
 	var advanced=g.expansion.x.training_tree.duplicate()
 	var shoes=g.expansion.x.shoes
-	var sig=str([base.get_instance_id(),x.hair,x.shirt,x.charm,shoes])
+	var look=g.vigil.estate.town.d
+	var sig=str([base.get_instance_id(),x.hair,x.shirt,x.charm,shoes,look.style,look.hat,look.haircut])
 	if sig==last_look:return outfit
-	if x.hair+x.shirt+x.charm+shoes==0:return base
+	if x.hair+x.shirt+x.charm+shoes+look.hat+look.style+look.haircut==0:return base
 	var img=base.get_image()
 	if img.is_compressed():img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
@@ -239,6 +240,10 @@ func dress(base):
 					img.set_pixelv(at,hair.darkened(.35).lerp(hair.lightened(.32),c.v*1.6))
 				elif x.shirt and row>.425 and row<.726 and c.v>.18 and not (c.r>c.g*1.21 and c.g>c.b):
 					img.set_pixelv(at,shirt.darkened(1-clampf(c.v*1.35,.2,.94)))
+				if look.style>0 and row>.46 and row<.695 and c.v>.2 and abs(i-32)<8 and c.a>.8:
+					var cloth=Color(["ffffff","a34547","284f77","db8c38"][look.style])
+					if (look.style==1 and y%4==0) or (look.style==2 and abs(i-32)==5) or (look.style==3 and row>.61 and row<.66):cloth=Color("e5d6ab")
+					img.set_pixelv(at,cloth.darkened(.55*(1.-c.v)))
 		var side=1 if int(frame/4.0)==1 else -1
 		if x.hair>0:
 			for j in 8:
@@ -259,6 +264,26 @@ func dress(base):
 				if x.hair==3:py=top+3+abs(j-4)
 				img.fill_rect(Rect2i(o.x+px-1,o.y+maxi(0,py),3,5 if x.hair!=3 else 2),hair.darkened(.38))
 				img.set_pixelv(o+Vector2i(px,maxi(py+1,0)),hair.lightened(.2))
+		var brow=top+int(tall*.18)
+		var ink=Color("211a29")
+		if look.haircut==1:
+			for x0 in range(-7,8):img.fill_rect(Rect2i(o.x+32+x0,o.y+brow-3+floori(abs(x0+2)/4.),1,3),ink)
+		elif look.haircut==2:
+			for j in 6:
+				img.fill_rect(Rect2i(o.x+23+3*j,o.y+brow-4+j%2,4,5),ink)
+				img.fill_rect(Rect2i(o.x+24+3*j,o.y+brow-4+j%2,2,1),Color("724838"))
+		elif look.haircut==3:
+			for sign_x in [-1,1]:
+				for j in 5:img.fill_rect(Rect2i(o.x+30+sign_x*(9+j%2),o.y+brow+1+3*j,4,4),ink if j<4 else Color("ce4943"))
+		if look.hat==1:img.fill_rect(Rect2i(o.x+23,o.y+brow-2,18,3),Color("b64134"))
+		if look.hat==2 and frame<4:
+			for off in [26,33]:
+				img.fill_rect(Rect2i(o.x+off,o.y+brow+3,6,4),ink)
+				img.fill_rect(Rect2i(o.x+off+1,o.y+brow+3,3,1),Color("98dada"))
+			img.set_pixelv(o+Vector2i(32,brow+4),ink)
+		if look.hat==3:
+			img.fill_rect(Rect2i(o.x+25,o.y+maxi(0,top-1),14,brow-top+1),Color("305552"))
+			img.fill_rect(Rect2i(o.x+22,o.y+brow-2,20,4),Color("478680"))
 		if x.charm==3:
 			img.fill_rect(Rect2i(o.x+24,o.y+top+int(tall*.42),16,4),Color("a33536"))
 			img.fill_rect(Rect2i(o.x+27,o.y+top+int(tall*.43),3,8),Color("eb9258"))

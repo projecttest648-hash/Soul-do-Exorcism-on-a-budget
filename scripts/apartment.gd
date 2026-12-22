@@ -2,9 +2,9 @@ extends Node2D
 ## Shared home plan in PixelWorld's 688 x 384 grid. Reflect around the
 ## entry aisle so mirrored homes keep the same exit and both open doorways.
 const PRIVATE := ["apartment","albularyo_home","driver_home","maya_home","nico_home"]
-const FAMILY := ["rivera","santos","reyes","navarro","dizon","flores","marin"]
+const FAMILY := ["rivera","santos","reyes","navarro","dizon","flores","marin","agbay","lim"]
 const HOMES := PRIVATE + FAMILY
-const MIRRORED := ["albularyo_home","nico_home","rivera","reyes","dizon","marin"]
+const MIRRORED := ["albularyo_home","nico_home","rivera","reyes","dizon","marin","lim"]
 # Lounge upholstery, pillow, floor runner and centre rug tint.
 const COLORS := {
 	"apartment":["366365","b45835","9a503b","ffffff"],
@@ -17,6 +17,8 @@ const COLORS := {
 	"reyes":["3a5f52","a24a4e","40635b","bce7cb"],
 	"navarro":["384b6a","d49745","346475","b5cadf"],
 	"flores":["824b64","dfad75","ae646b","f0d4a6"],
+	"agbay":["705038","729480","88553c","d8b779"],
+	"lim":["43576b","e6ad7d","747ba3","a1c6ca"],
 	"marin":["334962","be8b60","376774","ecd093"],
 	"dizon":["397169","e09562","9d5438","f5d392"]
 }
@@ -112,6 +114,14 @@ func work_corner(w) -> void:
 			w.furnishing(w.ORIGIN_PROPS,6,shelf,Vector2(80,84),shelf_base)
 			w.furnishing(w.ORIGIN_PROPS,7,bench,Vector2(100,83),bench_base)
 			w.furnishing(w.INTERIOR,3,side,Vector2(39,52),side_base)
+		"agbay":
+			w.furnishing(w.INTERIOR,8,shelf,Vector2(76,78),shelf_base)
+			w.furnishing(w.ORIGIN_PROPS,2,bench,Vector2(95,79),bench_base)
+			w.furnishing(w.PROPS,14,side,Vector2(38,50),side_base)
+		"lim":
+			w.furnishing(w.INTERIOR,2,shelf,Vector2(74,79),shelf_base)
+			w.furnishing(w.INTERIOR,10,bench,Vector2(89,66),bench_base)
+			w.furnishing(w.ORIGIN_PROPS,3,side,Vector2(41,50),side_base)
 		"marin":
 			w.furnishing(w.ORIGIN_PROPS,6,shelf,Vector2(80,84),shelf_base)
 			w.furnishing(w.PROPS,1,bench,Vector2(90,78),bench_base)
@@ -357,6 +367,29 @@ func keepsakes():
 			r(x+3,73,10,2,LINEN)
 			r(x+6,57,4,3,LINEN)
 		r(346,52,2,6,HONEY)
+	if room_id=="agbay":
+		# House keys hung on the old locksmith's board, one hook bare.
+		r(303,46,82,38,INK)
+		r(305,48,78,34,"82563d")
+		for j in 6:
+			var px=313+j*12
+			r(px,53,3,3,INK)
+			if j==4:continue
+			r(px-2,56,7,7,HONEY)
+			r(px,58,3,3,INK)
+			r(px,62,2,11+j%3*2,LINEN)
+			r(px,71+j%3*2,6,2,HONEY)
+	if room_id=="lim":
+		r(288,51,109,2,INK)
+		for j in 5:
+			var px=294+j*20
+			var y=53+j%2*4
+			r(px,y,16,23,LINEN)
+			r(px+1,y+2,14,16,"2f394e")
+			r(px+6,50,3,10,HONEY)
+			if j!=2:
+				r(px+6,y+6,5,6,"a0bbc0")
+				r(px+4,y+12,9,6,"708fa0")
 	if room_id=="marin":
 		# Lighthouse keeper's chart and two oil lamps.
 		r(303,49,81,36,INK)

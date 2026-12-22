@@ -496,21 +496,37 @@ func delivery():
 func business():
 	var v=card(t("Puwesto sa palengke","Market stall"))
 	var here=g.world.kind=="palengke"
-	note(v,t("Sa palengke lang makakabili. Bawat araw, hanggang 4 na paninda ang mabebenta nang ₱45 bawat isa.","Trade at the market. Sell up to 4 portions a day for ₱45 each."))
+	var rank=g.vigil.estate.town.d.business
+	note(v,t("Antas %d   ·   Hanggang %d paninda bawat araw   ·   ₱%d bawat isa","Tier %d   ·   Up to %d sales per day   ·   ₱%d each")%[rank+1,4+2*rank,(45+x.perks[2]*5)*(2 if x.ending==0 else 1)])
 	note(v,t("Paninda %d   ·   Kita ₱%d   ·   Hawak ₱%d","Stock %d   ·   Revenue ₱%d   ·   Wallet ₱%d")%[x.stock,x.income,g.coins])
 	if not x.business:btn(v,t("Bilhin","Purchase")+"   ₱850",trade.bind(0),true,not here or g.coins<850)
 	else:
 		btn(v,t("Magdagdag ng 5","Restock 5")+"   ₱80",trade.bind(1),false,not here or x.stock>94 or g.coins<80)
 		btn(v,t("Kolektahin","Collect"),trade.bind(2),true,not here or x.income<=0)
+		if rank<3:
+			var price_tag=400*(rank+1)
+			btn(v,t("Palawakin","Expand")+"   +2 / "+t("araw","day")+"    ₱"+str(price_tag),upgrade_shop.bind(rank),false,not here or not stall_open() or g.coins<price_tag)
+		if rank>0:note(v,t("Kapag kulang ang stock sa umaga, ₱80 mula sa kita ang pambili ng 5.","If stock runs low, spend ₱80 from sales on 5 more portions each morning."),16)
 		var done=g.vigil.estate.x.shop==g.life.state.day
-		btn(v,t("Naihatid na ang order","Order delivered") if done else t("Ihanda ang order   ·   1 oras","Pack an order   ·   1 hour"),order_page,false,done or not here or x.stock<1 or g.world.downpour)
+		btn(v,t("Naihatid na ang order","Order delivered") if done else t("Ihanda ang order   ·   1 oras","Pack an order   ·   1 hour"),order_page,false,done or not here or x.stock<1 or not stall_open())
+		if here and not stall_open() and not g.world.downpour:note(v,t("Order mula 5 AM hanggang 5 PM. Isang oras ang paghahanda.","Orders from 5 AM through 5 PM. Allow one hour to pack."))
 		if here and g.world.downpour:note(v,t("Tigil ang mga order habang may bagyo.","Orders paused during the storm."))
 	btn(v,t("Bumalik","Back"),livelihood)
+func upgrade_shop(expected):
+	var d=g.vigil.estate.town.d
+	if g.world.kind!="palengke" or not stall_open() or not x.business:return
+	if d.business!=expected or expected>=3 or not g.ext.spend(400*(expected+1)):return
+	d.business+=1
+	g.life.save()
+	business()
 func order_size():
 	return 1+posmod(g.life.state.day*5+2,3)
 
+func stall_open():
+	return not g.world.downpour and g.game_minutes>=300 and g.game_minutes<=1020
+
 func can_pack():
-	return x.business and g.world.kind=="palengke" and not g.world.downpour and g.vigil.estate.x.shop!=g.life.state.day and x.stock>=order_size()
+	return x.business and g.world.kind=="palengke" and stall_open() and g.vigil.estate.x.shop!=g.life.state.day and x.stock>=order_size()
 
 func order_page(retry=false):
 	var qty=order_size()
@@ -553,7 +569,12 @@ func morning():
 		g.city.s.hunger=100.
 		g.city.s.thirst=100.
 	if not x.business:return
-	var sold=mini(x.stock,4 if g.ext.festival() else 2+g.life.state.day%3)
+	var rank=g.vigil.estate.town.d.business
+	if rank>0 and x.income>=80 and x.stock<4+2*rank:
+		x.income-=80
+		x.stock+=5
+		if is_instance_valid(iv.town):iv.town.delivery=14.
+	var sold=mini(x.stock,2*rank+(4 if g.ext.festival() else 2+g.life.state.day%3))
 	x.stock-=sold
 	x.income=mini(99999999,x.income+sold*(45+x.perks[2]*5)*(2 if x.ending==0 else 1))
 func available():return g.life.level()-1-g.life.state.skills.size()-g.ext.spent()

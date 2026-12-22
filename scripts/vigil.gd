@@ -272,6 +272,8 @@ func advance(dt):
 		time_frac=fmod(time_frac,1.)
 	if captured!=g.world.get_instance_id():capture(g.world)
 	if data.last!=g.world.kind:
+		var town=g.expansion.iv.town
+		if is_instance_valid(town) and town.w==g.world and data.last!="":town.stage.arrive()
 		data.last=g.world.kind
 		if data.pin==data.last:data.pin="";g.life.toast(t("Narito ka na","Destination reached"))
 		if data.last not in data.visits:data.visits.append(data.last)
@@ -293,10 +295,13 @@ func equipment():
 		btn(v,g.life.pair(g.life.TOOLS[i],0)+"     ·     Lv %d     ·     %d%%"%[g.life.state.gear[i],g.expansion.x.wear[i]],equip.bind(i),g.life.state.tool==i)
 	var r=row(v)
 	col(r,t("Ayusin","Repair"),g.expansion.iv.pack)
+	col(r,t("Damit","Outfit"),estate.town.wardrobe)
+	col(r,t("Baon","Supplies"),estate.town.belt)
 	col(r,t("Bag","Bag"),g.kit.show_bag)
 	col(r,t("Isara","Close"),g.close_modal)
 func equip(i):
 	g.life.state.tool=i
+	g.gesture.perform(["radio","camera","lamp"][i])
 	g.life.save()
 	equipment()
 func controls():

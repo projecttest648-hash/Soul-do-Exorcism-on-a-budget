@@ -775,6 +775,7 @@ func spawn_player() -> void:
 	var shadow := Polygon2D.new()
 	var points := PackedVector2Array()
 	for i in range(16): points.append(Vector2(cos(i*TAU/16)*frame_height*0.19,sin(i*TAU/16)*frame_height*0.045))
+	shadow.name="FootShadow"
 	shadow.polygon = points
 	shadow.color = Color(0.02,0.04,0.04,0.35)
 	shadow.z_index = -1
@@ -879,7 +880,10 @@ func _process(delta: float) -> void:
 		var before:=pos
 		var area:=world
 		move_player(step)
-		if area==world: audio.walked(((pos-before)*Townsfolk.ROOM_SIZE*metric).length(),world.is_indoor())
+		if area==world:
+			var stride=(pos-before)*Townsfolk.ROOM_SIZE*metric
+			audio.walked(stride.length(),world.is_indoor())
+			gesture.travel(stride,running)
 		anim += delta*pace
 	update_sprite(direction != Vector2.ZERO)
 	population.update_people(delta,pos*Townsfolk.ROOM_SIZE)
@@ -1249,6 +1253,9 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or mission.locked: return
+	if not is_instance_valid(modal) and current_screen in ["hub","apartment_map","interior","court","district"] and event.keycode in [KEY_7,KEY_8,KEY_9] and event.keycode not in ext.input.bindings:
+		vigil.estate.town.quick(event.keycode-KEY_7)
+		return
 	if event.keycode == KEY_ESCAPE:
 		mission.sounds.play("back")
 		if is_instance_valid(modal): close_modal()

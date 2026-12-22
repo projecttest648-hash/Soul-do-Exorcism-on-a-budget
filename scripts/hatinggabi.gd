@@ -330,7 +330,7 @@ func journal(tab=0,page=0):
 		for id in g.Haunting.SPIRIT_NAMES:
 			lines.append(("✓   " if id in g.cleared_spirits else "◇   ")+g.tr(g.Haunting.SPIRIT_NAMES[id]))
 		for j in d.seen:lines.append(Files.NAMES[j]+"   ·   "+place(j))
-		v.btn(card,t("Kasaysayan at pahiwatig","History and clues"),g.life.open.bind("ghosts"))
+		v.btn(card,t("Gabay sa multo","Spirit guide"),v.estate.town.guide)
 	elif tab==2:
 		for name in g.life.neighbors.NAMES:
 			var n=int(g.life.state.friends.get(name,0))

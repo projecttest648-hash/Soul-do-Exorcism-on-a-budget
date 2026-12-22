@@ -9,6 +9,8 @@ var ghost=Vector2(464,217)
 var age=0.
 var grace=1.
 var hearts=4
+var dummy=false
+var variant=0
 var score=0
 var facing=2
 var moving=false
@@ -36,8 +38,23 @@ func reset():
 func handle(e):
 	var pad=e is InputEventJoypadButton and e.pressed
 	var key=e is InputEventKey and e.pressed and not e.echo
+	if not paused and ((key and e.keycode==KEY_T) or (pad and e.button_index==JOY_BUTTON_LEFT_SHOULDER)):
+		variant=(variant+1)%4
+		dummy=variant==1
+		ghost=Vector2(421,223)
+		grace=1.
+		slots.vitality=slots.maximum
+		slots.vulnerable=0.
+		slots.stun=0.
+		queue_redraw()
+		return true
 	if (key and e.keycode==KEY_ESCAPE) or (pad and e.button_index==JOY_BUTTON_B):
 		reset()
+		if slots.dealt>0:
+			var ledger=book.town.d
+			ledger.duels+=1
+			ledger.best=maxi(ledger.best,score)
+			g.life.save()
 		book.loadout()
 	elif (key and e.keycode in [KEY_P,KEY_ENTER]) or (pad and e.button_index==JOY_BUTTON_START):
 		paused=not paused
@@ -57,9 +74,17 @@ func _process(delta):
 	if moving:facing=g.HumanWalk.direction_row(move)
 	slots.move_cost(dt,slots.sprint(),moving)
 	if slots.dodge>0:slots.stride=moving
-	ghost=ghost.move_toward(hero,dt*54*slots.pace(ghost)*(.25 if slots.perfect>0 else 1.))
+	var target=hero
+	var pace=54.
+	if variant==2:
+		target+=Vector2(17*sin(age*4),14*cos(age*4))
+		pace=91.
+	if variant==3:
+		var phase=fposmod(age,2.5)
+		pace=0. if phase<1.4 else 183. if phase<1.92 else 40.
+	if not dummy:ghost=ghost.move_toward(target,dt*pace*slots.pace(ghost)*(.25 if slots.perfect>0 else 1.))
 	grace-=dt
-	if ghost.distance_to(hero)<22 and grace<=0. and not slots.blocked():
+	if not dummy and ghost.distance_to(hero)<22 and grace<=0. and not slots.blocked():
 		hearts-=1
 		slots.hurt=.55
 		ghost=Vector2(520 if hero.x<344 else 165,209)
@@ -105,7 +130,15 @@ func _draw():
 		draw_rect(Rect2(p.x-1,p.y+4,2,6),Color("bd4933"))
 	for actor in [hero,ghost]:
 		draw_rect(Rect2(actor.x-12,actor.y-2,24,5),Color("26182490"))
-	book.cast.paint(self,"Maniningil",ghost,age,64,0.,"idle")
+	if dummy:
+		draw_rect(Rect2(ghost.x-3,ghost.y-59,6,59),Color("875035"))
+		draw_rect(Rect2(ghost.x-22,ghost.y-35,44,6),Color("a26a3f"))
+		for j in 6:draw_circle(ghost-Vector2(0,39),18-3*j,Color("e3b37a") if j%2==0 else Color("963c39"))
+	else:
+		if variant==3 and fposmod(age,2.5)<1.4:draw_dashed_line(ghost,hero,Color("f19b7b"),1,5)
+		book.cast.paint(self,["Maniningil","","Luz","Isabel"][variant],ghost,age,64,0.,"idle")
+	var stats_line="T / LB    "+["Maniningil",book.t("Puntirya","Dummy"),"Luz","Isabel"][variant]+"     ·     "+book.t("Tama","Hits")+" %d     ·     Crit %d     ·     Combo ×%d     ·     DPS %.1f"%[slots.blows,slots.crits,slots.best_chain,float(slots.dealt)/maxf(1.,slots.attack_clock-maxf(0.,slots.started))]
+	draw_string(font,Vector2(0,58),stats_line,HORIZONTAL_ALIGNMENT_CENTER,688,10,Color("9ce0c4"))
 	var pose=g.HumanWalk.pose(facing,age,moving)
 	draw_texture_rect_region(sprite,Rect2(hero.x-32,hero.y-60,64,64),Rect2((pose%4)*64,floori(pose/4.)*64,64,64))
 	slots.paint(self,hero,age)

@@ -111,6 +111,8 @@ const ROOMS := {
  "campo_lane":["Campo Santo","passage","",""],
  "navarro":["Bahay Navarro","radio","Mang Dante",""],
  "flores":["Bahay Flores","fabric","Aling Minda",""],
+ "agbay":["Bahay Agbay","keys","Mang Oca",""],
+ "lim":["Bahay Lim","film","Aling Cely",""],
  "marin":["Bahay Marin","radio","Mang Selo",""],
  "dizon":["Bahay Dizon","kitchen","Aling Belen",""]
 }
@@ -147,7 +149,7 @@ static func parent(id: String) -> String:
  if id in SCREENS:return "ligaya_2f"
  if id=="ligaya_2f":return "cinema"
  if id in DEPARTMENTS:return "municipio"
- if id in ["rivera","santos","reyes","navarro","dizon","flores","marin"]:return "apartment_map"
+ if id in ["rivera","santos","reyes","navarro","dizon","flores","marin","agbay","lim"]:return "apartment_map"
  if id in ["floor3a","floor4a","floor5a"]:return "tower"
  if id.begins_with("wing_"):return id.substr(5)
  if school_room(id): return "floor"+id.left(1)

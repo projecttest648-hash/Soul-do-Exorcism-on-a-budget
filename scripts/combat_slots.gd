@@ -29,6 +29,18 @@ var swing=0.
 var heavy=false
 var chain=0
 var chain_time=0.
+var vitality=100
+var maximum=100
+var vulnerable=0.
+var counter=0.
+var casts=[0.,0.,0.,0.,0.,0.]
+var hits=[]
+var blows=0
+var crits=0
+var dealt=0
+var best_chain=0
+var started=-1.
+var attack_clock=0.
 var stun=0.
 var resist=0.
 var perfect=0.
@@ -115,6 +127,8 @@ func setup(game,arena,kind):
 	g=game
 	mode=kind
 	field=arena
+	maximum=(150 if kind=="estate" and arena.boss else 100) if kind!="tower" else 125
+	vitality=maximum
 	order=g.vigil.estate.x.slots
 	ranks=g.vigil.estate.x.ranks
 	label=g.text(self,"",15,g.PAPER)
@@ -206,6 +220,7 @@ func use(i):
 	vector=g.ext.input.direction().normalized()
 	if vector==Vector2.ZERO:vector=[Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT,Vector2.UP][g.facing]
 	cool[i]=delay(i)
+	casts[i]=.62
 	g.life.state.energy-=PRICE[i]
 	g.life.tiredness(0)
 	notice=name_for(i)
@@ -213,14 +228,14 @@ func use(i):
 	match i:
 		0:
 			parried=false
-			dodge=.21
+			dodge=.21+(.045 if g.player_role=="Drayber" else 0.)
 		1:
 			flash=.5
 			slow=2.4
 		2:
 			point=position_in_room()
 			salt=4.5
-		3:ward=1.95
+		3:ward=1.95+(.55 if g.player_role=="Albularyo" else 0.)
 		4:g.life.tiredness(36.+3*(ranks[i]-1))
 		5:
 			match g.player_role:
@@ -258,7 +273,7 @@ func strike():
 	hit_dir=position_in_room().direction_to(enemy_position())
 	if hit_dir==Vector2.ZERO:hit_dir=Vector2.RIGHT
 	connected=distance<=(99 if heavy else 72)
-	g.mission.sounds.play("wind",-6,1.3 if not heavy else .72)
+	g.mission.sounds.play("arc189",-4,1.28 if not heavy else .75)
 	if not connected:
 		chain=0
 		return
@@ -273,9 +288,37 @@ func strike():
 	if resist<=0.:
 		stun=(.88 if heavy else .32)*multiplier+(.55 if chain==3 else 0.)
 		resist=stun+(.9 if mode=="estate" and field.boss else .35)
+	var critical=chain==3 or counter>0 or (heavy and weak)
+	var damage=int((18 if heavy else 8)*multiplier)
+	if chain==3:damage+=12
+	if critical:damage+=10 if g.player_role=="Nico" else 6
+	if counter>0:damage+=15
+	if g.player_role=="Raketero" and chain==3:g.life.tiredness(5)
+	if g.player_role=="Maya" and critical:g.life.fright(-3.)
+	if started<0.:started=attack_clock
+	blows+=1
+	crits+=int(critical)
+	best_chain=maxi(best_chain,chain)
+	dealt+=damage
+	vitality=maxi(0,vitality-damage)
+	var tag=("RIPOSTE " if counter>0 else "CRIT " if critical else "")+str(damage)
+	hits.append([enemy_position()-Vector2(0,54),tag,.75,critical])
+	counter=0.
+	g.mission.sounds.play("counter189" if critical else "crack189",-3,1.22 if weak else .95)
+	if vitality==0 and vulnerable<=0.:
+		vulnerable=3.
+		stun=3.
+		resist=3.8
+		g.mission.sounds.play("bell145",-5,1.32)
+		if mode=="estate":
+			field.pulse=0.
+			field.wave=-1.
+			field.phase="follow"
+			field.timer=1.1
+		if mode=="dojo" and not field.dummy:field.ghost=Vector2(501,207)
 	if mode=="dojo":
-		field.score+=int((18 if heavy else 8)*multiplier)+(12 if chain==3 else 0)
-		field.ghost=(field.ghost+hit_dir*(40 if heavy else 14)).clamp(Vector2(118,146),Vector2(570,290))
+		field.score+=damage
+		if not field.dummy:field.ghost=(field.ghost+hit_dir*(40 if heavy else 14)).clamp(Vector2(118,146),Vector2(570,290))
 	if mode=="tower":field.possession=maxf(0.,field.possession-(18 if heavy else 6))
 	if chain==3:g.life.tiredness(4)
 	notice=("×%d   "%chain)+(g.life.t("Mahinang bahagi","Weak spot") if weak else g.life.t("Malakas","Charged") if heavy else g.life.t("Tama","Hit"))
@@ -287,6 +330,7 @@ func perfect_evade():
 	if parried or dodge<=.085 or not stride:return
 	parried=true
 	perfect=.58
+	counter=1.35
 	g.life.tiredness(6.)
 	notice=g.life.t("Eksaktong ilag!","Perfect dodge!")
 	linger=.8
@@ -298,6 +342,14 @@ func position_in_room():
 	return field.hand if mode=="tower" else field.hero
 
 func step_time(dt):
+	attack_clock+=dt
+	if vulnerable>0.:
+		vulnerable=maxf(0.,vulnerable-dt)
+		if vulnerable<=0.:vitality=maximum
+	counter=maxf(0.,counter-dt)
+	for i in 6:casts[i]=maxf(0.,casts[i]-dt)
+	for h in hits:h[2]-=dt
+	while not hits.is_empty() and hits[0][2]<=0:hits.pop_front()
 	if charging:charge=minf(1.,charge+dt)
 	for i in COUNT:cool[i]=maxf(0.,cool[i]-dt)
 	for k in ["linger","rush","dodge","slow","ward","flash","hurt","salt","drain_lock","swing","stun","resist","chain_time","perfect"]:
@@ -317,7 +369,7 @@ func move_cost(dt,running,moved):
 
 func blocked():
 	perfect_evade()
-	return ward>0 or (dodge>0 and stride)
+	return vulnerable>0 or ward>0 or (dodge>0 and stride)
 
 func pace(enemy):
 	if stun>0.:return 0.
@@ -327,6 +379,7 @@ func pace(enemy):
 func paint(canvas,p,elapsed):
 	var center=p-Vector2(0,20)
 	var accent={"Raketero":"ffce73","Maya":"fa8ca8","Nico":"af98ff","Drayber":"7dc7fc","Albularyo":"79ead6"}[g.player_role]
+	show_hits(canvas,center,elapsed,Color(accent))
 	if charging:
 		canvas.draw_rect(Rect2(center-Vector2(20,42),Vector2(40,5)),Color("112131"))
 		canvas.draw_rect(Rect2(center-Vector2(19,41),Vector2(minf(1.,charge/.58)*38,3)),Color(accent))
@@ -357,3 +410,55 @@ func paint(canvas,p,elapsed):
 			canvas.draw_line(a,a-vector*(24-i*3),Color("abf6ddab"),2)
 	if hurt>0:
 		canvas.draw_string(ThemeDB.fallback_font,p-Vector2(9,82-hurt*29),"−1",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("ff8574"))
+
+func show_hits(c,at,time,ink):
+	var foe=enemy_position()
+	var top=Vector2(foe.x-24,maxf(77.,foe.y-(89 if mode=="estate" else 68))).round()
+	c.draw_rect(Rect2(top,Vector2(48,6)),Color("120f1e"))
+	c.draw_rect(Rect2(top+Vector2.ONE,Vector2(46,4)),Color("472638"))
+	var width=roundf(46.*vitality/maximum)
+	if width>0:
+		c.draw_rect(Rect2(top+Vector2.ONE,Vector2(width,4)),Color("d45751"))
+		c.draw_rect(Rect2(top+Vector2.ONE,Vector2(width,1)),Color("ffc477"))
+	if vulnerable>0.:c.draw_rect(Rect2(top+Vector2.ONE,Vector2(46.*vulnerable/3.,4)),Color("84ebcf"))
+	for h in hits:
+		var pos=(h[0]+Vector2(11,-39*(.75-h[2]))).round()
+		var tint=Color("ffd178") if h[3] else Color.WHITE
+		tint.a=clampf(h[2]*5.,0,1)
+		c.draw_string(ThemeDB.fallback_font,pos+Vector2(1,1),h[1],0,-1,11,Color(0,0,0,tint.a))
+		c.draw_string(ThemeDB.fallback_font,pos,h[1],0,-1,11,tint)
+	if counter>0.:c.draw_arc(at,25,-PI*.5,TAU*counter/1.35-PI*.5,24,Color("ffe574"),2.)
+	if swing>0.:
+		var p=1.-swing/(.42 if heavy else .25)
+		var dir=hit_dir.rotated((p-.5)*1.6)
+		var hand=at+dir*(12+12*sin(p*PI))
+		c.draw_line(at+dir*6,hand,Color("2a1721"),6)
+		c.draw_line(at+dir*6,hand,Color("eda775"),3)
+		var side=dir.orthogonal()
+		match g.player_role:
+			"Raketero":
+				c.draw_line(hand,hand+dir*19,Color("f4d48d"),3)
+				c.draw_line(hand+dir*15-side*6,hand+dir*15+side*6,ink,3)
+			"Drayber":
+				var end=hand+hit_dir*24
+				c.draw_line(hand,end,Color("9bb9cf"),4)
+				c.draw_arc(end,6,dir.angle()+.8,dir.angle()+5.5,8,ink,3)
+			"Maya":
+				for j in 6:c.draw_line(hand,hand+dir.rotated((j-2.5)*.25)*21,ink,3)
+			"Albularyo":
+				for j in 10:c.draw_circle(hand+Vector2.from_angle(time*8+j*.628)*12,2,ink)
+			"Nico":
+				for j in [-1,1]:c.draw_line(at+side*j*12,hand+dir*27-side*j*8,ink,2)
+	for i in 6:
+		if casts[i]<=0:continue
+		var u=1.-casts[i]/.62
+		var col=Color(ink,1.-u)
+		for j in (4 if g.vigil.prefs.low else 9):
+			var dir=Vector2.from_angle(j*.698+u*.85)
+			match i:
+				0:c.draw_rect(Rect2((at-vector*(u*24+j*2)+dir*9).round(),Vector2(3,2)),col)
+				1:c.draw_line(at+dir*16,at+dir*(32+u*54),Color(1,.89,.51,1.-u),2)
+				2:c.draw_circle(point+dir*47*u-Vector2(0,19*sin(PI*u)),2,Color(1,1,1,1.-u))
+				3:c.draw_line(at+dir*29,at+dir.rotated(.698)*29,Color(.62,.85,1.,1.-u),3)
+				4:c.draw_rect(Rect2(at+Vector2(16*dir.x,16*dir.y-33*u),Vector2(2,4)),Color(.5,1.,.79,1.-u))
+				5:c.draw_arc(at+dir*27*u,12+8*u,dir.angle(),dir.angle()+1.4,7,col,2)

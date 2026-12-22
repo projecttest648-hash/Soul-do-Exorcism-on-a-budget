@@ -31,6 +31,7 @@ func start(owner,which):
 	if mode==1:
 		target=Vector2([12,3,16,6,18,2,13,8,15,4][index],3)
 		dial.x=10
+		if index in [3,6]:g.mission.voice.backwards("tide"+str(index))
 	hint=g.text(self,"",18,g.PAPER)
 	hint.position=Vector2(234,684)
 	hint.size=Vector2(908,48)
@@ -65,11 +66,13 @@ func handle(e):
 	var key=e is InputEventKey and e.pressed and not e.echo
 	if (pad and e.button_index==JOY_BUTTON_START) or (key and e.keycode==KEY_P) or (paused and ((pad and e.button_index==JOY_BUTTON_A) or (key and e.keycode==KEY_ENTER))):
 		paused=not paused
+		if mode==1 and index in [3,6]:g.mission.voice.stream_paused=paused
 		update_hint()
 		if paused:hint.text=file.book.t("Nakahinto    ·    P / Start   Ituloy","Paused    ·    P / Start   Resume")
 		queue_redraw()
 		return true
 	if (pad and e.button_index==JOY_BUTTON_B) or (key and e.keycode==KEY_ESCAPE):
+		if mode==1 and index in [3,6]:g.mission.voice.silence()
 		g.close_modal()
 		g.update_world()
 		return true
@@ -100,6 +103,9 @@ func move(d):
 		if d.y!=0:
 			band=posmod(band-int(d.y),3)
 			reverse=not reverse
+			if index in [3,6]:
+				if reverse:g.mission.voice.speak("tide"+str(index))
+				else:g.mission.voice.backwards("tide"+str(index))
 	else:dial=(dial+d).clamp(Vector2.ZERO,Vector2(10,5))
 	failed=0.
 	if dial!=before:g.mission.sounds.play("key",-10,1.3-dial.distance_to(target)*.046)

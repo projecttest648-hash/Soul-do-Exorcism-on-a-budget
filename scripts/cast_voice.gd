@@ -56,6 +56,7 @@ func silence() -> void:
   _phone.queue_free()
   _phone=null
  stop()
+ stream_paused=false
  stream = null
 
 func leave() -> void:
@@ -75,6 +76,28 @@ func speak(cue: String) -> void:
   push_warning("Missing voice clip: "+path)
   return
  stream = load(path)
+ play()
+
+# Only the two mirrored recordings in each language use uncompressed PCM.
+func backwards(cue: String) -> void:
+ silence()
+ if not enabled or cue not in ["tide3","tide6"]:return
+ var original=load(path_for(cue)) as AudioStreamWAV
+ if not original or original.format!=AudioStreamWAV.FORMAT_16_BITS:return
+ var stride=4 if original.stereo else 2
+ var src=original.data
+ var pcm=PackedByteArray()
+ pcm.resize(src.size())
+ for offset in range(0,src.size(),stride):
+  var destination=src.size()-stride-offset
+  pcm.encode_s16(destination,src.decode_s16(offset))
+  if stride==4:pcm.encode_s16(destination+2,src.decode_s16(offset+2))
+ var clip=AudioStreamWAV.new()
+ clip.format=original.format
+ clip.stereo=original.stereo
+ clip.mix_rate=original.mix_rate
+ clip.data=pcm
+ stream=clip
  play()
 
 func approach(cue: String) -> void:

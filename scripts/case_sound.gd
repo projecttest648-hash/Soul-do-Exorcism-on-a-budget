@@ -3,7 +3,7 @@ extends Node
 const HZ := 22050
 var cache := {}
 
-const PROCEDURAL := ["sms","knock","ball","horn","key","paper","flicker","wind","appear","bell145","static145","eresa_piano","estate_step"]
+const PROCEDURAL := ["sms","knock","ball","horn","key","paper","flicker","wind","appear","bell145","static145","eresa_piano","estate_step","arc189","crack189","counter189","step189","drop189"]
 var level := .8
 
 func set_level(value:float) -> void:
@@ -46,6 +46,17 @@ func synth(cue: String) -> AudioStreamWAV:
 		var a := t*TAU
 		var s := 0.0
 		match cue:
+			"arc189":
+				air=lerpf(air,n,.11+.55*sin(t*8.))
+				s=air*.63*sin(PI*minf(1.,t/.21))
+			"crack189":
+				s=(sin(a*(143.-t*230.))*.69+n*.58*exp(-33*t))*exp(-12*t)
+			"counter189":
+				s=(sin(a*690)+.58*sin(a*1470)+.47*sin(a*2130))*exp(-11*t)*.37
+			"step189":
+				s=(n*.33+sin(a*(80.+t*190.))*.54)*exp(-19*t)
+			"drop189":
+				s=(sin(a*(510.+890.*t))*.26+n*.24)*exp(-24*t)
 			"sms":
 				var u := t if t<0.17 else t-0.17
 				s = sin(TAU*u*(740 if t<0.17 else 988))*exp(-12*u)*0.43

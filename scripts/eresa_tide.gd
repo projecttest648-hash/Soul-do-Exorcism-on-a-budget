@@ -89,6 +89,9 @@ func desk():
 			var tools=v.row(card)
 			var recharge_label=book.t("Ikarga","Recharge") if int(g.kit.inventory.extra.get("cell",0))>0 else book.t("Ikarga +1 oras","Recharge +1 hr")
 			v.col(tools,book.t("Baterya   ","Battery   ")+str(g.life.state.battery)+"/6   ·   "+recharge_label,recharge,false,g.life.state.battery>=6)
+			for tool in 2:
+				if g.expansion.x.wear[tool]==0:
+					v.col(tools,book.t("Kumpuni","Patch")+"   "+(["REC","CAM"][tool])+"  ·  1h",patch_tool.bind(tool))
 			if x.capture&1:v.col(tools,book.t("Suriin ang kuha","Inspect photo"),photo.bind(i))
 			if x.capture&2:v.col(tools,book.t("Pakinggan","Listen"),g.mission.voice.speak.bind("tide"+str(i)))
 		if i==0:v.note(card,book.t("Sa likod ng kasunduan ni Tomas, may tiket. Basa pa ang tinta.","A ticket lies behind Tomas’s contract. The ink is still wet."),16)
@@ -107,6 +110,13 @@ func desk():
 	v.col(r,book.t("Mga tala sa laot","Coastal files")+"   %d / 10"%i,archive,false,i==0)
 	v.col(r,book.t("Hasyenda Eresa","Eresa Estate")+"   051–060",book.estate_files)
 	v.btn(card,book.t("Isara","Close"),g.close_modal)
+
+func patch_tool(tool):
+	if not here() or not tool in [0,1] or g.expansion.x.wear[tool]>0:return
+	g.life.hours(1)
+	g.expansion.x.wear[tool]=27
+	g.life.save()
+	desk()
 
 func recharge():
 	if not here() or g.life.state.battery>=6:return
@@ -128,10 +138,14 @@ func photo(i):
 	field.start(self,i)
 
 func photo_path(i):
+	if x.album.has(str(i)):return "user://laot_"+x.album[str(i)]+".jpg"
 	return "user://laot_%d_%d.jpg"%[g.saves.slot,i]
 
 func scan(which):
 	if not here() or which not in [0,1] or x.capture & (1<<which):return
+	if g.expansion.x.wear[1-which]<=0:
+		g.life.toast(book.t("Sira ang gamit. Piliin ang Kumpuni.","Broken tool. Select Patch."))
+		return
 	if g.life.state.battery<=0:
 		g.life.toast(book.t("Walang karga. Piliin ang Ikarga.","Battery empty. Choose Recharge."))
 		return
@@ -148,14 +162,22 @@ func record(field):
 	if not here() or field!=g.modal or field.index!=x.coast or not field.aligned():return
 	var bit=1<<field.mode
 	if x.capture & bit or g.life.state.battery<=0 or field.paused:return
-	g.life.state.battery-=1
+	if g.expansion.x.wear[1-field.mode]<=0:return
 	if bit==1 and DisplayServer.get_name()!="headless":
 		var view=g.get_viewport().get_texture().get_image()
 		if view and not view.is_empty():
 			var crop=view.get_region(Rect2i(0,roundi(.18*view.get_height()),view.get_width(),roundi(.66*view.get_height())))
 			crop.resize(896,330,Image.INTERPOLATE_LANCZOS)
 			crop.convert(Image.FORMAT_RGB8)
-			if crop.save_jpg(photo_path(x.coast),.89)==OK:x.photos|=1<<x.coast
+			var bytes=crop.save_jpg_to_buffer(.89)
+			var id=g.ext.input.archive.save_shot(bytes)
+			if id=="":
+				g.life.toast(book.t("Hindi naisulat ang larawan. Subukan ulit.","Photo not saved. Try again."))
+				return
+			x.album[str(x.coast)]=id
+			x.photos|=1<<x.coast
+	g.expansion.iv.use_tool(1-field.mode)
+	g.life.state.battery-=1
 	x.capture|=bit
 	g.life.save()
 	g.mission.sounds.play("paper" if bit==1 else "static145",-5)
@@ -204,11 +226,13 @@ func mismatch():
 func connect_node(node):
 	if not here() or x.capture!=3 or x.coast!=board_case or node<0 or node>4:return
 	if node<2:
+		if node in links:return
 		picked=node
-		links.erase(node)
 	elif picked<0:return
 	elif picked==node-2:
 		links.append(picked)
+		x.pairs|=1<<picked
+		g.life.save()
 		picked=-1
 		g.mission.sounds.play("paper")
 	else:
@@ -223,6 +247,8 @@ func link(wrong=false):
 	if board_case!=i:
 		board_case=i
 		links=[]
+		for n in 2:
+			if x.pairs & (1<<n):links.append(n)
 		picked=-1
 	var card=v.panel(title(i),998)
 	v.note(card,book.p(FILES[i][3]))
@@ -288,6 +314,7 @@ func resolve(i,j):
 		link(true)
 		return
 	board_case=-1
+	x.pairs=0
 	x.coast+=1
 	x.capture=0
 	if i==9:x.verdict=j
