@@ -232,7 +232,7 @@ func estate_files():
 	if x.evidence.is_empty():
 		v.note(card,t("Sa likod ng kasulatan mula sa Silangan, may mapa ng Uwakan. Isang kampana ang nakaguhit sa kaliwang kubo.","On the back of the deed from Silangan is a map of Uwakan. A bell marks the hut on the left."),16)
 	g.text(card,title(x.n),22,g.GOLD)
-	g.text(card,objective(),18)
+	g.text(card,t("Tapos na ang mga kaso sa Hasyenda.","Estate cases complete.") if resolved() else objective(),18)
 	if x.n==10:v.btn(card,t("Balikan ang wakas","Replay the ending"),ending,true)
 	elif x.trial==2 or (ready() and here()):v.btn(card,t("Ipagpatuloy ang kaso","Resume investigation"),resume_case,true)
 	elif g.world.wild:

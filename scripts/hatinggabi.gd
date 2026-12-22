@@ -337,7 +337,10 @@ func journal(tab=0,page=0):
 			lines.append(g.player_name+"    ───    "+name+"     ·    "+[t("Di kilala","Stranger"),t("Kakilala","Acquaintance"),t("Kaibigan","Friend"),t("Katiwala","Confidant")][0 if n==0 else (1 if n<4 else (2 if n<9 else 3))]+"   %d"%n)
 		v.btn(card,t("Kausapin ang mga kakilala","Contacts"),g.life.contacts)
 	elif tab==3:
-		if v.estate.open():v.btn(card,"051 – 060     /     Hasyenda Eresa",v.estate.desk)
+		if v.estate.open():
+			var cases=v.row(card)
+			v.col(cases,"051–060   ·   "+t("Hasyenda Eresa","Eresa Estate"),v.estate.estate_files)
+			if v.estate.resolved():v.col(cases,"061–070   ·   "+t("Mga Tinig sa Laot","Voices at Sea"),v.estate.tide.desk)
 		for i in d.clues:lines.append("%03d   "%(31+i)+p(Files.FILES[i][3]))
 		for i in d.episode:lines.append(p(Files.DOCS[i])+"   ·   "+p(Files.FILES[10+i][3]))
 		for i in d.relics:lines.append("★   "+p(Files.SECRET[i]))

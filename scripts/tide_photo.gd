@@ -19,7 +19,7 @@ func start(file,i):
 	note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	render()
 func render():
-	note.text=book.book.p(book.FILES[index][3])+"\n"+str(zoom)+"×     E / A   Zoom      WASD / D-pad    "+book.book.t("Galaw","Pan")+"     Esc / B   "+book.book.t("Bumalik","Back")
+	note.text=book.book.p(book.FILES[index][3])+"\n"+str(zoom)+"×     "+book.v.hint(5)+" / A   Zoom      "+book.movement_hint()+" / D-pad    "+book.book.t("Galaw","Pan")+"     Esc / B   "+book.book.t("Bumalik","Back")
 	if not image:note.text=book.book.t("Walang larawang nakaimbak sa slot. Nasa ibaba ang tala.","No picture in this slot. The note is preserved.")+"\n"+note.text
 	queue_redraw()
 func handle(e):
@@ -33,6 +33,7 @@ func handle(e):
 		return true
 	if code in ([JOY_BUTTON_A] if pad else [KEY_ENTER,book.g.ext.input.bindings[5]]):zoom=zoom*2 if zoom<4 else 1
 	var k=[JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_RIGHT].find(code) if pad else book.g.ext.input.bindings.slice(0,4).find(code)
+	if key and k<0:k=[KEY_UP,KEY_LEFT,KEY_DOWN,KEY_RIGHT].find(code)
 	if k>=0:focus+=[Vector2.UP,Vector2.LEFT,Vector2.DOWN,Vector2.RIGHT][k]*.1
 	var edge=Vector2.ONE*.5/zoom
 	focus=focus.clamp(edge,Vector2.ONE-edge)

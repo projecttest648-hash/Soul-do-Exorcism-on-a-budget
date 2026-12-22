@@ -4,6 +4,8 @@ const INK=Color("0b1b2afa")
 const MINT=Color("8af3d3")
 const AMBER=Color("ffcf7b")
 const GRID=["..##...#.","#....#...","..##.#.#.",".#...#.#.","...#...#."]
+const HANDOFF=Rect2(478,514,420,48)
+const BELL_AREA=Rect2(362,254,652,196)
 var tide
 var g
 var path
@@ -34,6 +36,7 @@ func start(owner,choice):
 
 func show_hint():
 	var action=g.vigil.hint(5)+" / A"
+	hint.position.y=506
 	if paused:
 		hint.text=tide.book.t("Nakahinto","Paused")+"    ·    "+action+"  "+tide.book.t("Ituloy","Resume")
 		return
@@ -41,9 +44,12 @@ func show_hint():
 		hint.text=action+"    "+tide.book.t("Pumindot sa berdeng bahagi.","Strike inside the green band.")+"     %d / 8"%step
 		if miss>0:hint.text=tide.book.t("Bitawan. Hintaying muling magberde.","Release. Wait for green before striking again.")
 	else:
-		hint.text=tide.book.t("D-pad / WASD    Ilapit sa bangka ang tiket. Iwasan ang mga bato.","D-pad / WASD    Guide the ticket to the boat. Avoid the rocks.")
-		if boat==Vector2i(8,0):hint.text=action+"    "+tide.book.t("Iabot kay Ramon","Give it to Ramon")
-	hint.text+="\nP / Start   "+tide.book.t("Hinto","Pause")+"      ·      Esc / B   "+tide.book.t("Bumalik","Back")
+		hint.text="D-pad / "+tide.movement_hint()+"    "+tide.book.t("Ilapit sa bangka ang tiket. Iwasan ang mga bato.","Guide the ticket to the boat. Avoid the rocks.")
+		if boat==Vector2i(8,0):
+			hint.position.y=536
+			hint.text=tide.book.t("Permanente ang pasya.","This decision is permanent.")+"     ·     Esc / B   "+tide.book.t("Bumalik","Back")
+			return
+	hint.text+="\n"+tide.pause_hint()+"   "+tide.book.t("Hinto","Pause")+"      ·      Esc / B   "+tide.book.t("Bumalik","Back")
 func complete():
 	return step==8 if path==0 else step==1 and boat==Vector2i(8,0)
 func swing():
@@ -58,10 +64,14 @@ func handle(e):
 	if (key and e.keycode==KEY_ESCAPE) or (pad and e.button_index==JOY_BUTTON_B):
 		tide.link()
 		return true
-	var use=tap or (pad and e.button_index==JOY_BUTTON_A) or (key and e.keycode in [g.ext.input.bindings[5],KEY_ENTER,KEY_SPACE])
-	if (key and e.keycode==KEY_P) or (pad and e.button_index==JOY_BUTTON_START) or (paused and use):
+	# A click outside the action cannot choose an ending or cost a bell.
+	var click_action=tap and (BELL_AREA if path==0 else HANDOFF).has_point(e.position)
+	var space=key and e.keycode==KEY_SPACE and KEY_SPACE not in g.ext.input.bindings.slice(0,4)
+	var use=click_action or space or (pad and e.button_index==JOY_BUTTON_A) or (key and e.keycode in [g.ext.input.bindings[5],KEY_ENTER])
+	if (key and e.keycode==tide.pause_key()) or (pad and e.button_index==JOY_BUTTON_START) or (paused and use):
 		paused=not paused
 		show_hint()
+		queue_redraw()
 		return true
 	if paused:return true
 	if path==1 and boat!=Vector2i(8,0):
@@ -129,6 +139,11 @@ func _draw():
 		draw_rect(Rect2(683+offset,380,10,52),Color("e1554d") if miss>0 else AMBER)
 		draw_rect(Rect2(687+offset,380,2,52),INK)
 	else:
+		if boat==Vector2i(8,0) and not paused:
+			var caption=g.vigil.hint(5)+" / A    "+tide.book.t("Iabot kay Ramon","Give it to Ramon")
+			draw_rect(HANDOFF,MINT if HANDOFF.has_point(get_local_mouse_position()) else AMBER)
+			draw_rect(HANDOFF.grow(-4),Color("9e6e3a"),false,2.)
+			draw_string(ThemeDB.fallback_font,HANDOFF.position+Vector2(0,31),caption,HORIZONTAL_ALIGNMENT_CENTER,HANDOFF.size.x,20,INK)
 		for row in 5:
 			for col in 9:
 				var p=Vector2(463+50*col,248+50*row)

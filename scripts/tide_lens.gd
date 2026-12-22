@@ -12,6 +12,7 @@ var paused=false
 var phase=0
 var band=0
 var reverse=false
+var vertical_held=false
 var hint
 var failed=0.
 var tick=0.
@@ -49,7 +50,7 @@ func aligned():
 	return dial==target
 
 func update_hint():
-	var controls=file.book.t("D-pad / WASD  Tutok","D-pad / WASD  Aim") if mode==0 else file.book.t("Kaliwa / Kanan  Timpla","Left / Right  Tune")
+	var controls="D-pad / "+file.movement_hint()+file.book.t("  Tutok","  Aim") if mode==0 else file.book.t("Kaliwa / Kanan  Timpla","Left / Right  Tune")
 	var action=file.book.t("Kunan","Shoot") if mode==0 else file.book.t("Irekord","Record")
 	if mode==1 and index in [2,5,8]:
 		controls+=file.book.t("    Taas / Baba   Linaw %d/3","    Up / Down   Filter %d/3")%(band+1)
@@ -57,6 +58,7 @@ func update_hint():
 		controls+=file.book.t("    Taas   Baligtarin","    Up   Reverse")+"   "+("◀" if reverse else "▶")
 	if mode==0 and index in [1,4,7]:controls+="   %d/2"%(phase+1)
 	hint.text=controls+"      ·      "+g.vigil.hint(5)+" / A  "+action+"     ·     Esc / B  "+file.book.t("Balik","Back")
+	if file.pause_key()!=KEY_P:hint.text+="     ·     "+file.pause_hint()+"  "+file.book.t("Hinto","Pause")
 	if failed>0:hint.text=file.book.t("Mahina ang signal. Hanapin ang luntiang ilaw.","Weak signal. Find the mint light.")
 	hint.modulate=MINT if aligned() else Color.WHITE
 
@@ -64,11 +66,11 @@ func handle(e):
 	if e is InputEventJoypadButton or e is InputEventJoypadMotion:g.ext.input.device=e.device
 	var pad=e is InputEventJoypadButton and e.pressed
 	var key=e is InputEventKey and e.pressed and not e.echo
-	if (pad and e.button_index==JOY_BUTTON_START) or (key and e.keycode==KEY_P) or (paused and ((pad and e.button_index==JOY_BUTTON_A) or (key and e.keycode==KEY_ENTER))):
+	if (pad and e.button_index==JOY_BUTTON_START) or (key and e.keycode==file.pause_key()) or (paused and ((pad and e.button_index==JOY_BUTTON_A) or (key and e.keycode==KEY_ENTER))):
 		paused=not paused
 		if mode==1 and index in [3,6]:g.mission.voice.stream_paused=paused
 		update_hint()
-		if paused:hint.text=file.book.t("Nakahinto    ·    P / Start   Ituloy","Paused    ·    P / Start   Resume")
+		if paused:hint.text=file.book.t("Nakahinto","Paused")+"    ·    "+file.pause_hint()+"   "+file.book.t("Ituloy","Resume")
 		queue_redraw()
 		return true
 	if (pad and e.button_index==JOY_BUTTON_B) or (key and e.keycode==KEY_ESCAPE):
@@ -101,9 +103,10 @@ func move(d):
 	if mode==1:
 		dial.x=clampf(dial.x+d.x,0,20)
 		if d.y!=0:
-			band=posmod(band-int(d.y),3)
-			reverse=not reverse
-			if index in [3,6]:
+			vertical_held=true
+			if index in [2,5,8]:band=posmod(band-int(d.y),3)
+			elif index in [3,6]:
+				reverse=not reverse
 				if reverse:g.mission.voice.speak("tide"+str(index))
 				else:g.mission.voice.backwards("tide"+str(index))
 	else:dial=(dial+d).clamp(Vector2.ZERO,Vector2(10,5))
@@ -120,7 +123,11 @@ func _process(dt):
 		failed=maxf(0.,failed-dt)
 		if failed<=0:update_hint()
 	var d=g.ext.input.direction()
-	if hold<=0 and d.length()>.35:move(Vector2(signf(d.x),0) if absf(d.x)>absf(d.y) else Vector2(0,signf(d.y)))
+	# Tuning and aiming repeat. Reverse and filter take one step per press or tilt.
+	if absf(d.y)<.25:vertical_held=false
+	if hold<=0 and d.length()>.35:
+		if absf(d.x)>absf(d.y):move(Vector2(signf(d.x),0))
+		elif mode==0 or not vertical_held:move(Vector2(0,signf(d.y)))
 	if mode==1 and tick<=0:
 		tick=.6+absf(dial.x-target.x)*.065
 		g.mission.sounds.play("static145",-19 if not aligned() else -13,.85+.02*dial.x)

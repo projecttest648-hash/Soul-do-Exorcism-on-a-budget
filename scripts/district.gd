@@ -481,13 +481,12 @@ func route_point() -> Vector2:
 	if game.world.passage:
 		var north:bool=task_contact() in ["cemetery","wing_cemetery"] or (game.life.cases.ready() and game.life.cases.dest()=="cemetery")
 		return game.world.exits.cemetery if north else game.world.exits.exit
-	if tracked=="" and game.vigil.estate.resolved() and not game.vigil.estate.finished():
+	if tracked=="" and game.vigil.estate.tide.active():
 		var tide=game.vigil.estate.tide
 		var place=game.world.kind
 		if tide.here():return Vector2.INF
 		var case_id=tide.x.coast
-		var target=tide.FILES[case_id][0]
-		if target=="treasury" and place!="municipio":target="municipio"
+		var target=tide.FILES[case_id][0] if place=="municipio" else tide.entrance()
 		if game.world.exits.has(target):return game.world.exits[target]
 		if place in D.ROUTE:return game.city.edge(tide.DISTRICTS[case_id])
 		return game.world.exits.get("exit",Vector2.INF)
@@ -679,7 +678,7 @@ func east():
 		var j:=0
 		for key in D.DOORS[area]:
 			var locked:bool=key=="old" and not game.life.cases.school_open()
-			var focus:bool=key==game.life.cases.dest()
+			var focus:bool=key==game.vigil.estate.tide.entrance() if game.vigil.estate.tide.active() else key==game.life.cases.dest()
 			kit.caption(root,("◆  " if focus else "")+label(key)+("   ×" if locked else ""),Rect2(x,287+j*42,275,38),16,kit.GOLD if focus else (kit.MUTED if locked else kit.PAPER))
 			j+=1
 		i+=1
@@ -708,8 +707,10 @@ func outskirts():
 		kit.charts.append(chart)
 		var j=0
 		for key in D.DOORS[area]:
-			var pin=key==game.city.cases.stop_id() or key==game.city.destination()
+			var pin=key==game.vigil.estate.tide.entrance() if game.vigil.estate.tide.active() else (key==game.city.cases.stop_id() or key==game.city.destination())
 			kit.caption(kit.root,("◆ " if pin else "")+label(key),Rect2(x,293+j*62,217,60),16,kit.GOLD if pin else kit.PAPER)
 			j+=1
 		i+=1
-	kit.caption(kit.root,kit.location()+"    /    "+game.city.cases.objective(),Rect2(12,462,1105,83),18,kit.MINT)
+	var tide=game.vigil.estate.tide
+	var footer=tide.objective() if game.vigil.estate.resolved() else kit.location()+"    /    "+game.city.cases.objective()
+	kit.caption(kit.root,footer,Rect2(12,462,1105,83),18,kit.MINT)

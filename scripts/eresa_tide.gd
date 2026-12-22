@@ -57,8 +57,17 @@ func place():
 	if x.coast==6:return book.t("Munisipyo • Ingat-yaman","Town hall • Treasury")
 	return g.district.label(FILES[mini(x.coast,9)][0])
 
+func active():
+	return book.resolved() and x.coast<FILES.size()
+
+# The treasury is inside the town hall. Street maps should mark its entrance.
+func entrance():
+	if not active():return ""
+	var site=FILES[x.coast][0]
+	return "municipio" if site=="treasury" else site
+
 func here():
-	return book.resolved() and x.coast<10 and g.world.kind==FILES[x.coast][0]
+	return active() and g.world.kind==FILES[x.coast][0]
 
 func objective():
 	if x.coast==10:return book.t("070    ·    Natapos ang mga kaso sa laot","070    ·    Coastal cases complete")
@@ -140,6 +149,21 @@ func photo(i):
 func photo_path(i):
 	if x.album.has(str(i)):return "user://laot_"+x.album[str(i)]+".jpg"
 	return "user://laot_%d_%d.jpg"%[g.saves.slot,i]
+
+func movement_hint():
+	var keys=g.ext.input.bindings.slice(0,4)
+	if keys==[KEY_W,KEY_A,KEY_S,KEY_D]:return "WASD"
+	return " ".join([v.key(0),v.key(1),v.key(2),v.key(3)])
+
+func pause_key():
+	# P is rebindable. Never consume an aim or interact key as pause.
+	var controls=g.ext.input.bindings.slice(0,6)
+	for code in [KEY_P,KEY_F10,KEY_F9,KEY_F8,KEY_F7,KEY_F6,KEY_F4]:
+		if code not in controls:return code
+	return KEY_P
+
+func pause_hint():
+	return OS.get_keycode_string(pause_key())+" / Start"
 
 func scan(which):
 	if not here() or which not in [0,1] or x.capture & (1<<which):return
