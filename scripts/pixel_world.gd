@@ -65,6 +65,27 @@ var night_lights := PackedVector4Array()
 var foreground_poles: Array[Sprite2D] = []
 var baskets: Array[BasketballCourt] = []
 var swaying_trees: Array[Sprite2D] = []
+var sundials:Array[Node2D]=[]
+var sun_key:=-1
+func daylight_cast(minutes:float,brightness:float,rain:float,light:ShaderMaterial,reduced:bool):
+	var key:=floori(minutes)+int(rain*10)*1500+int(reduced)*20000
+	if key==sun_key:return
+	sun_key=key
+	var direction:=clampf((minutes-720.)/360.,-1.,1.)
+	light.set_shader_parameter("exterior",1.)
+	light.set_shader_parameter("sun_dir",direction)
+	light.set_shader_parameter("rainfall",rain)
+	light.set_shader_parameter("breeze",0. if reduced else 1.)
+	var power:=brightness*(1.-rain)
+	for cast in sundials:
+		if cast.mode=="foundation":
+			cast.transform=Transform2D(Vector2.RIGHT,Vector2(1.25*direction*power,1.),cast.position)
+			cast.modulate.a=.64+.36*power
+			continue
+		var stretch:=1.45
+		cast.transform=Transform2D(Vector2(.77+absf(direction)*power*stretch,0),Vector2(0,.9+power*.14),cast.position)
+		if direction>0.:cast.transform=Transform2D(Vector2(-cast.transform.x.x,0),cast.transform.y,cast.position)
+		cast.modulate.a=.48+.52*power
 
 func texture(file: String) -> Texture2D:
 	if not textures.has(file):

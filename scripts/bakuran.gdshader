@@ -26,9 +26,9 @@ vec3 lawn(vec2 p,float speck){
 	float broad=patch(uv);
 	float clump=patch(uv*4.4+vec2(2.,11.));
 	float fleck=patch(uv*12.);
-	float height=.47*broad+.32*clump+.14*fleck+.07*speck;
-	vec3 c=mix(vec3(.20,.365,.238),vec3(.433,.575,.265),smoothstep(.1,.58,height));
-	c=mix(c,vec3(.662,.69,.316),smoothstep(.50,.89,height));
+	float height=.54*broad+.28*clump+.14*fleck+.04*speck;
+	vec3 c=mix(vec3(.112,.273,.202),vec3(.35,.514,.237),smoothstep(.1,.58,height));
+	c=mix(c,vec3(.608,.652,.289),smoothstep(.50,.89,height));
 	c=floor(c*36.+.5)/36.;
 	// Spaced tufts on the edges of the darker patches. Each blade is a pixel wide.
 	vec2 cell=floor(p/vec2(8.,6.));
@@ -44,8 +44,8 @@ vec3 lawn(vec2 p,float speck){
 	return c;
 }
 vec3 trail(vec2 p,float speck){
-	float earth=.7*patch(p*vec2(.042,.085))+.30*patch(p*vec2(.17,.34));
-	vec3 c=mix(vec3(.59,.416,.261),vec3(.86,.698,.445),floor(earth*7.)/7.);
+	float earth=.75*patch(p*vec2(.024,.054))+.25*patch(p*vec2(.12,.25));
+	vec3 c=mix(vec3(.49,.346,.218),vec3(.844,.676,.429),floor(earth*7.)/7.);
 	vec2 q=floor(p/vec2(8.,7.));
 	float pebble=grain(q+3.);
 	if(pebble>.70){

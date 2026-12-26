@@ -6,6 +6,10 @@ uniform vec4 lamps[40];
 uniform float lamp_power : hint_range(0.0, 1.0) = 1.0;
 uniform int lamp_count = 0;
 uniform bool haunted = false;
+uniform float sun_dir = 0.0;
+uniform float rainfall = 0.0;
+uniform float breeze = 1.0;
+uniform float exterior = 0.0;
 uniform float daylight : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 flashlight = vec4(0.0);
 
@@ -49,5 +53,20 @@ void fragment() {
 	sky *= vec3(1.034,1.013,1.0)-daylight*shade-rim*(.065+.075*(1.-daylight));
 	sky += vec3(.012,.009,.028)*(1.-daylight)*(1.-d.y)*(1.-warm);
 	sky += vec3(.019,.011,.003)*warm*(1.-daylight);
+	// Dappled late light between the roof lines. Do not bleach the lamps or the HUD.
+	float altitude = abs(sun_dir);
+	float clear = exterior*daylight*(1.0-rainfall);
+	float axis = d.x - d.y*sun_dir*.42;
+	float sway = TIME*.14*breeze;
+	float gaps = sin(26.*axis+sway)+.53*sin(86.*axis-sway)+.32*sin(174.*axis+sway*.7);
+	float bands = smoothstep(.47,1.65,gaps)*(.83-.55*d.y);
+	float spark = floor(6.*bands)/6.;
+	float canopy = smoothstep(.27,1.12,cloud*.47+sin(14.*axis+1.9*d.y));
+	vec3 gold = vec3(1.,.73,.34);
+	sky *= 1.-clear*canopy*vec3(.15,.098,.038);
+	sky += clear*gold*(.05+.14*altitude)*spark;
+	sky += clear*altitude*altitude*(vec3(.076,.029,-.035)*day+gold*.022);
+	sky *= mix(vec3(1.),vec3(.75,.86,.96),rainfall*daylight);
+	sky += vec3(.016,.036,.058)*(1.-daylight)*exterior*(1.-warm)*max(0.,1.-d.y*1.32);
 	COLOR = vec4(sky, 1.0);
 }

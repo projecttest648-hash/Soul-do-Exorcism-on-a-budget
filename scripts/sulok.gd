@@ -64,6 +64,7 @@ static func grade(w,sprite,file,id,feet,dimensions):
 	# Each facade has a different amount of empty space on its sheet.
 	var wide=[90,43,94,84,99,78,89,89] if home else [90,94,92,94,96,102,90,90]
 	var cast=detail(w,"foundation",feet,-8,index)
+	w.sundials.append(cast)
 	cast.size_px=roundi(wide[id]*dimensions.x/116.)
 	cast.pick=roundi(dimensions.y*.12)
 	if dimensions.x>=94. and home and id in [2,3,7]:
@@ -73,6 +74,7 @@ static func grade(w,sprite,file,id,feet,dimensions):
 static func shade(w,p,palm):
 	var n=int(p.x*47+p.y*59)
 	var shadow=detail(w,"frond" if palm else "shade",p,-8,n)
+	w.sundials.append(shadow)
 	shadow.scale.x=.92+(n%5)*.06
 	detail(w,"roots",p,int(p.y),n)
 static func bushes(w,x,y,width,index,layer):

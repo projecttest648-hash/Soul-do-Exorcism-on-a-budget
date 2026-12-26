@@ -523,6 +523,9 @@ func sync_time() -> void:
 	if is_instance_valid(night_material):
 		night_material.set_shader_parameter("daylight",light if not world.is_indoor() or world.kind in ["bank","cemetery","campo_lane","wing_cemetery","subdi","woods","village","pier","drain"] else smoothstep(.07,.91,light))
 		night_material.set_shader_parameter("haunted",night and mission_active())
+		if not world.is_indoor():
+			var rain:float=clampf(ext.view.level*.36,0.,1.) if is_instance_valid(ext.view) else 0.
+			world.daylight_cast(game_minutes,light,rain,night_material,vigil.prefs.low)
 	if is_instance_valid(haunting):
 		haunting.visible = night
 		if not night:haunting.rest()

@@ -20,6 +20,11 @@ void fragment(){
 		leaf=mix(leaf,vec3(.589,.725,.317),smoothstep(.42,.73,v));
 		leaf=mix(leaf,vec3(.859,.844,.423),smoothstep(.68,.9,v));
 		leaf+=vec3(.053,.004,-.047)*variant;
+		// A few golden crowns among the deep mango greens.
+		float ochre=smoothstep(.52,.96,variant)*smoothstep(.25,.65,v);
+		vec3 yellow=mix(vec3(.41,.38,.126),vec3(1.,.796,.297),smoothstep(.22,.81,v));
+		leaf=mix(leaf,yellow,ochre*.8);
+		leaf+=vec3(.053,.046,.004)*smoothstep(.44,.87,v);
 		rgb=mix(rgb,leaf,green);
 	}else{
 		rgb=(mix(vec3(l),rgb,1.18)-.43)*1.08+.43;
