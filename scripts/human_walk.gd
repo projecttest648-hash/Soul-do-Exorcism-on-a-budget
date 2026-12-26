@@ -56,6 +56,51 @@ func _init(look: int, height: float) -> void:
  offset.y = -27
  face(Vector2.DOWN)
 
+# Keep the resident's own head, shirt and sleeve. Fold the legs at the stool.
+var sitting:=0.
+var seat_art:Node2D
+func sit(delta:float,side:int,down:bool):
+ sitting=move_toward(sitting,1. if down else 0.,delta*4.)
+ if sitting<=0.:
+  self_modulate.a=1.
+  if is_instance_valid(seat_art):seat_art.hide()
+  return
+ if not is_instance_valid(seat_art):
+  seat_art=Node2D.new()
+  add_child(seat_art)
+  seat_art.draw.connect(draw_seated)
+ face(Vector2(side,0))
+ rhythm+=delta
+ self_modulate.a=0.
+ seat_art.visible=true
+ seat_art.queue_redraw()
+
+func draw_seated():
+ var R=seat_art
+ var side=1 if frame-first_frame==9 else -1
+ var hip=roundf(9*sitting)
+ var row=floori(frame/4.)
+ var src=Rect2((frame%4)*64,row*64,64,45)
+ var ink=Color("211b26")
+ var trouser=Color("554552") if row<16 else Color("3e3a4d")
+ for i in 2:
+  var knee=Vector2((10+i*3)*sitting*side,-11-i).round()
+  var thigh=Vector2((i*4-2)*side,-17+hip*.6)
+  var ankle=knee+Vector2(-3*side,9)
+  var leg=PackedVector2Array([thigh,knee,ankle])
+  R.draw_polyline(leg,ink,7)
+  R.draw_polyline(leg,trouser,5)
+  R.draw_rect(Rect2(ankle-Vector2(4,1),Vector2(9,4)),ink)
+  R.draw_rect(Rect2(ankle-Vector2(3,0),Vector2(7,2)),Color("81543f"))
+ R.draw_texture_rect_region(texture,Rect2(-32,-59+hip,64,45),src)
+ var hand=Vector2(11*side,-13-roundf(8*maxf(0.,sin(3.*rhythm))))
+ var elbow=Vector2(-2*side,-11)
+ R.draw_line(elbow,hand,ink,6)
+ R.draw_line(elbow,hand,Color("d49a70"),4)
+ R.draw_rect(Rect2(hand-Vector2(5,5),Vector2(10,5)),ink)
+ R.draw_rect(Rect2(hand-Vector2(4,4),Vector2(8,3)),Color("86c3c1"))
+ R.draw_rect(Rect2(hand-Vector2(4,5),Vector2(8,2)),Color("fff0c4"))
+
 func walk(displacement: Vector2) -> void:
  if displacement.is_zero_approx(): return
  if responding or blink:

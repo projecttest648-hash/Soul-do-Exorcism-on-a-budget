@@ -377,6 +377,32 @@ func update_people(delta: float, player: Vector2) -> void:
  for person in people:
   var current := person.feet.position
   if person.feet.has_meta("taken101"):continue
+  # Approach the two stools from the clear tile behind the dining set.
+  # Retrace exactly this short path before normal collision checks resume.
+  if person.feet.has_meta("at_home"):
+   var first_diner=person==people[0]
+   var home_plan=world.home_plan
+   var anchor=home_plan.point(Vector2(468 if first_diner else 521,233))
+   var stool=home_plan.point(Vector2(463 if first_diner else 529,284))
+   var eating=person.feet.get_meta("at_home")=="meal"
+   if eating and current.is_equal_approx(anchor):person.feet.set_meta("dining",true)
+   if person.feet.has_meta("dining"):
+    var side=1 if first_diner!=home_plan.mirrored else -1
+    var target_seat=stool if eating else anchor
+    if person.sprite.sitting>0. and not eating:
+     person.sprite.sit(delta,side,false)
+    elif not current.is_equal_approx(target_seat):
+     var step=current.move_toward(target_seat,HumanWalk.SPEED*delta)
+     person.sprite.walk(step-current)
+     person.feet.position=step
+     person.feet.z_index=285
+    elif eating:
+     person.stopped=current.distance_to(player)<=person.reach
+     person.sprite.sit(delta,side,true)
+    else:
+     person.feet.remove_meta("dining")
+     person.feet.z_index=int(current.y)
+    continue
   var was_stopped := person.stopped
   var reach := person.reach if world.is_indoor() else 23.0
   if not world.is_indoor():

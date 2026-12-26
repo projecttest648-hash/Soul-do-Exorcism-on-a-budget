@@ -202,11 +202,6 @@ func _draw():
 					b(pt.x+6+5*k,top,5,1,"a4ccee")
 					b(pt.x+6+5*k,top+4,5,1,"a4ccee")
 					for u in 3:b(pt.x+9+5*k-u,top+1+u,1,1,"a4ccee")
-			elif family_time=="meal" and absf(pt.x-344)>90:
-				var y=pt.y-18-maxf(0,sin(age*4+j))*7
-				b(pt.x-6,y,12,4,"a6d6d5")
-				b(pt.x-4,y+4,8,2,"527679")
-				b(pt.x-4,y-2,8,3,"fff0c4")
 			elif family_time=="chat" and int(age*.6)%2==j:
 				b(pt.x-9,pt.y-54,18,8,"253336")
 				for k in 3:b(pt.x-5+k*4,pt.y-51,2,2,"f7d494")

@@ -350,6 +350,15 @@ func draw_enemy():
 	var height=62+rank*8 if boss else 56
 	var fade=clampf(banish/.84,0.,1.)
 	if boss and elapsed<.72 and banish<=0. and not book.v.prefs.low:fade=maxf(fade,.95*(1.-elapsed/.72))
+	if boss and elapsed<1.25 and rank==1 and banish<=0 and not book.v.prefs.low:
+		var u=elapsed/1.25
+		var ink=Color("f5ab6e",sin(u*PI)*.86)
+		for j in 12:
+			var dir=Vector2.UP.rotated(TAU*j/12.+u*.45)
+			var seal=body-Vector2(0,27)
+			var tip=seal+dir*(32+18*(1.-u))
+			layer.draw_line(tip.round(),(tip+dir*(9 if j%3==0 else 4)).round(),ink,2.)
+			layer.draw_rect(Rect2((tip+dir*12-Vector2(1,2)).round(),Vector2(2,4)),ink)
 	var glow=1.-fade
 	for j in 5:layer.draw_circle(body-Vector2(0,28),20+j*5,Color(.51,.07,.16,.095*glow))
 	if phase=="dash":
