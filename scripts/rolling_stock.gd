@@ -9,7 +9,14 @@ var braking:=false
 var timer:=0.0
 var parked:=true
 var sun_offset=0.
-var floor_shade:Polygon2D
+var floor_shade:Node2D
+var shadow_shift:=0.
+# Center x, y, radius x, y in the source art.
+const TYRES={
+	3:[Vector4(137,251,24,32),Vector4(248,222,19,27)],
+	2:[Vector4(207,253,18,34),Vector4(52,229,13,32)],
+	15:[Vector4(62,229,38,39),Vector4(258,225,37,40)]
+}
 
 func setup(id:int,sprite:Sprite2D):
 	kind=id
@@ -18,16 +25,51 @@ func setup(id:int,sprite:Sprite2D):
 	position=Vector2(0,sprite.offset.y-64)
 	scale=Vector2(128.0/313.5,128.0/313.5)
 	sprite.add_child(self)
-	floor_shade=Polygon2D.new()
-	floor_shade.z_index=-1
-	floor_shade.color=Color(.03,.05,.08,.29)
-	var points=PackedVector2Array()
-	for i in 16:
-		var a=TAU*i/16.
-		points.append(Vector2(cos(a)*51.,sin(a)*8.))
-	floor_shade.polygon=points
-	floor_shade.position=Vector2(0,56.-sprite.offset.y)
+	floor_shade=Node2D.new()
+	floor_shade.name="WheelShadow"
+	floor_shade.show_behind_parent=true
+	# Feet stay fixed to the road while the suspension changes sprite.offset.
+	floor_shade.position.y=-float(sprite.get_meta("ground"))
+	floor_shade.draw.connect(draw_shadow)
 	sprite.add_child(floor_shade)
+	align_wheels()
+
+func align_wheels():
+	var sprite=get_parent() as Sprite2D
+	scale.x=absf(scale.x)*(-1 if sprite.flip_h else 1)
+	floor_shade.scale=scale
+	# Sun moves in world space. Only the cast penumbra drifts, never the tyres.
+	var shift=sun_offset/(sprite.scale.x*scale.x)
+	if not is_equal_approx(shadow_shift,shift):
+		shadow_shift=shift
+		floor_shade.queue_redraw()
+
+func oval(x,y,rx,ry,angle_rad,strength):
+	floor_shade.draw_set_transform(Vector2(x-156.75,y),angle_rad,Vector2(rx,ry))
+	floor_shade.draw_circle(Vector2.ZERO,1.,Color(.034,.043,.079,strength))
+
+func draw_shadow():
+	# The jeep recedes to the right. A tricycle's sidecar sits further back
+	# than the front tyre. Use the same source grid as the wheel overlays.
+	var span=absf(shadow_shift)*.42
+	match kind:
+		3:
+			oval(148+shadow_shift,256,149+span,29,-.115,.14)
+			oval(148+shadow_shift*.4,258,141+span*.5,23,-.115,.18)
+			oval(150,259,126,17,-.12,.21)
+			oval(40,276,22,7,0.,.32)
+		2:
+			oval(141+shadow_shift,259,117+span,31,.118,.14)
+			oval(139+shadow_shift*.4,260,109+span*.5,24,.118,.18)
+			oval(129,259,94,17,.12,.19)
+		15:
+			oval(159+shadow_shift,265,137+span,15,0.,.16)
+			oval(159,265,125,10,0.,.18)
+	for tyre in TYRES[kind]:
+		var bottom=tyre.y+tyre.w
+		oval(tyre.x,bottom-1,tyre.z*1.3,8,0.,.24)
+		oval(tyre.x,bottom,tyre.z*.88,4,0.,.46)
+	floor_shade.draw_set_transform(Vector2.ZERO)
 
 func roll(distance:float,dt:float,night:bool,brake:bool=false):
 	timer+=dt
@@ -37,13 +79,11 @@ func roll(distance:float,dt:float,night:bool,brake:bool=false):
 	angle=fposmod(angle+distance/(size*(31 if kind!=15 else 39)),TAU)
 	rolling=move_toward(rolling,clampf(absf(distance)/maxf(.01,dt*48),0,1),dt*6)
 	parked=false
-	floor_shade.position.x=sun_offset/absf(sprite.scale.x)
-	floor_shade.scale.x=1.+absf(sun_offset)*.024
 	lit=night
 	braking=brake
 	sprite.offset.y=64.0-float(sprite.get_meta("ground"))+sin(angle*1.8)*rolling*.96+sin(settle*PI)*1.8
 	position.y=sprite.offset.y-64
-	scale.x=absf(scale.x)*(-1 if sprite.flip_h else 1)
+	align_wheels()
 	queue_redraw()
 
 func bar(x,y,w,h,color):
@@ -290,9 +330,8 @@ func lamp(x,y,right):
 	draw_circle(start,9,Color("#fffac7"))
 
 func _draw():
+	for tyre in TYRES[kind]:wheel(tyre.x,tyre.y,tyre.z,tyre.w)
 	if kind==3:
-		wheel(137,251,24,32)
-		wheel(248,222,19,27)
 		jeep_cabin()
 		if boarding>=0:board()
 		bar(176,244,47,5,"a5aba5")
@@ -301,8 +340,6 @@ func _draw():
 		lamp(22,212,false)
 		lamp(106,216,false)
 	elif kind==2:
-		wheel(207,253,18,34)
-		wheel(52,229,13,32)
 		bar(104,204,52,16,"183a66")
 		bar(111,210,16,5,"ffe19b")
 		bar(132,210,14,5,"ffe19b")
@@ -311,6 +348,4 @@ func _draw():
 		bar(67,205,6,13,"ff653d" if braking else "982f29")
 		lamp(211,194,true)
 	elif kind==15:
-		wheel(62,229,38,39)
-		wheel(258,225,37,40)
 		lamp(69,147,false)

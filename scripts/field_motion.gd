@@ -43,6 +43,99 @@ func perform(action):
 	active=true
 	queue_redraw()
 
+# The phone uses the front cell without changing the player's heading or walk frame.
+# Keep the costume, bag and face. Replace the two hanging forearms at the cuffs.
+var phone_lift:=0.
+var phone_age:=0.
+var typing:=0.
+
+func update_phone(dt):
+	var reading=is_instance_valid(game.modal) and game.modal.get_meta("reading_phone",false)
+	if not reading and phone_lift==0.:return
+	var shown=phone_lift>0.
+	phone_lift=move_toward(phone_lift,1. if reading else 0.,dt/(.34 if reading else .24))
+	if game.vigil.prefs.low:phone_lift=float(reading)
+	var replay=is_instance_valid(game.modal) and game.modal.get_meta("holding_book",false)
+	if not reading and (replay or (game.modal==null and momentum.length_squared()>.002)):
+		# Never cover the first walking frame or the book when replaying.
+		phone_lift=0.
+	if shown!=(phone_lift>0.):
+		game.avatar.visible=phone_lift==0.
+		var tool=game.expansion.scene.hand
+		if is_instance_valid(tool):tool.modulate.a=float(phone_lift==0.)
+		phone_age=0.
+	phone_age+=dt
+	typing=maxf(0.,typing-dt) if reading else 0.
+
+func front_piece(rect:Rect2,dy=0):
+	var source=Rect2(rect.position+Vector2(64,0),rect.size)
+	draw_texture_rect_region(game.avatar.texture,Rect2(rect.position+Vector2(0,dy),rect.size),source)
+
+func phone_pose():
+	var body=game.avatar
+	var ratio=body.scale/scale
+	var base=body.position/scale-Vector2(32,game.frame_baseline(1))*ratio
+	var u=smoothstep(0.,1.,phone_lift)
+	var job=game.quest_step>=game.Step.STORE
+	var cuff=36 if job else 37
+	var ink=Color("211b28")
+	var skin=game.ext.skin_color(Color(game.DailyOutfit.COLORS[game.player_role][5]))
+	var shade=skin.darkened(.28)
+	var rim=skin.lerp(Color("c3fffc"),.44)
+	var top=roundi(39.-10.*u)
+	var tap=0
+	if not game.vigil.prefs.low:
+		if typing>0.:tap=[-1,0,1,0][int(typing*16.)%4]
+		elif fposmod(phone_age,3.4)>3.19:tap=1
+		if u>=1. and sin(phone_age*2.8)<-.65:top+=1
+	draw_set_transform(base,0.,ratio)
+	front_piece(Rect2(0,0,64,27),roundi(u))
+	front_piece(Rect2(0,27,64,cuff-27))
+	front_piece(Rect2(26 if job else 25,cuff,13 if job else 18,46-cuff))
+	front_piece(Rect2(0,46,64,18))
+	# Work in mirrored half-poses. The palm remains wrapped around the phone
+	# while the thumb moves on the far (screen) side of the case.
+	for s in [-1,1]:
+		draw_set_transform(base+Vector2(32*ratio.x,0),0.,Vector2(ratio.x*s,ratio.y))
+		var elbow=9 if job else 10
+		var bend=roundi(43.-3.*u)
+		var grip=top+7
+		for layer in 2:
+			var radius=3-layer
+			var tint=ink if layer==0 else shade
+			draw_rect(Rect2(elbow-radius,cuff-1,2*radius,bend-cuff+radius),tint)
+			for x in range(5,elbow+1):
+				var y=roundi(lerpf(grip,bend,(x-5.)/(elbow-5.)))
+				draw_rect(Rect2(x-1,y-radius,2,2*radius),tint)
+				if layer:draw_rect(Rect2(x-1,y-2,2,3),skin)
+		draw_rect(Rect2(elbow-2,cuff,3,bend-cuff),skin)
+		draw_rect(Rect2(3,grip-3,5,6),ink)
+		draw_rect(Rect2(4,grip-2,4,4),skin)
+		draw_rect(Rect2(4,grip-2,3,1),rim)
+		draw_rect(Rect2(4,grip+2,3,1),shade)
+		var thumb=grip-3-int(tap==s)
+		draw_rect(Rect2(3,thumb-1,4,3),ink)
+		draw_rect(Rect2(4,thumb,2,3),skin)
+		draw_rect(Rect2(4,thumb,1,1),rim)
+		draw_rect(Rect2(5,grip+1,2,1),shade)
+	draw_set_transform(base+Vector2(32,top)*ratio,0.,ratio)
+	# Back cover toward the viewer, glass and screen light toward the reader.
+	draw_rect(Rect2(-4,1,8,11),ink)
+	draw_rect(Rect2(-3,0,6,13),ink)
+	draw_rect(Rect2(-3,1,6,11),Color("335069"))
+	draw_rect(Rect2(-3,1,6,1),Color("91f7e6"))
+	draw_rect(Rect2(-3,2,1,9),Color("63829a"))
+	draw_rect(Rect2(2,2,1,10),Color("1e3141"))
+	draw_rect(Rect2(-3,2,3,3),Color("101822"))
+	draw_rect(Rect2(-2,3,1,1),Color("71babf"))
+	draw_rect(Rect2(0,3,1,1),Color("fff0b0"))
+	draw_rect(Rect2(-1,7,2,2),Color("72abaa"))
+	for x in [-4,3]:
+		draw_rect(Rect2(x,6,1,4),skin)
+		draw_rect(Rect2(x,6,1,1),rim)
+		draw_rect(Rect2(x,8,1,1),shade)
+	draw_set_transform(Vector2.ZERO)
+
 func _process(dt):
 	if game==null or game.closing or not is_instance_valid(game.actor) or game.actor!=get_parent():return
 	rest-=dt
@@ -54,6 +147,7 @@ func _process(dt):
 	var state=game.life.state
 	var fight=is_instance_valid(game.modal) and game.modal.name=="EresaHunt"
 	if fight and game.modal.frozen:return
+	update_phone(dt)
 	var tired=state.energy<18
 	fear=state.fear>70
 	var hit=game.world.wild and game.world.wild.watch and game.world.wild.watch.blink>0.
@@ -64,7 +158,7 @@ func _process(dt):
 		game.avatar.rotation=.058*momentum.x
 		splash=maxf(0.,splash-dt)
 		wet=maxf(0.,wet-dt)
-	var should=tired or fear or left>0 or hit or wet>0 or splash>0 or easing>0 or momentum.length_squared()>.002
+	var should=phone_lift>0. or tired or fear or left>0 or hit or wet>0 or splash>0 or easing>0 or momentum.length_squared()>.002
 	if active or should:
 		active=should
 		pant=tired
@@ -95,6 +189,9 @@ func _draw():
 			draw_rect(Rect2(pos,Vector2(1,5)),Color(1,.85,.45,left))
 			draw_rect(Rect2(pos+Vector2(-2,2),Vector2(5,1)),Color(1,.85,.45,left))
 		return
+	if phone_lift>0.:
+		phone_pose()
+		return
 	if fear and game.facing==0:
 		for i in [-1,1]:
 			draw_line(Vector2(7*i,-33),Vector2(3*i,-35),Color("482836"),1.)
@@ -119,13 +216,6 @@ func _draw():
 	draw_polyline(arm,hand,3)
 	draw_set_transform(Vector2(wrist.x*side,wrist.y),0,Vector2(side,1))
 	if motion=="talk":return
-	if motion=="phone":
-		draw_rect(Rect2(-1,-11,9,15),ink)
-		draw_rect(Rect2(0,-10,7,13),Color("395276"))
-		draw_rect(Rect2(1,-9,5,9),Color("72dfd7"))
-		for y in [-7,-5,-3]:draw_rect(Rect2(2,y,3,1),Color("285575"))
-		draw_rect(Rect2(-2,0,5,3),hand)
-		return
 	if motion in ["sip","eat","cell"]:
 		if motion=="sip":
 			draw_set_transform(Vector2(wrist.x*side,wrist.y),-.42*u*side,Vector2(side,1))

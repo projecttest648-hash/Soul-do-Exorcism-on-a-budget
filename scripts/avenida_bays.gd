@@ -49,8 +49,7 @@ static func build(w) -> void:
 			enamel.shader=preload("res://scripts/avenida_enamel.gdshader")
 			unit.material=enamel
 			unit.flip_h=true
-			unit.get_node("RunningGear").scale.x*=-1
-		w.contact_shadow(at+Vector2(2,-1),Vector2(53,9),0.36)
+			unit.get_node("RunningGear").align_wheels()
 		w.solids.append(Rect2(at-Vector2(49,30),Vector2(98,30)))
 		w.add_night_light(at-Vector2(0,43),72,0.91)
 		var planter:=at+Vector2(79 if i==0 else -79,-10)

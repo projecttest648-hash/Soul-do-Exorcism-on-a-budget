@@ -80,21 +80,37 @@ func tick(dt):
 			s().last_call=g.life.state.day
 			ring_neighbor(who)
 			return
+func phone_card(title,width,clip=""):
+	# Keep the reader in view even at the center of the street or room.
+	var panel=g.mission.card(title,width,clip)
+	g.modal.name="Phone"
+	g.modal.set_meta("reading_phone",true)
+	if is_instance_valid(g.gesture) and g.actor.visible:
+		var relative=g.modal.get_global_transform_with_canvas().affine_inverse()*g.actor.get_global_transform_with_canvas()
+		var reader=relative*Vector2(0,-g.gesture.height*.5)
+		var extent=g.modal.size.x
+		var right=reader.x<=extent*.5
+		var room=extent-reader.x if right else reader.x
+		var holder=panel.get_parent().get_parent()
+		var card_width=minf(width,room-90.)
+		panel.get_parent().custom_minimum_size.x=card_width
+		holder.size.x=card_width+48.
+		holder.position.x=extent-holder.size.x if right else 0.
+		var dim=g.modal.get_child(0)
+		dim.material.set_shader_parameter("phone_reader",reader/g.modal.size)
+	return panel
 func open():
 	if g.mission.locked or g.life.match_game.active:return
 	g.quest_drawer.hide()
-	if is_instance_valid(g.gesture):g.gesture.perform("phone")
 	if incoming!="":
 		var who=incoming
 		stop_ring()
-		var c=g.mission.card(who,535)
-		g.modal.name="Phone"
+		var c=phone_card(who,535)
 		g.text(c,t("Papasok na tawag","Incoming call"),20,g.MINT)
 		g.button(c,t("Sagutin","Answer"),conversation.bind(who),true)
 		g.button(c,t("Mamaya","Call later"),miss.bind(who))
 		return
-	var v=g.mission.card(t("Telepono","Phone"),568)
-	g.modal.name="Phone"
+	var v=phone_card(t("Telepono","Phone"),568)
 	v.add_theme_constant_override("separation",11)
 	var mobile=g.text(v,g.time_button.text+"    /    "+g.player_name,16,g.MINT)
 	g.Silay.attach(mobile,"network")
@@ -112,8 +128,7 @@ func miss(person):
 func inbox(page=0):
 	s().unread=0
 	refresh()
-	var v=g.mission.card(t("Mga mensahe","Messages"),765)
-	g.modal.name="Phone"
+	var v=phone_card(t("Mga mensahe","Messages"),765)
 	v.add_theme_constant_override("separation",10)
 	if s().mail.is_empty():g.text(v,t("Wala pang mensahe. Magbigay ng pandesal at makipagkaibigan.","No messages yet. Give bread to meet the neighbors."),19)
 	for i in range(page*5,mini(page*5+5,s().mail.size())):
@@ -144,8 +159,7 @@ func conversation(who):
 	else:
 		greeting=g.tr(g.Townsfolk.NEIGHBORS[n().NAMES.find(who)][3])
 		clip="guest_"+who.to_lower().replace(" ","_")
-	var v=g.mission.card(who,648,clip)
-	g.modal.name="Phone"
+	var v=phone_card(who,648,clip)
 	g.text(v,greeting,20)
 	g.text(v,n().whereabouts(who)+"    /    "+n().next_stop(who),16,g.MINT)
 	if status in [1,2]:g.button(v,t("Sundan sa mapa","Show route"),track.bind(who),true)

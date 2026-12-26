@@ -110,9 +110,6 @@ class RideStrip extends Control:
 				fill(x+22,26,10,5,"ffe9a3")
 		for i in 10:
 			fill(i*106-int(scroll),190,42,3,"b3b292")
-		draw_set_transform(vehicle.position-Vector2(4,9),.074,Vector2(1,.111))
-		draw_circle(Vector2.ZERO,133 if jeep else 91,Color("#090f18a0"))
-		draw_set_transform(Vector2.ZERO)
 		fill(0,0,width,2,"55736b")
 		fill(0,203,width,2,"55736b")
 

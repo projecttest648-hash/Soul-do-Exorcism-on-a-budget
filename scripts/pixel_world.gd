@@ -124,6 +124,9 @@ func atlas(file: String, id: int, cols := 4) -> AtlasTexture:
 	a.region = Rect2((id%cols)*cell,(int(float(id)/cols))*cell,cell,cell)
 	return a
 
+func has_wheels(file:String,id:int) -> bool:
+	return file==STREET_PROPS and id in preload("res://scripts/rolling_stock.gd").TYRES
+
 func object(file: String, id: int, feet: Vector2, dimensions := Vector2(64,64)) -> Sprite2D:
 	var sprite := Sprite2D.new()
 	sprite.texture = atlas(file,id)
@@ -138,7 +141,7 @@ func object(file: String, id: int, feet: Vector2, dimensions := Vector2(64,64)) 
 	sprite.scale = dimensions/float(cell)
 	sprite.offset.y = cell/2.0-baseline(file,id)
 	sprite.position = feet
-	if file==STREET_PROPS and id in [2,3,15]:
+	if has_wheels(file,id):
 		sprite.set_meta("ground",baseline(file,id))
 		preload("res://scripts/rolling_stock.gd").new().setup(id,sprite)
 	sprite.z_index = int(feet.y)
@@ -458,7 +461,8 @@ func rect_points(r: Rect2) -> PackedVector2Array:
 	return PackedVector2Array([r.position,Vector2(r.end.x,r.position.y),r.end,Vector2(r.position.x,r.end.y)])
 
 func furnishing(sheet: String, id: int, point: Vector2, size_drawn: Vector2, footprint: Vector2) -> void:
-	contact_shadow(point+Vector2(2,-2),Vector2(footprint.x*0.52,5),0.23)
+	if not has_wheels(sheet,id):
+		contact_shadow(point+Vector2(2,-2),Vector2(footprint.x*0.52,5),0.23)
 	object(sheet,id,point,size_drawn).set_meta("furniture",true)
 	solids.append(Rect2(point-Vector2(footprint.x/2,footprint.y),footprint+Vector2(0,1)))
 
@@ -719,7 +723,8 @@ func scatter(areas: Array, seed_value: int) -> void:
 			flowers(p,8+rng.randi_range(0,3),Vector2(rng.randf_range(9,16),rng.randf_range(12,18)))
 
 func street_prop(id: int, feet: Vector2, dimensions: Vector2, footprint: Rect2) -> void:
-	contact_shadow(feet+Vector2(3,-2),Vector2(footprint.size.x*0.52,footprint.size.y*0.43),0.31)
+	if not has_wheels(STREET_PROPS,id):
+		contact_shadow(feet+Vector2(3,-2),Vector2(footprint.size.x*0.52,footprint.size.y*0.43),0.31)
 	object("pinoy-props-v5.png",id,feet,dimensions)
 	solids.append(footprint)
 

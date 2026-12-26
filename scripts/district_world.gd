@@ -54,7 +54,6 @@ func station() -> void:
 	w.driver.hide()
 	w.cab.z_index=int(base.y)
 	if id in D.BAYS:
-		w.contact_shadow(base+Vector2(0,-1),Vector2(31,9),0.33)
 		w.solids.append(Rect2(base-Vector2(31,23),Vector2(62,23)))
 	else:
 		w.solids.append(Rect2(base-Vector2(17,12),Vector2(34,12)))

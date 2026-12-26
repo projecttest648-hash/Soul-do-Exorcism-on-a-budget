@@ -74,6 +74,8 @@ func page(i):
 	shot=i
 	coin=-1.
 	book.visible=shot<3
+	set_meta("holding_book",book.visible)
+	set_meta("reading_phone",shot==3 or shot>=4+g.origin().intro.size())
 	g.gesture.left=0.
 	if i==0:
 		g.ext.x.reply=-1
@@ -107,7 +109,6 @@ func page(i):
 		paper.add_child(hit)
 		g.place(hit,Rect2(740,136,512,239))
 	elif i==3:
-		g.gesture.perform("phone")
 		if answer<0:g.mission.sounds.play("sms")
 		label("SAN ISIDRO",868,100,148,26,13,g.MINT)
 		label(t("Di-kilalang numero","Unknown number"),868,146,342,40,24,g.PAPER)
@@ -133,7 +134,6 @@ func page(i):
 			g.audio.prologue(g.player_role,index)
 			g.gesture.perform("talk")
 		else:
-			g.gesture.perform("phone")
 			if index==origin_count:g.mission.voice.after_phone("sms",g.mission.sounds.play("sms"))
 			else:g.mission.voice.speak("opening_"+g.player_role)
 		primary=action(t("Maglakad","Take control") if last else t("Ituloy","Continue"),Rect2(1030,607,137,50),advance,true)
@@ -150,6 +150,7 @@ func reply(id):
 	if shot!=3 or answer>=0 or release>=0:return
 	answer=id
 	g.ext.x.reply=id
+	g.gesture.typing=.64
 	g.mission.sounds.play("knock",-4)
 	page(3)
 func advance():
@@ -166,6 +167,7 @@ func advance():
 func finish():
 	if release>=0:return
 	release=0.
+	set_meta("reading_phone",false)
 	book.queue_free()
 	g.gesture.left=0.
 	original_camera=g.art.position
@@ -200,7 +202,6 @@ func _process(dt):
 	if not reduce:zoom+=.054*smoothstep(0.,3.,clock)
 	g.art.scale=Vector2.ONE*zoom
 	g.art.position=(direct-aim*zoom).round()
-	if shot==3:g.gesture.left=.65
 	if coin>=0.:
 		if coin<.6 and coin+dt>=.6:g.mission.sounds.play("tap",-4)
 		coin+=dt
