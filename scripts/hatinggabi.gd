@@ -227,7 +227,7 @@ func end_page():
 	if v.data.eresa.evidence.is_empty():v.estate.quote_line(card,"deed")
 	var next_case=v.estate.title(v.data.eresa.n)
 	if v.estate.resolved():
-		next_case=t("Mga tala sa laot","Coastal files") if v.estate.finished() else v.estate.tide.title(v.data.eresa.coast)
+		next_case="071–080   ·   Radyo San Isidro" if v.estate.finished() else v.estate.tide.title(v.data.eresa.coast)
 	v.btn(card,next_case,v.estate.desk,true)
 	v.btn(card,t("Balikan ang distrito","Return to the district"),silangan)
 	if v.estate.plus_ready():v.btn(card,"New Game +",g.ext.plus)
@@ -344,6 +344,7 @@ func journal(tab=0,page=0):
 			var cases=v.row(card)
 			v.col(cases,"051–060   ·   "+t("Hasyenda Eresa","Eresa Estate"),v.estate.estate_files)
 			if v.estate.resolved():v.col(cases,"061–070   ·   "+t("Mga Tinig sa Laot","Voices at Sea"),v.estate.tide.desk)
+			if v.estate.finished():v.col(cases,"071–080   ·   Radyo San Isidro",v.estate.radio.desk)
 		for i in d.clues:lines.append("%03d   "%(31+i)+p(Files.FILES[i][3]))
 		for i in d.episode:lines.append(p(Files.DOCS[i])+"   ·   "+p(Files.FILES[10+i][3]))
 		for i in d.relics:lines.append("★   "+p(Files.SECRET[i]))

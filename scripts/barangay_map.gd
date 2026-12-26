@@ -69,7 +69,7 @@ func track() -> void:
 	elif points.has(kind): at=points[kind]
 	elif region=="campus" and D.district(kind)=="campus": at=points.gate
 	if compact: next=game.district.route_point()
-	elif game.district.tracked=="" and game.vigil.estate.tide.active():
+	elif game.district.tracked=="" and game.vigil.estate.tide.guiding():
 		next=points.get(game.vigil.estate.tide.entrance(),Vector2.INF)
 	elif game.district.tracked!="" or game.city.focus()!="":
 		var dest:String=game.district.task_contact()

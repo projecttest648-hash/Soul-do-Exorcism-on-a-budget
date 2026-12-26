@@ -481,9 +481,15 @@ func route_point() -> Vector2:
 	if game.world.passage:
 		var north:bool=task_contact() in ["cemetery","wing_cemetery"] or (game.life.cases.ready() and game.life.cases.dest()=="cemetery")
 		return game.world.exits.cemetery if north else game.world.exits.exit
-	if tracked=="" and game.vigil.estate.tide.active():
+	if tracked=="" and game.vigil.estate.tide.guiding():
 		var tide=game.vigil.estate.tide
 		var place=game.world.kind
+		var radio=tide.book.radio
+		if radio.active():
+			if radio.here():return Vector2.INF
+			if game.world.exits.has(tide.entrance()):return game.world.exits[tide.entrance()]
+			if place in D.ROUTE:return game.city.edge(radio.TAPES[radio.n][1])
+			return game.world.exits.get("exit",Vector2.INF)
 		if tide.here():return Vector2.INF
 		var case_id=tide.x.coast
 		var target=tide.FILES[case_id][0] if place=="municipio" else tide.entrance()
@@ -678,7 +684,7 @@ func east():
 		var j:=0
 		for key in D.DOORS[area]:
 			var locked:bool=key=="old" and not game.life.cases.school_open()
-			var focus:bool=key==game.vigil.estate.tide.entrance() if game.vigil.estate.tide.active() else key==game.life.cases.dest()
+			var focus:bool=key==game.vigil.estate.tide.entrance() if game.vigil.estate.tide.guiding() else key==game.life.cases.dest()
 			kit.caption(root,("◆  " if focus else "")+label(key)+("   ×" if locked else ""),Rect2(x,287+j*42,275,38),16,kit.GOLD if focus else (kit.MUTED if locked else kit.PAPER))
 			j+=1
 		i+=1
@@ -707,7 +713,7 @@ func outskirts():
 		kit.charts.append(chart)
 		var j=0
 		for key in D.DOORS[area]:
-			var pin=key==game.vigil.estate.tide.entrance() if game.vigil.estate.tide.active() else (key==game.city.cases.stop_id() or key==game.city.destination())
+			var pin=key==game.vigil.estate.tide.entrance() if game.vigil.estate.tide.guiding() else (key==game.city.cases.stop_id() or key==game.city.destination())
 			kit.caption(kit.root,("◆ " if pin else "")+label(key),Rect2(x,293+j*62,217,60),16,kit.GOLD if pin else kit.PAPER)
 			j+=1
 		i+=1

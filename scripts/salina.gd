@@ -195,7 +195,7 @@ func visit(id):
 func atlas():
 	var v=card(t("Silangan ng Sierra Verde","East of Sierra Verde"),"",986)
 	var selected_id=file()[0] if has_route() and not complete() else ""
-	if g.vigil.estate.tide.active():selected_id=g.vigil.estate.tide.entrance()
+	if g.vigil.estate.tide.guiding():selected_id=g.vigil.estate.tide.entrance()
 	for area in D.NEW_STREETS:
 		note(v,g.district.label(area)+("   ·   "+t("Narito ka","You are here") if D.district(g.world.kind)==area else ""),19)
 		for part in 2:

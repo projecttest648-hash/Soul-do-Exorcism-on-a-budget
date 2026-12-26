@@ -62,6 +62,7 @@ func title(i):
 	return "%03d    ·    "%(61+i)+book.p(FILES[i][1])
 
 func place():
+	if book.radio.active():return book.radio.place()
 	if x.coast==6:return book.t("Munisipyo • Ingat-yaman","Town hall • Treasury")
 	return g.district.label(FILES[mini(x.coast,9)][0])
 
@@ -69,7 +70,11 @@ func active():
 	return book.resolved() and x.coast<FILES.size()
 
 # The treasury is inside the town hall. Street maps should mark its entrance.
+func guiding():
+	return active() or book.radio.active()
+
 func entrance():
+	if book.radio.active():return book.radio.TAPES[x.radio][0]
 	if not active():return ""
 	var site=FILES[x.coast][0]
 	return "municipio" if site=="treasury" else site
@@ -84,12 +89,13 @@ func instruction():
 	return book.p(TASKS[x.coast])
 
 func objective():
-	if x.coast==10:return book.t("070    ·    Natapos ang mga kaso sa laot","070    ·    Coastal cases complete")
+	if x.coast==10:return book.radio.objective()
 	var verb=book.p(["Kamera at rekorder|Camera and recorder","Irekord ang boses|Record the voice","Kunan ng larawan|Take a photo","Pagdugtungin ang mga bakas|Link the clues"][x.capture])
 	if x.capture==3:verb=instruction()
 	return g.district.label(DISTRICTS[x.coast])+"   /   "+place()+"\n"+v.hint(15)+"  "+verb
 
 func tracker():
+	if book.finished():book.radio.tracker();return
 	g.quest_drawer.find_child("QuestHeading",true,false).text=title(mini(x.coast,9))
 	g.quest_status.text="%d / 10"%x.coast
 	g.objective_label.text=objective()
@@ -102,12 +108,12 @@ func desk():
 	var i=x.coast
 	var card=v.panel(book.t("Mga Tinig sa Laot","Voices at Sea"),944)
 	g.text(card,title(mini(9,i)),23,g.GOLD)
-	v.note(card,objective())
+	if i<10:v.note(card,objective())
 	if i==10:
 		v.note(card,ending())
 		v.btn(card,book.t("Balikan ang wakas","Replay ending"),adventure.bind(true))
 		if book.plus_ready():v.btn(card,"New Game +",g.ext.plus,true)
-		else:v.note(card,book.t("70 / 100   ·   New Game + sa pagtatapos ng 100.","70 / 100   ·   New Game + unlocks after 100."))
+		else:v.btn(card,"071–080   ·   Radyo San Isidro",book.radio.desk,true)
 	else:
 		g.text(card,book.p(FILES[i][2]),19)
 		if here():

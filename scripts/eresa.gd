@@ -9,6 +9,7 @@ var burn:
 	set(value):x.burn=value
 var town=preload("res://scripts/watchnight.gd").new()
 var cast=preload("res://scripts/eresa_cast.gd").new()
+var radio=preload("res://scripts/radyo.gd").new()
 var tide=preload("res://scripts/eresa_tide.gd").new()
 var g
 var v
@@ -19,10 +20,11 @@ func setup(owner):
 	v=owner
 	g=v.g
 	tide.owner=weakref(self)
+	radio.owner=weakref(self)
 	town.setup(self)
 
 func fresh():
-	return {"n":0,"evidence":[],"trial":0,"ending":-1,"trail":-1,"memories":0,"relics":0,"coast":0,"capture":0,"verdict":-1,"calm_until":0,"ranks":[1,1,1,1,1,1],"slots":[0,1,2,3,4,5],"last_hide":0,"search_until":0,"errors":0,"haunt":0,"cleansed":0,"photos":0,"exposed":0,"shore":0,"puzzle":{},"bonds":0,"shop":0,"burn":0.,"pairs":0,"album":{},"daily":town.defaults()}
+	return {"radio":0,"signal_code":0,"broadcast":-1,"n":0,"evidence":[],"trial":0,"ending":-1,"trail":-1,"memories":0,"relics":0,"coast":0,"capture":0,"verdict":-1,"calm_until":0,"ranks":[1,1,1,1,1,1],"slots":[0,1,2,3,4,5],"last_hide":0,"search_until":0,"errors":0,"haunt":0,"cleansed":0,"photos":0,"exposed":0,"shore":0,"puzzle":{},"bonds":0,"shop":0,"burn":0.,"pairs":0,"album":{},"daily":town.defaults()}
 
 func restore(record):
 	tide.board_case=-1
@@ -43,6 +45,7 @@ func restore(record):
 
 func valid(record,episode):
 	if not record is Dictionary or not record.get("evidence") is Array:return false
+	if not radio.valid(record):return false
 	if not g.saves.whole(record.get("calm_until",0),0,2147483647):return false
 	if not town.valid(record.get("daily",town.defaults())):return false
 	var seconds=record.get("burn",0.)
@@ -123,7 +126,7 @@ func plus_ready():
 	return finished() and last_completed()>=100
 
 func last_completed():
-	return 50+x.n+x.coast if open() else 0
+	return 50+x.n+x.coast+x.radio if open() else 0
 
 func testimony(profile):
 	if not resolved() or profile<0 or g.world.kind not in ["hub","central","avenida","apartment_map","palengke","market","bayan"]:return ["",""]
@@ -243,6 +246,7 @@ func quote_line(card,clip):
 
 func desk():
 	if not open():return
+	if finished():radio.desk();return
 	if resolved():tide.desk();return
 	estate_files()
 
