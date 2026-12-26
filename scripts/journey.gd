@@ -836,11 +836,11 @@ func prologue(i:int):
 	[t("Ang baha","The flood"),t("Noong gabing nilamon ng ilog ang San Isidro, gumuhit ng bilog ang mga drayber sa tabi ng bawat pangalang naihatid nila. Sa kabilang pahina, may mga batang wala pang bilog.","The night the river swallowed San Isidro, drivers drew circles beside the names of everyone they brought home. On the next page, some children still had none.")],
 	[t("Ang huling pasada","The last run"),t("Bawat pamilyang nakauwi, naghulog ng barya sa lumang kahon ng pamasahe. Ipinambili nila ng gasolina ang kalahati. Ang natira, ipambabayad daw sa sinumang babalik para maghanap.","Each family that made it home dropped coins into an old fare box. Half paid for fuel. The rest was set aside for whoever would go back to search.")],
 	[t("Suweldo ng kaluluwa","Wages of the soul"),t("‘Suweldo pa rin ba kung kaluluwa ang nagpapasahod?’ biro ng konduktor. SOUL-DO ang isinulat niya sa kahon. Kinaumagahan, nawala ang ikalawang pahina. Taon ang lumipas bago lumitaw ang unang itim na sobre.","‘Is it still a salary if a soul pays you?’ the conductor joked. He wrote SOUL-DO on the box, a play on suweldo, or pay. By morning the second page was missing. Years passed before the first black envelope appeared.")]]
-	g.screen("story")
 	preload("res://scripts/first_rain.gd").new().begin(g,i,story)
 
 func next_page():
-	if opening<3:prologue(opening+1)
+	if is_instance_valid(g.modal) and g.modal.name=="Prologue":g.modal.advance()
+	elif opening<3:prologue(opening+1)
 	else:g.modal.advance()
 
 func social(person:String,greeting:String,clip:String):

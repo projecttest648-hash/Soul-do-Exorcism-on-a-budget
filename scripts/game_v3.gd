@@ -1136,6 +1136,17 @@ func pause_menu() -> void:
 	Silay.glyph(button(v,"MAIN MENU",show_menu),"home")
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(modal) and modal.name=="Prologue":
+		if event is InputEventKey and event.pressed and event.keycode in [KEY_E,KEY_ESCAPE,KEY_ENTER,KEY_SPACE]:
+			get_viewport().set_input_as_handled()
+			if not event.echo:
+				if event.keycode==KEY_ESCAPE:modal.finish()
+				elif event.keycode==KEY_E:modal.advance()
+				else:
+					var focus=get_viewport().gui_get_focus_owner()
+					if focus is Button and modal.is_ancestor_of(focus):focus.pressed.emit()
+					else:modal.advance()
+		return
 	if vigil.handle(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -1145,12 +1156,6 @@ func _input(event: InputEvent) -> void:
 	if ext.input.handle(event):
 		get_viewport().set_input_as_handled()
 		return
-	if is_instance_valid(modal) and modal.name=="Prologue" and event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode in [KEY_E,KEY_ESCAPE]:
-			get_viewport().set_input_as_handled()
-			if event.keycode==KEY_ESCAPE:show_origin_intro()
-			else:life.next_page()
-			return
 	if district.travelling:
 		get_viewport().set_input_as_handled()
 		return
