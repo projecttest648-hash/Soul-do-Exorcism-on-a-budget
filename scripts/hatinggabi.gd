@@ -229,6 +229,7 @@ func end_page():
 	if v.estate.resolved():
 		next_case="071–080   ·   Radyo San Isidro" if v.estate.finished() else v.estate.tide.title(v.data.eresa.coast)
 	if v.estate.uling.unlocked():next_case=v.estate.uling.title(mini(9,v.data.eresa.uling))
+	if v.estate.finale.unlocked():next_case=v.estate.finale.title(mini(9,v.data.eresa.finale))
 	v.btn(card,next_case,v.estate.desk,true)
 	v.btn(card,t("Balikan ang distrito","Return to the district"),silangan)
 	if v.estate.plus_ready():v.btn(card,"New Game +",g.ext.plus)
@@ -347,6 +348,7 @@ func journal(tab=0,page=0):
 			if v.estate.resolved():v.col(cases,"061–070   ·   "+t("Mga Tinig sa Laot","Voices at Sea"),v.estate.tide.desk)
 			if v.estate.finished():v.col(cases,"071–080   ·   Radyo San Isidro",v.estate.radio.desk)
 			if v.estate.uling.unlocked():v.col(cases,"081–090   ·   "+t("Uling","Charcoal"),v.estate.uling.desk)
+			if v.estate.finale.unlocked():v.btn(card,"091–100   ·   "+t("Ang Tunay na Kapalit","The Price We Pay"),v.estate.finale.desk)
 		for i in d.clues:lines.append("%03d   "%(31+i)+p(Files.FILES[i][3]))
 		for i in d.episode:lines.append(p(Files.DOCS[i])+"   ·   "+p(Files.FILES[10+i][3]))
 		for i in d.relics:lines.append("★   "+p(Files.SECRET[i]))

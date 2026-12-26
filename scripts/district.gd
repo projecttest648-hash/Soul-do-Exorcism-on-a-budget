@@ -485,11 +485,11 @@ func route_point() -> Vector2:
 		var tide=game.vigil.estate.tide
 		var place=game.world.kind
 		var radio=tide.book.radio
-		var uling=tide.book.uling
-		if radio.active() or uling.active():
-			if radio.here() or uling.here():return Vector2.INF
+		var chapter=tide.book.finale if tide.book.finale.active() else tide.book.uling
+		if radio.active() or chapter.active():
+			if radio.here() or chapter.here():return Vector2.INF
 			if game.world.exits.has(tide.entrance()):return game.world.exits[tide.entrance()]
-			if place in D.ROUTE:return game.city.edge(uling.district() if uling.active() else radio.TAPES[radio.n][1])
+			if place in D.ROUTE:return game.city.edge(chapter.district() if chapter.active() else radio.TAPES[radio.n][1])
 			return game.world.exits.get("exit",Vector2.INF)
 		if tide.here():return Vector2.INF
 		var case_id=tide.x.coast

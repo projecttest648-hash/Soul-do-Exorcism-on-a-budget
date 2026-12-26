@@ -112,7 +112,7 @@ func desk(retry=false):
 	if n==10:
 		v.note(card,b.p(ENDINGS[x.disclosure]))
 		g.text(card,b.p(NEXT),19)
-		v.note(card,b.t("90 / 100   ·   New Game + pagkatapos ng 100.","90 / 100   ·   New Game + unlocks after 100."))
+		v.btn(card,b.finale.title(mini(9,x.finale)),b.finale.desk,true)
 	else:
 		var c=CASES[n]
 		if n==0 and x.rubbing==0:v.note(card,b.p(INTRO[x.broadcast]),17)
@@ -178,7 +178,7 @@ func finish(i,choice):
 	v.note(card,b.p(ENDINGS[choice]) if n==10 else title(n)+"   /   "+g.district.label(entrance()))
 	if n==10:g.text(card,b.p(NEXT),19)
 	g.text(card,"+₱%d     ·     +%d XP"%[pay,xp],22,g.GOLD)
-	v.btn(card,b.t("Mga tala","Case files") if n==10 else b.t("Susunod na kaso","Next case"),desk,true)
+	v.btn(card,b.finale.title(0) if n==10 else b.t("Susunod na kaso","Next case"),b.desk,true)
 	v.btn(card,b.t("Isara","Close"),g.close_modal)
 
 func archive(i):
