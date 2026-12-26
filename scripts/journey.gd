@@ -421,7 +421,9 @@ func open(id:String):
 
 func hero():
 	var r=ROLES[g.player_role]
-	label(g.player_name+"   /   "+g.tr(g.player_role)+"     ·     "+pair(r,0)+"   [F]",0,72,805,41,21,g.MINT)
+	var identity=["",t("Lalaki","Male"),t("Babae","Female"),"Nonbinary"][g.ext.x.gender]
+	label(g.player_name+"   /   "+g.tr(g.player_role)+"     ·     "+pair(r,0)+"   [F]",0,72,675,41,19,g.MINT)
+	label(identity,683,72,122,41,15,g.MUTED)
 	label(pair(r,2),0,117,785,36)
 	label(t("Lakas %d/%d     Takot %d/100     Libreng puntos %d","Energy %d/%d     Fear %d/100     Points available %d")%[state.energy,cap(),state.fear,level()-1-state.skills.size()-g.ext.spent()],0,157,795,32,17,g.GOLD)
 	for i in 6:
@@ -430,7 +432,7 @@ func hero():
 		var y:=211+int(i%2)*176
 		var owned:bool=i in state.skills
 		var blocked:bool=data[4]>=0 and data[4] not in state.skills
-		var c=Color("#243d3d") if owned else Color("#172d33")
+		var c=Color("#143944") if owned else Color("#17283e")
 		g.menu_rule(panel,Rect2(x,y,257,164),c)
 		g.menu_rule(panel,Rect2(x,y,257,2),g.MINT if owned else Color("#365462"))
 		label(pair(data,0),x+14,y+7,230,31,18,g.MINT if owned else g.PAPER)

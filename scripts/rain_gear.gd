@@ -36,9 +36,10 @@ func _draw():
 		var width=17 if g.facing==3 else 9
 		var left=dx-floori(width*.5)
 		bar(left-1,-30+lift,width+2,18,"201d2b")
-		bar(left,-29+lift,width,16,"7e4934")
-		bar(left,-28+lift,width,6,"bd7649")
-		bar(left+2,-20+lift,width-4,5,"a86242")
+		var leather=g.ext.bag_color()
+		bar(left,-29+lift,width,16,leather)
+		bar(left,-28+lift,width,6,leather.lightened(.25))
+		bar(left+2,-20+lift,width-4,5,leather.lightened(.12))
 		bar(dx-1,-24+lift,3,4,"efc778")
 	if gear==1:
 		Rain.held(self,frame,1,Color(g.DailyOutfit.COLORS[g.player_role][0]))

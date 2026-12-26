@@ -66,8 +66,8 @@ static func skin(fill,line,pad):
 	return s
 static func button_face(on,pad,state):
 	var index=["normal","hover","pressed","focus","disabled"].find(state)
-	var fills=["1a3340","234853","122a36","00000000","122331"]
-	var edges=["365764","78c7b5","538883","95ecd4","293f4b"]
+	var fills=["17283e","194355","123449","00000000","101c2d"]
+	var edges=["354b65","72ddca","509b9c","95ecd4","293f4b"]
 	if on:
 		fills=["f0c57d","ffdf9a","d6a255","00000000","162733"]
 		edges=["ffdc95","fff1c0","f7d48d","fff3bc","324651"]
@@ -90,7 +90,7 @@ static func dress(b,on,pad):
 	b.add_theme_color_override("font_hover_pressed_color",INK if on else MINT)
 	if on:b.add_theme_font_override("font",bold())
 static func slate(amt=18):
-	var s=skin(Color("0c1d2afa"),Color("406371"),amt)
+	var s=skin(Color("0d192bfC"),Color("3e556f"),amt)
 	s.shadow_size=14
 	s.shadow_offset=Vector2(0,6)
 	s.shadow_color=Color("02061199")

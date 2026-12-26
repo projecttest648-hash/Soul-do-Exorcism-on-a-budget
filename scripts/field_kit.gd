@@ -214,7 +214,7 @@ func layout(which:String,title:String) -> void:
  frame.add_theme_stylebox_override("panel",game.Silay.slate(20))
  root=Control.new()
  frame.add_child(root)
- caption(root,title,Rect2(8,4,625,40),25,GOLD)
+ caption(root,title,Rect2(8,4,310 if which=="bag" else 625,40),25,GOLD)
  var other:="bag" if which=="map" else "map"
  button(root,"BAG  "+game.vigil.hint(8) if which=="map" else game.life.t("MAPA  ","MAP  ")+game.vigil.hint(9),Rect2(871,0,136,41),toggle.bind(other))
  button(root,tr("Isara")+"  [Esc]",Rect2(1016,0,124,41),game.close_modal)
@@ -401,7 +401,7 @@ func show_bag() -> void:
   cell.name="Slot_"+id
   game.Silay.attach(cell,"cell")
   cell.tooltip_text=tr(data[1])
-  if id==chosen: cell.add_theme_stylebox_override("normal",game.style(Color("#334341"),GOLD,4))
+  if id==chosen: cell.add_theme_stylebox_override("normal",game.style(Color("#123b49"),MINT,4))
   game.mission.item(cell,data[0],Vector2(79,28),1.36)
   var l:=caption(cell,data[1],Rect2(4,52,150,37),14,GOLD if id==chosen else PAPER)
   l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER

@@ -436,75 +436,7 @@ func advance_intro() -> void:
 func show_character_select() -> void:
 	screen("character_select","",0.62)
 	build_world("hub")
-	Silay.attach(ui,"stage")
-	chapter(0)
-	var title := text(ui,"SINO ANG HAHARAP SA DILIM?",33,PAPER)
-	place(title,Rect2(64,110,824,46))
-	ext.difficulty(ui)
-	var compare=button(ui,life.t("Kakayahan","Abilities"),vigil.compare_roles)
-	place(compare,Rect2(713,98,196,55))
-	var row := HBoxContainer.new()
-	place(row,Rect2(64,174,1248,379))
-	row.add_theme_constant_override("separation",16)
-	ui.add_child(row)
-	var group := ButtonGroup.new()
-	var input := LineEdit.new()
-	input.max_length = 16
-	input.add_theme_stylebox_override("normal",style(Color("#061824"),Color("#325161"),9))
-	input.add_theme_stylebox_override("focus",style(Color.TRANSPARENT,MINT,9))
-	input.add_theme_color_override("font_color",PAPER)
-	input.add_theme_color_override("caret_color",MINT)
-	input.add_theme_font_size_override("font_size",19)
-	input.text = player_name
-	input.custom_minimum_size.y = 44
-	for i in range(5):
-		var role: String = ROLES[i]
-		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(236,362)
-		card.add_theme_stylebox_override("panel",Silay.slate(14))
-		row.add_child(card)
-		Silay.attach(card,"role",self,i)
-		var v := column(card,10)
-		var portrait := TextureRect.new()
-		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		portrait.custom_minimum_size = Vector2(200,185)
-		var a := AtlasTexture.new()
-		a.atlas = player_sheet(role)
-		a.region = Rect2(64,0,64,64)
-		portrait.texture = a
-		v.add_child(portrait)
-		var pick := button(v,role,func():
-			if input.text.strip_edges() in ["",origin().name]: input.text = Story.ORIGINS[role].name
-			player_role = role
-			selected_label.text = tr("NAPILI: %s") % tr(role).to_upper()
-		)
-		pick.toggle_mode = true
-		pick.button_group = group
-		pick.button_pressed = player_role == role
-		for state in ["pressed","hover_pressed"]:
-			pick.add_theme_stylebox_override(state,Silay.button_face(true,9,"normal"))
-			pick.add_theme_color_override("font_"+state+"_color",Silay.INK)
-		pick.add_theme_font_override("font",Silay.bold())
-		vigil.role_card(portrait,pick,i)
-		var summary:=text(v,DESCRIPTIONS[i],16,MUTED)
-		summary.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation",28)
-	panel(ui,Rect2(64,584,1248,136)).add_child(h)
-	var left := column(h,8)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	selected_label = text(left,tr("NAPILI: %s") % tr(player_role).to_upper(),15,GOLD)
-	left.add_child(input)
-	var begin := button(h,"SIMULAN ANG KUWENTO",func():
-		player_name = input.text.strip_edges()
-		if player_name.is_empty(): player_name = origin().name
-		intro_index = 0
-		life.prologue(0)
-	,true)
-	begin.custom_minimum_size=Vector2(380,60)
-	begin.size_flags_vertical=Control.SIZE_SHRINK_CENTER
-	Silay.glyph(begin,"lamp",true)
+	preload("res://scripts/fitting.gd").new().build(self)
 
 func show_story() -> void:
 	screen("story")
@@ -702,7 +634,14 @@ func hud(title: String) -> void:
 	var details := column(list,2)
 	text(details,title.capitalize() if title == title.to_upper() else title,14,PAPER)
 	area_time = text(details,"",12,MUTED)
-	var notes := button(list,"NOTEBOOK AT MGA CLUE  [TAB]",notebook)
+	var links:=HBoxContainer.new()
+	list.add_child(links)
+	var index_button:=button(links,life.t("MGA KASO","CASES"),open_dossier)
+	index_button.custom_minimum_size.y=34
+	index_button.add_theme_font_size_override("font_size",13)
+	index_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var notes := button(links,life.t("TALA  [TAB]","NOTES  [TAB]"),notebook)
+	notes.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	notes.custom_minimum_size.y=34
 	notes.add_theme_font_size_override("font_size",13)
 	Silay.glyph(notes,"book")
@@ -742,6 +681,9 @@ func refresh_quest_drawer() -> void:
 	if is_instance_valid(favor_note):
 		favor_note.visible=city.focus()!=""
 		favor_note.text=city.guidance()
+
+func open_dossier():
+	preload("res://scripts/dossier.gd").new().open(self)
 
 func toggle_quest_drawer() -> void:
 	if not is_instance_valid(quest_drawer) or is_instance_valid(modal) or mission.locked: return

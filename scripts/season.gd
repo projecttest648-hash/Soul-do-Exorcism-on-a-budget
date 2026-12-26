@@ -25,7 +25,7 @@ func t(a,b):return l.t(a,b)
 func line(id):return LINES[id][int(g.language=="en")]
 func say(id):g.mission.voice.speak("v60_"+id)
 func reset():
-	x={"errands":{},"arrears":0,"hard":1,"hair":0,"shirt":0,"charm":0,"ranks":[0,0,0],"rent_due":3,"electric":0,"water":0,"bank":0,"ride":0,"living":[],"visits":[],"goods":[0,0,0,0,0,0,0,0],"cool":0.0,"q3":0,"final":"","secret":false,"missteps":0,"runes":[],"badges":[],"contracts":[],"run":0,"jobs":[],"mem":0,"asked":[],"focus":0,"indoor":0,"q4":0,"vows":[],"favors":[],"gear":[],"bonus":0,"weather":-1,"paint":0}
+	x={"gender":0,"skin":0,"bag_tint":0,"errands":{},"arrears":0,"hard":1,"hair":0,"shirt":0,"charm":0,"ranks":[0,0,0],"rent_due":3,"electric":0,"water":0,"bank":0,"ride":0,"living":[],"visits":[],"goods":[0,0,0,0,0,0,0,0],"cool":0.0,"q3":0,"final":"","secret":false,"missteps":0,"runes":[],"badges":[],"contracts":[],"run":0,"jobs":[],"mem":0,"asked":[],"focus":0,"indoor":0,"q4":0,"vows":[],"favors":[],"gear":[],"bonus":0,"weather":-1,"paint":0}
 	next_event=randf_range(60,105)
 	last_look=""
 func restore(data):
@@ -36,6 +36,9 @@ func restore(data):
 		if x[k] is int:x[k]=int(data[k])
 		elif x[k] is float:x[k]=float(data[k])
 		elif typeof(x[k])==typeof(data[k]):x[k]=data[k]
+	x.skin=clampi(x.skin,0,4)
+	x.gender=clampi(x.gender,0,3)
+	x.bag_tint=clampi(x.bag_tint,0,3)
 	for key in ["goods","ranks","jobs"]:
 		for i in x[key].size():x[key][i]=int(x[key][i])
 	if l.state.day>=31 and not data.has("rent_due"):x.rent_due=3+30*int((l.state.day-1)/30)
@@ -202,13 +205,19 @@ func commit():
 	l.save()
 	menu(page)
 
+func bag_color():
+	return Color(["7e4934","315875","55643b","63406b"][x.bag_tint])
+func skin_color(c):
+	if not x.skin:return c
+	var tone=Color(["edab66","ffdbad","dc9862","a96143","774431"][x.skin])
+	return tone.darkened(clampf((.94-c.v)*1.3,0,.64)).lightened(maxf(0,c.v-.94))
 func dress(base):
 	var advanced=g.expansion.x.training_tree.duplicate()
 	var shoes=g.expansion.x.shoes
 	var look=g.vigil.estate.town.d
-	var sig=str([base.get_instance_id(),x.hair,x.shirt,x.charm,shoes,look.style,look.hat,look.haircut])
+	var sig=str([base.get_instance_id(),x.skin,x.hair,x.shirt,x.charm,shoes,look.style,look.hat,look.haircut])
 	if sig==last_look:return outfit
-	if x.hair+x.shirt+x.charm+shoes+look.hat+look.style+look.haircut==0:return base
+	if x.skin+x.hair+x.shirt+x.charm+shoes+look.hat+look.style+look.haircut==0:return base
 	var img=base.get_image()
 	if img.is_compressed():img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
@@ -232,7 +241,9 @@ func dress(base):
 				var at=o+Vector2i(i,y)
 				var c=img.get_pixelv(at)
 				if c.a<.65:continue
-				if shoes>0 and row>.91:
+				if x.skin and row>.17 and row<.72 and c.r>c.g*1.13 and c.g>c.b*1.12 and c.r>.55 and c.g>.32 and (row<.45 or abs(i-32)>6):
+					img.set_pixelv(at,skin_color(c))
+				elif shoes>0 and row>.91:
 					var tone=Color(["222734","d4dbcd","c34f3e","349390","dc992d"][shoes])
 					img.set_pixelv(at,Color("f2eace") if row>.969 else tone.darkened(.55-c.v*.5))
 				elif x.shirt>=4 and (row>.61 and row<.645):img.set_pixelv(at,Color("fcead1"))
@@ -629,7 +640,7 @@ func start_plus(slot,replace=false):
 	g.saves.slot=slot
 	g.start_intro(true)
 	for key in ["xp","skills","gear"]:l.state[key]=record[key]
-	for key in ["shirt","charm","hair","ranks","badges"]:x[key]=old[key]
+	for key in ["shirt","charm","hair","ranks","badges","skin","bag_tint","gender"]:x[key]=old[key]
 	g.expansion.x.perks=perks
 	g.expansion.x.training_tree=advanced
 	g.expansion.x.shoes=shoes
