@@ -108,7 +108,9 @@ func tracker():
 
 func desk(retry=false):
 	if not unlocked():return
-	var card=v.panel(b.t("Mga Pangalan sa Uling","Names in Charcoal")+"    /    %02d · 10"%n,950)
+	var part=""
+	if n<10 and here() and x.rubbing!=1:part="b" if x.rubbing==2 else "a"
+	var card=v.case_card(b.t("Mga Pangalan sa Uling","Names in Charcoal")+"    /    %02d · 10"%n,950,n+81,part)
 	g.text(card,title(mini(n,9)),22,g.GOLD)
 	if n==10:
 		v.note(card,b.p(ENDINGS[x.disclosure]))

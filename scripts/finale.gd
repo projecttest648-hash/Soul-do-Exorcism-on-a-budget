@@ -120,7 +120,9 @@ func desk(retry=false):
 	if n==10:
 		epilogue()
 		return
-	var card=v.panel(title(n),950)
+	var part=""
+	if here():part="b" if solved() else "a"
+	var card=v.case_card(title(n),950,n+91,part)
 	var c=FILES[n]
 	if not here():
 		v.note(card,objective())

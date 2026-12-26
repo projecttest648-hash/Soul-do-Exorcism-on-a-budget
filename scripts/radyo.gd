@@ -121,7 +121,9 @@ func tracker():
 
 func desk(feedback=""):
 	if not b.finished():return
-	var card=v.panel("Radyo San Isidro    /    %02d · 10"%n,930)
+	var part=""
+	if n<10 and here():part="b" if solved(n,x.signal_code) else "a"
+	var card=v.case_card("Radyo San Isidro    /    %02d · 10"%n,930,n+71,part)
 	if n==10:
 		g.text(card,title(9),23,g.GOLD)
 		v.note(card,b.p(ENDINGS[x.broadcast]))

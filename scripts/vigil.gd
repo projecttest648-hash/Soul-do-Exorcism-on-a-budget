@@ -12,6 +12,22 @@ var time_frac=0.
 var last_step=0.
 var first_present=true
 func t(a,b):return g.life.t(a,b)
+# A puzzle step rebuilds the card. Carry the same spoken sentence across
+# redraws, and start the next one only when the evidence is revealed.
+func case_card(title,w,case_no,part):
+	var voice=g.mission.voice
+	var cue="log%d%s"%[case_no,part]
+	var path=voice.path_for(cue)
+	var same=part!="" and is_instance_valid(g.modal) and g.modal.get_meta("recording","")==path
+	var resume=voice.get_playback_position() if same and voice.playing else -1.
+	var card=panel(title,w)
+	if part!="" and voice.enabled:
+		g.modal.set_meta("recording",path)
+		if not same or resume>=0.:
+			voice.speak(cue)
+			if resume>0. and voice.playing:voice.seek(resume)
+	return card
+
 func panel(title,w=854):
 	var v=g.expansion.card(title,"",w)
 	g.modal.name="Gabi"
