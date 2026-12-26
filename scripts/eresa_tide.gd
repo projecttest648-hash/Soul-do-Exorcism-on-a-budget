@@ -62,6 +62,7 @@ func title(i):
 	return "%03d    ·    "%(61+i)+book.p(FILES[i][1])
 
 func place():
+	if book.uling.active():return g.district.label(book.uling.entrance())
 	if book.radio.active():return book.radio.place()
 	if x.coast==6:return book.t("Munisipyo • Ingat-yaman","Town hall • Treasury")
 	return g.district.label(FILES[mini(x.coast,9)][0])
@@ -71,9 +72,10 @@ func active():
 
 # The treasury is inside the town hall. Street maps should mark its entrance.
 func guiding():
-	return active() or book.radio.active()
+	return active() or book.radio.active() or book.uling.active()
 
 func entrance():
+	if book.uling.active():return book.uling.entrance()
 	if book.radio.active():return book.radio.TAPES[x.radio][0]
 	if not active():return ""
 	var site=FILES[x.coast][0]
@@ -89,12 +91,14 @@ func instruction():
 	return book.p(TASKS[x.coast])
 
 func objective():
+	if book.uling.unlocked():return book.uling.objective()
 	if x.coast==10:return book.radio.objective()
 	var verb=book.p(["Kamera at rekorder|Camera and recorder","Irekord ang boses|Record the voice","Kunan ng larawan|Take a photo","Pagdugtungin ang mga bakas|Link the clues"][x.capture])
 	if x.capture==3:verb=instruction()
 	return g.district.label(DISTRICTS[x.coast])+"   /   "+place()+"\n"+v.hint(15)+"  "+verb
 
 func tracker():
+	if book.uling.unlocked():book.uling.tracker();return
 	if book.finished():book.radio.tracker();return
 	g.quest_drawer.find_child("QuestHeading",true,false).text=title(mini(x.coast,9))
 	g.quest_status.text="%d / 10"%x.coast

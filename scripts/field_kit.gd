@@ -167,7 +167,7 @@ func track() -> void:
  small_map.modulate.a=0.17 if under and not small_map.get_global_rect().has_point(small_map.get_global_mouse_position()) else 1.0
  if small_map.visible: small_map.track()
  route.hide()
- var optional:bool=(game.vigil.estate.resolved() and game.vigil.estate.last_completed()<80) or game.vigil.data.pin!="" or game.expansion.has_route() or game.district.tracked!="" or game.city.focus()!="" or game.city.cases.active()
+ var optional:bool=(game.vigil.estate.resolved() and game.vigil.estate.last_completed()<90) or game.vigil.data.pin!="" or game.expansion.has_route() or game.district.tracked!="" or game.city.focus()!="" or game.city.cases.active()
  if game.city.cases.hunting or game.mission.locked or (game.quest_step==Step.DONE and not optional and not game.life.cases.ready()): return
  var destination:Vector2=game.district.route_point()
  if game.vigil.data.pin!="" and game.vigil.data.pin!=game.world.kind:destination=game.vigil.pin_point()
@@ -298,7 +298,7 @@ func show_map(local:=false) -> void:
  if game.vigil.estate.open() and game.vigil.data.eresa.n<10:
   var estate=game.vigil.estate
   pending=game.district.label(estate.D.ROOMS[estate.index()])
- if game.vigil.estate.resolved() and game.vigil.estate.last_completed()<80:pending=game.vigil.estate.tide.place()
+ if game.vigil.estate.resolved() and game.vigil.estate.last_completed()<90:pending=game.vigil.estate.tide.place()
  caption(root,tr("Puntahan")+"  ·  "+pending,Rect2(400,426,348,32),16,GOLD)
  caption(root,"Ipinapakita ang mga puwedeng puntahan." if filtered else "Kandado  ·  Saradong bahay o susunod na gawain",Rect2(759,428,380,41),14,MUTED)
  var detail:PanelContainer=game.panel(root,Rect2(6,466,1134,137))
@@ -308,7 +308,7 @@ func show_map(local:=false) -> void:
  caption(c,info[0],Rect2(0,0,435,26),19,MINT)
  caption(c,info[1],Rect2(0,34,450,72),16,PAPER)
  game.menu_rule(c,Rect2(475,2,1,94),Color("#3e5958"))
- var active_estate=game.vigil.estate.open() and game.vigil.estate.last_completed()<80
+ var active_estate=game.vigil.estate.open() and game.vigil.estate.last_completed()<90
  caption(c,"SUSUNOD NA HAKBANG" if active_estate or game.quest_step!=Step.DONE or game.expansion.has_route() or (game.expansion.finished() and game.vigil.data.episode<10) else "TAPOS NA",Rect2(504,2,565,24),14,GOLD)
  caption(c,game.expansion.objective() if game.expansion.finished() or game.expansion.has_route() else game.mission.objective(),Rect2(504,33,577,72),18)
  if not filtered and (game.mission.found & 2):

@@ -155,7 +155,7 @@ func desk(feedback=""):
 	if n==10:
 		g.text(card,title(9),23,g.GOLD)
 		v.note(card,b.p(ENDINGS[x.broadcast]))
-		v.note(card,b.t("80 / 100   ·   New Game + sa pagtatapos ng 100.","80 / 100   ·   New Game + unlocks after 100."))
+		v.btn(card,b.uling.title(mini(9,x.uling)),b.uling.desk,true)
 	else:
 		var tape=TAPES[n]
 		g.text(card,title(n)+"    /    "+place(),22,g.GOLD)
@@ -236,7 +236,7 @@ func finish(i,choice):
 	var card=v.panel(title(i))
 	v.note(card,b.p(ENDINGS[choice]) if i==9 else title(n)+"    /    "+place())
 	g.text(card,"+₱%d     ·     +%d XP"%[pay,xp],22,g.GOLD)
-	v.btn(card,b.t("Mga tala","Case files"),desk,true)
+	v.btn(card,b.uling.title(0) if i==9 else b.t("Mga tala","Case files"),b.desk,true)
 	v.btn(card,b.t("Isara","Close"),g.close_modal)
 
 func archive(i):
