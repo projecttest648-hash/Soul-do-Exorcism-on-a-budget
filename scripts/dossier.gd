@@ -30,6 +30,26 @@ func heading(n):
 	if n<=80:return estate.p(estate.radio.TAPES[j][2])
 	if n<=90:return estate.p(estate.uling.CASES[j][2])
 	return estate.p(estate.finale.FILES[j][2])
+func landmark(n):
+	var i=(n-1)%10
+	if n<5:return ["court","terminal","old","old"][i]
+	if n<=10:return g.city.cases.ENTRIES[n-5][0]
+	if n<=20:return g.expansion.Data.FILES[i][0]
+	if n<=30:return g.expansion.community.Data.CASES[i][0]
+	if n<=40:return g.expansion.iv.Data.CASES[i][0]
+	if n<=50:return "silangan"
+	if n<=60:return estate.D.ROOMS[i]
+	if n<=70:return estate.tide.FILES[i][0]
+	if n<=80:return estate.radio.TAPES[i][0]
+	if n<=90:return estate.uling.CASES[i][0]
+	return estate.finale.FILES[i][0]
+
+func location(n):
+	if n>current:return ""
+	if n==1:return t("Basketbolan ng San Isidro","San Isidro court")
+	if n>=41 and n<=50:return g.vigil.book.place(n-41)
+	return g.district.label(landmark(n))
+
 func reward(n):
 	var i=(n-1)%10
 	if n<=4:return ["₱500  /  50 XP","₱900  /  100 XP","₱1,200  /  75 XP","₱950  /  35 XP"][i]
@@ -116,9 +136,15 @@ func render(n):
 	add_child(banner)
 	var art=Skyline.new()
 	art.chapter=section if n<=current else 0
-	art.case_no=n
+	art.case_no=n if n<=current else 0
+	art.site=landmark(n) if n<=current else ""
 	art.scale=Vector2(1.82,1.82)
 	banner.add_child(art)
+	if n==1 and n<current:
+		var elena=preload("res://scripts/elena.gd").new()
+		elena.fit_height(120.)
+		elena.position=Vector2(620,135)
+		banner.add_child(elena)
 	if n<current and n in range(51,71):
 		var face=Sprite2D.new()
 		face.texture=estate.tide.cast.frame((n-1)%10,0.) if n>60 else estate.cast.frame("Maniningil" if n>=59 else ("Luz" if n>=54 else "Isabel"),0.)
@@ -131,6 +157,11 @@ func render(n):
 	label("%03d   /   "%n+state.to_upper(),451,90,430,28,15,g.MINT)
 	label(heading(n),451,119,434,92,25,g.PAPER)
 	label(t("Natapos","Completed")+"   %d / 100"%(current-1),433,227,350,38,16,g.MINT)
+	if not locked:
+		var place=label(location(n),737,227,397,38,16,g.PAPER)
+		place.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+		place.autowrap_mode=TextServer.AUTOWRAP_OFF
+		place.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	g.menu_rule(self,Rect2(432,267,702,5),Color("243950"))
 	g.menu_rule(self,Rect2(432,267,7.02*(current-1),5),g.MINT)
 	if locked:
