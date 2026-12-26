@@ -57,37 +57,7 @@ const ENDINGS=[
 	"Sa ere, narinig ng bayan ang utos ng hepe. Muling binuksan ang kaso. Sa bawat biyahe ni Ely, pangalan na ni Mila ang tawag sa hintuan.|The town hears the chief’s order. The case reopens. On every run, Ely calls the stop by Mila’s name.",
 	"Sa lumang radyo, kinantahan ni Mila ang apo niya. Nakatulog si Ana nang walang hinihintay na tawag. Nasa kanya pa rin ang orihinal na reklamo.|Mila sings her granddaughter to sleep over the old radio. Ana sleeps without waiting for a call. She still holds the original complaint."
 ]
-class Receiver extends Control:
-	var locked=false
-	var clock=0.0
-	func _ready():
-		custom_minimum_size.y=72
-		mouse_filter=Control.MOUSE_FILTER_IGNORE
-	func _process(delta):
-		clock+=delta
-		if int(clock*16)!=int((clock-delta)*16):queue_redraw()
-	func _draw():
-		var w=floori(size.x)
-		draw_rect(Rect2(0,0,w,72),Color("081921"))
-		draw_rect(Rect2(0,0,w,72),Color("34535a"),2)
-		for x in range(14,w-12,8):
-			var tall=(x-14)%40==0
-			draw_rect(Rect2(x,6,2,9 if tall else 4),Color("557579"))
-		var center=floori(w*0.5)
-		var needle=center if locked else center+roundi(28*sin(clock*2))
-		draw_rect(Rect2(needle-1,3,3,16),Color("efc075"))
-		for x in range(86,w-86,5):
-			var amp=sin(x*0.045-clock*3)*sin(x*0.13+clock*4)
-			var h=2+floori(absf(amp)*(19 if locked else 10))
-			draw_rect(Rect2(x,43-h,3,h*2),Color("87dfc7" if locked else "55888a"))
-		for cx in [43,w-43]:
-			var at=Vector2(cx,40)
-			draw_circle(at,21,Color("415766"))
-			draw_circle(at,18,Color("132d38"))
-			for i in 3:
-				var spoke=Vector2.RIGHT.rotated(i*TAU/3+clock*1.3)
-				draw_circle(at+spoke*11,4,Color("75999c"))
-			draw_circle(at,4,Color("efc075"))
+const Strip=preload("res://scripts/witness_strip.gd")
 
 var owner
 var b:
@@ -165,9 +135,7 @@ func desk(feedback=""):
 			v.note(card,objective())
 			v.btn(card,b.t("Ituro sa mapa","Pin route"),v.pin.bind(tape[1]),true)
 		else:
-			var receiver=Receiver.new()
-			receiver.locked=solved(n,x.signal_code)
-			card.add_child(receiver)
+			Strip.mount(card,g,7,n,int(solved(n,x.signal_code)))
 			g.text(card,b.p(tape[3]),19)
 			if solved(n,x.signal_code):
 				v.note(card,b.p(tape[8]))
@@ -242,6 +210,7 @@ func finish(i,choice):
 func archive(i):
 	if not b.finished() or i<0 or i>=n:return
 	var card=v.panel(title(i))
+	Strip.mount(card,g,7,i,1)
 	g.text(card,g.district.label(TAPES[i][0]),20,g.GOLD)
 	v.note(card,b.p(TAPES[i][3]))
 	g.text(card,b.p(TAPES[i][8]),20)

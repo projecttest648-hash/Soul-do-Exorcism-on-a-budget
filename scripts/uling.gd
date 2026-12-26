@@ -1,4 +1,5 @@
 extends RefCounted
+const Strip=preload("res://scripts/witness_strip.gd")
 
 # Source, destination, title, lead, action, evidence, question, options, answer index, result.
 const CASES=[
@@ -115,6 +116,7 @@ func desk(retry=false):
 		v.btn(card,b.finale.title(mini(9,x.finale)),b.finale.desk,true)
 	else:
 		var c=CASES[n]
+		Strip.mount(card,g,8,n,x.rubbing)
 		if n==0 and x.rubbing==0:v.note(card,b.p(INTRO[x.broadcast]),17)
 		if x.rubbing>0:
 			g.text(card,g.district.label(c[0])+"   /   "+b.p(c[5]),18,g.MINT)
@@ -185,6 +187,7 @@ func archive(i):
 	if not unlocked() or i<0 or i>=n:return
 	var c=CASES[i]
 	var card=v.panel(title(i),940)
+	Strip.mount(card,g,8,i,2)
 	g.text(card,g.district.label(c[0])+"   /   "+b.p(c[5]),19,g.GOLD)
 	v.note(card,g.district.label(c[1])+"   /   "+b.p(c[7+c[10]]))
 	g.text(card,b.p(c[11]),19)

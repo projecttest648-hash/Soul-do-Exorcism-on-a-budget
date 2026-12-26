@@ -185,6 +185,15 @@ func street():
 	for j in 7:
 		box(295+j*17,162-j%2*4,16,5,"ffe1ad3f")
 	for i in 100:box(i*139%688,165+i*31%128,3+i%9,1,"09182a28")
+	for i in 12:
+		var x=32+i*59
+		var y=222+(i*19)%65
+		var tone=Color(.52,.71,.81,.12+.12*sky)
+		box(x,y,32,1,tone)
+		box(x-4,y+2,40,1,tone)
+		box(x+5,y+3,19,1,tone)
+		if i in [2,7] and time<10. and k!=0:
+			for j in 6:box(x+5+j%3*3,y+4+j*2,12-j,1,Color(1.,.76,.36,.32-.04*j))
 	for x in [20,118,218,478,566,666]:
 		tile(Homes,int(x/10.0)%8,x,173,112,112,2)
 	for x in [23,226,467,681]:tile(Trees,0,x,191,107,131,4)
@@ -295,6 +304,56 @@ func keepsake(id,x,y):
 			for j in 12:box(x-20,y-29+6*j,24+j*7%17,2,"635057")
 			letter(x+17,y+31)
 
+func gate():
+	# The handoff takes place at the last gate, with a gap for the two actors.
+	for x in [286,456]:
+		box(x-13,141,26,65,"172131")
+		box(x-11,142,22,62,"60585c")
+		for j in 6:
+			box(x-10,145+j*10,20,8,"7f7270")
+			box(x-9,145+j*10,11,1,"ad9582")
+		box(x-16,139,32,6,"392f38")
+		box(x-15,138,30,3,"b89570")
+		box(x-7,122,14,16,"251e2a")
+		box(x-5,124,10,11,"ffe3a2")
+		box(x-1,124,2,11,"bb764b")
+		for j in 5:box(x-9+j*2,121-j,18-j*4,1,"292839")
+		for j in 5:draw_circle(Vector2(x,129),30-j*5,Color(1.,.66,.23,.07))
+	for x in range(303,442,7):
+		box(x,156,3,42,"172136")
+		box(x,155,1,42,"49617a")
+		box(x-1,153,5,4,"202938")
+	for y in [160,187,194]:box(298,y,147,3,"111e30")
+	box(299,197,145,6,"8e7972")
+	box(296,203,151,4,"60555b")
+	box(264,159,35,23,"311e2b")
+	box(266,161,31,18,"a94c41")
+	box(270,164,23,3,"281b27")
+	box(263,157,37,4,"e49361")
+	for j in 3:box(277+3*j,172,2,2,GOLD)
+
+func watchpost():
+	for x in [306,428]:
+		box(x,140,7,76,"191c2e")
+		box(x+1,142,2,70,"71605d")
+		box(x-2,209,11,9,"2b3343")
+	box(294,138,153,10,"162333")
+	for j in 15:box(296+j,138-j,150-2*j,1,"34606a" if j%4 else "568887")
+	box(332,132,74,19,"192536")
+	draw_rect(Rect2(334,134,70,15),Color("94775c"),false,1)
+	text_at("TANOD",146,11,GOLD,369,66)
+	box(363,151,12,6,"262432")
+	box(366,157,6,8,"fff3b4")
+	for j in 7:draw_circle(Vector2(369,161),50-j*7,Color(1.,.73,.36,.05))
+	box(318,182,42,24,"292633")
+	box(321,184,36,20,"755548")
+	for j in 3:
+		box(324+j*11,186+j%2*2,8,12,"d7bc8b")
+		for m in 3:box(325+j*11,189+j%2*2+m*3,5,1,"896e58")
+	box(332,249,74,4,"10192899")
+	box(343,229,54,12,"754937")
+	box(345,230,49,2,"a7794f")
+
 func sequence():
 	var u=smoothstep(1.,7.,time)
 	if time<10:
@@ -307,13 +366,18 @@ func sequence():
 				actor(-1,344,252,3)
 				for j in 12:box(237+j*19,180-50*u+sin(time+j)*5,2,3,GOLD)
 			1:
+				gate()
 				actor(5,417,251,1)
 				actor(-1,191+166*u,251,2,u<1)
-				letter(204+166*u+29*smoothstep(7.,8.,time),222-9*sin(PI*u))
+				var hand=smoothstep(6.8,8.4,time)
+				var hand_x=405-36*hand
+				line(410,230,hand_x+4,232,"b57e5e",4)
+				letter(hand_x,232-3*sin(PI*hand))
 				for j in 5:
 					var x=74+j*132
 					if u>j*.19:box(x,143,9,10,"ffe6a0")
 			2:
+				watchpost()
 				actor(-1,86+239*u,250,2,u<1)
 				actor(4,410,250,1)
 				box(340,221,59,6,"bb8353")
