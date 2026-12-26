@@ -191,7 +191,9 @@ func talents():
 	for j in 3:
 		var y=143+j*124
 		var rank=x.ranks[j]
-		label(l.pair(data,[0,4,6][j])+"    %d / 4"%rank,y,36,19,g.GOLD)
+		l.label(l.pair(data,[0,4,6][j])+"    %d / 4"%rank,0,y,380,36,19,g.GOLD)
+		for k in 4:g.menu_rule(l.panel,Rect2(392+k*35,y+15,30,6),g.MINT if rank>k else Color("344b63"))
+		l.rule(y+108)
 		l.label([l.pair(data,2)+"  [C]",t("Mas kaunting lakas ang gamit sa pagtakbo at trabaho.","Use less energy running and working."),t("Dagdag 4% bawat ranggo sa kita.","Add 4% to wages per rank.")][j],0,y+37,535,66,17)
 		l.btn(t("Kunin","Learn")+"   ·   1",555,y+22,220,learn.bind(j),false,rank>=4 or pts<1 or (j>0 and x.ranks[j-1]<1))
 	label(t("Unahin ang unang talento. Bawat ranggo ay nagpapabilis sa muling paggamit ng F at C.","Start from the top. First talent ranks shorten F and C cooldowns."),518,84,16,g.MUTED)
@@ -364,9 +366,11 @@ const GOODS=[["Bigas","Rice"],["Itlog","Egg"],["Asin","Salt"],["Sinulid","Thread
 func supplies():
 	label(t("Mga sangkap at baon    /    Mamili sa tindahan o sa palengke.","Ingredients and supplies    /    Buy in shops or the market."),69,62,17,g.MINT)
 	for i in 8:
-		var y=143+56*i
+		var y=134+53*i+(13 if i>=4 else 0)
+		if i==4:l.rule(y-13)
+		l.tile_icon(["grain","egg","salt","thread","ward","silog","broth","wick"][i],0,y,40,x.goods[i]>0)
 		var cost=[14,10,7,12,0,0,0,0][i]
-		l.label(l.pair(GOODS[i],0)+"    ×%d"%x.goods[i],0,y,230,43,17)
+		l.label(l.pair(GOODS[i],0)+"    ×%d"%x.goods[i],55,y,181,43,17)
 		if i<4:
 			l.btn(t("Bili","Buy")+"   ₱%d"%cost,246,y,238,ingredient.bind(i,cost),false,not l.trading() or g.coins<cost)
 			l.btn(t("Benta","Sell")+"   ₱%d"%(cost/2),496,y,274,sell.bind(i,cost/2),false,not l.trading() or x.goods[i]==0)
@@ -656,8 +660,18 @@ func awards():
 		var id=AWARDS.keys()[i]
 		var col=(i%2)*405
 		var y=138+int(i/2.0)*88
-		l.label(("✓   " if id in x.badges else "·   ")+l.pair(AWARDS[id],0),col,y,390,36,19,g.GOLD if id in x.badges else g.MUTED)
-		l.label(textlist[i],col,y+37,390,31,15,g.MINT)
+		var earned=id in x.badges
+		g.menu_rule(l.panel,Rect2(col,y,392,79),Color("173a48" if earned else "14253a"))
+		g.menu_rule(l.panel,Rect2(col,y,3,79),g.GOLD if earned else Color("354c63"))
+		var stamp=TextureRect.new()
+		stamp.texture=g.Silay.stamp("star" if earned else "case")
+		stamp.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		stamp.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		stamp.modulate=g.GOLD if earned else g.MUTED
+		g.place(stamp,Rect2(col+20,y+28,22,22))
+		l.panel.add_child(stamp)
+		l.label(l.pair(AWARDS[id],0),col+62,y+4,323,36,19,g.GOLD if earned else g.PAPER)
+		l.label(textlist[i],col+62,y+38,323,31,15,g.MINT)
 func settings():input.settings()
 
 const EXTRA_ENERGY=20

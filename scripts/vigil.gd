@@ -152,11 +152,6 @@ func slot_card(b,i,title,d):
 		var place=g.district.label(zone)
 		if int(run.get("room",-1))>=0:place=book.place(int(run.room))
 		second="%s    ·    %02d:%02d    ·    %s %dh %02dm"%[place,floori(minutes/60.),minutes%60,t("Oras","Played"),floori(seconds/3600.),floori(seconds/60.)%60]
-		if d.get("salina",{}).get("book",-1)==10 and d.get("city",{}).get("arc",-1)==18:
-			var number=41+int(run.get("episode",0))
-			if number>50:number=mini(60,51+int(run.get("eresa",{}).get("n",0)))
-			if int(run.get("eresa",{}).get("n",0))==10:number=mini(70,61+int(run.eresa.get("coast",0)))
-			info=info.replace("040    ·","%03d    ·"%number)
 		info=info.replace("    ·    ","   ·   ")
 	var pic=d.get("preview","")
 	var right=10
@@ -255,7 +250,16 @@ func options():
 		var names={"window":t("Screen","Display"),"gain":t("Liwanag","Brightness"),"type":t("Laki ng teksto","Reading size"),"flash":t("Pagkislap","Flashes"),"low":t("Magaan na graphics","Low graphics"),"danger":t("Lakas ng multo","Ghost speed"),"fatigue":t("Pagod","Stamina drain")}
 		var levels={"window":["1376 × 768","1152 × 648","1600 × 900","Fullscreen   [F11]"],"gain":["−15%","100%","+15%"],"type":["90%","100%","110%"],"danger":["75%","100%","125%"],"fatigue":["50%","100%","125%"]}
 		var value=(t("Oo","On") if prefs[k] else t("Hindi","Off")) if prefs[k] is bool else levels[k][prefs[k]]
-		btn(v,names[k]+"     ·     "+value,cycle.bind(k))
+		var change=btn(v,names[k],cycle.bind(k))
+		change.alignment=HORIZONTAL_ALIGNMENT_LEFT
+		change.tooltip_text=names[k]+"   ·   "+value
+		var reading=g.text(change,value,16,g.MINT)
+		reading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		reading.offset_right=-16
+		reading.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+		reading.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		reading.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		if prefs[k] is bool and not prefs[k]:reading.add_theme_color_override("font_color",g.MUTED)
 	btn(v,t("Pindutan at controller","Keys and controller"),g.ext.menu.bind(8))
 	btn(v,t("Tapos","Done"),g.close_modal,true)
 func cycle(k):

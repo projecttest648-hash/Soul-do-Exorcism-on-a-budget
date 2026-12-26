@@ -318,7 +318,7 @@ func show_menu() -> void:
 	card.name = "MenuCard"
 	var card_size := Vector2(472,594)
 	place(card,Rect2((ui.size-card_size)/2,card_size))
-	var frame := style(Color("#0a1d2bfc"),Color("#947d57"),0)
+	var frame := style(Color("#0d192bfc"),Color("#947d57"),0)
 	frame.set_corner_radius_all(8)
 	frame.set_border_width_all(2)
 	frame.shadow_color = Color("#030913a6")
@@ -347,8 +347,6 @@ func show_menu() -> void:
 	var start := button(actions,"BAGONG LARO",saves.show.bind("new"),true)
 	var resume := button(actions,"MAGPATULOY",saves.show.bind("load"))
 	resume.disabled = not saves.any_save()
-	resume.add_theme_stylebox_override("disabled",style(Color("#13282e"),Color("#2d464b"),12))
-	resume.add_theme_color_override("font_disabled_color",Color("#85989a"))
 	var controls := button(actions,"CONTROLS",vigil.controls)
 	var back := button(actions,"BALIK SA TITLE",show_title)
 	for b: Button in [start,resume,controls,back]:
@@ -1104,7 +1102,9 @@ func info(title: String, line: String, callback: Callable, clip := "") -> void:
 func pause_menu() -> void:
 	var v := mission.card("PAHINGA SANDALI",770)
 	v.add_theme_constant_override("separation",10)
-	text(v,"Naka-pause ang paglalakad. Balikan ang laro kapag handa ka na.",22)
+	var where:=text(v,kit.location()+"    ·    "+time_button.text+"    ·    "+life.t("Araw ","Day ")+str(life.state.day),18,MINT)
+	where.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	where.max_lines_visible=1
 	button(v,"BALIK SA LARO",close_modal,true)
 	Silay.glyph(button(v,"I-SAVE ANG PROGRESO",func(): save_progress(); close_modal()),"save")
 	var tools_row:=HBoxContainer.new()

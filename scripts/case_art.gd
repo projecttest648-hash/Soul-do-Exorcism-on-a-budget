@@ -69,6 +69,70 @@ func _draw() -> void:
 			box(-11,-4,22,6,Color("#55454b"))
 			for x in [-8,6]: box(x,-3,3,4,MINT)
 			box(-10,6,20,3,GOLD)
+		"recorder":
+			box(-10,-12,20,24,INK)
+			box(-9,-11,18,22,Color("506885"))
+			box(-6,-16,2,6,IVORY)
+			box(3,-14,4,4,GOLD)
+			box(-7,-8,14,6,INK)
+			box(-6,-7,12,4,MINT)
+			box(1,-7,1,4,Color("ba6649"))
+			for i in 3:box(-6,1+3*i,8,2,INK)
+			box(4,2,3,5,GOLD)
+		"lens":
+			box(-14,-8,28,18,INK)
+			box(-8,-11,11,4,INK)
+			box(-12,-6,24,4,Color("8faabc"))
+			box(-12,-2,24,10,Color("364963"))
+			box(-10,-5,5,2,IVORY)
+			box(8,-10,4,2,GOLD)
+			for r in [8,6,4]:draw_circle(Vector2(2,1),r,{8:INK,6:MINT,4:Color("183551")}[r])
+			box(0,-1,3,2,IVORY)
+		"torch":
+			box(-5,-3,10,17,INK)
+			box(-3,-2,6,14,Color("426176"))
+			box(-8,-10,16,10,INK)
+			box(-6,-8,12,6,Color("5c808e"))
+			box(-9,-12,18,5,INK)
+			box(-7,-11,14,3,IVORY)
+			box(-1,2,3,4,GOLD)
+			box(-3,9,6,2,MINT)
+		"grain","salt":
+			box(-7,-13,14,3,IVORY)
+			box(-5,-10,10,3,Color("966149"))
+			box(-9,-7,18,18,Color("b98451"))
+			box(-7,-7,13,17,Color("efc790") if kind=="grain" else Color("bbd4e3"))
+			box(-9,-3,18,10,Color("90513b") if kind=="grain" else Color("397286"))
+			for i in 3:box(-4+i*3,0+i%2,2,3,IVORY)
+		"egg":
+			for i in [0,1]:
+				var x=-4+i*9
+				draw_circle(Vector2(x,2),7,Color("b78155"))
+				draw_circle(Vector2(x,-2),6,IVORY)
+				box(x-4,-2,9,6,IVORY)
+			box(-12,6,24,4,Color("4a8991"))
+		"thread","wick":
+			box(-9,-10,18,20,Color("966149"))
+			box(-7,-8,14,16,Color("b44d4d") if kind=="thread" else Color("b7c4bd"))
+			for i in 4:box(-6,-7+i*4,10,2,Color("ff9480") if kind=="thread" else IVORY)
+			box(7,5,3,8,GOLD)
+		"ward":
+			for i in range(-11,12):
+				var w=12-absi(i)
+				box(-w,i,w*2,1,GOLD if w<=4 else Color("cb7745"))
+			box(-5,-1,10,2,IVORY)
+			box(-1,-5,2,10,IVORY)
+		"broth","silog":
+			box(-13,-3,26,10,Color("528e99"))
+			box(-9,6,18,3,MINT)
+			box(-13,-4,26,4,IVORY)
+			box(-10,-6,20,5,Color("db7d38"))
+			if kind=="silog":
+				draw_circle(Vector2(-4,-6),6,IVORY)
+				draw_circle(Vector2(-4,-6),3,GOLD)
+			else:
+				for x in [-5,2]:box(x,-12,2,4,IVORY)
+			box(5,-7,4,3,MINT)
 		"bread":
 			for x in [-6,5]:
 				draw_circle(Vector2(x,0),10,INK)

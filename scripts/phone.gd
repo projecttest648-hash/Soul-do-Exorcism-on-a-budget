@@ -83,6 +83,7 @@ func tick(dt):
 func open():
 	if g.mission.locked or g.life.match_game.active:return
 	g.quest_drawer.hide()
+	if is_instance_valid(g.gesture):g.gesture.perform("phone")
 	if incoming!="":
 		var who=incoming
 		stop_ring()

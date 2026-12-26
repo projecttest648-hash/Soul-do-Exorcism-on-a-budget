@@ -435,7 +435,15 @@ func hero():
 		var c=Color("#143944") if owned else Color("#17283e")
 		g.menu_rule(panel,Rect2(x,y,257,164),c)
 		g.menu_rule(panel,Rect2(x,y,257,2),g.MINT if owned else Color("#365462"))
-		label(pair(data,0),x+14,y+7,230,31,18,g.MINT if owned else g.PAPER)
+		var glyph=TextureRect.new()
+		glyph.texture=g.Silay.stamp(["heart","star","lamp","spirit","coin","person"][i])
+		glyph.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		glyph.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		glyph.modulate=g.GOLD if owned else (g.MUTED if blocked else g.MINT)
+		g.place(glyph,Rect2(x+14,y+13,20,20))
+		panel.add_child(glyph)
+		if i%2==1:g.menu_rule(panel,Rect2(x+127,y-12,3,12),g.MINT if not blocked else Color("3a526d"))
+		label(pair(data,0),x+47,y+7,197,31,18,g.MINT if owned else g.PAPER)
 		label(pair(data,2),x+14,y+37,229,71,15,g.MUTED)
 		var tag:String=t("Aktibo","Active") if owned else (t("Kailangan ","Needs ")+pair(SKILLS[i-1],0) if blocked else t("Kunin   ·   1 pt","Learn   ·   1 pt"))
 		btn(tag,x+12,y+112,232,learn.bind(i),owned,owned or blocked or state.skills.size()+g.ext.spent()>=level()-1)
@@ -451,14 +459,21 @@ func learn(i:int):
 	save()
 	open("hero")
 
+func tile_icon(key,x,y,span=54,lit=false):
+	var box=Rect2(x,y,span,span)
+	g.menu_rule(panel,box,g.MINT if lit else Color("354e68"))
+	g.menu_rule(panel,box.grow(-2),Color("164152") if lit else Color("102035"))
+	g.mission.item(panel,key,box.get_center(),span/42.0)
 func equipment():
 	label(t("Karga %d/6    ·    Gamitin ang napiling kagamitan sa pamamagitan ng [T].","Charge %d/6    ·    Press [T] near a trace to use your equipped tool.")%state.battery,0,68,805,54)
 	var details=[t("Makinig sa nakatagong boses.","Listen for hidden voices."),t("Kunan ang bakas na hindi nakikita.","Photograph hidden traces."),t("Bawasan ang takot at ilantad ang sulat.","Ease fear and expose writing.")]
 	for i in 3:
 		var y:=126+i*119
 		var rank:int=state.gear[i]
-		label(pair(TOOLS[i],0)+"   ·   "+str(rank)+"/3",0,y,346,37,20,g.MINT)
-		label(details[i],0,y+39,390,54,16)
+		tile_icon(["recorder","lens","torch"][i],1,y+9,70,state.tool==i)
+		label(pair(TOOLS[i],0),88,y,173,37,20,g.MINT)
+		for tier in 3:g.menu_rule(panel,Rect2(276+34*tier,y+17,29,6),g.GOLD if rank>tier else Color("354962"))
+		label(details[i],88,y+36,301,57,16)
 		btn(t("Suot","Equipped") if state.tool==i else t("Gamitin","Equip"),399,y+22,136,equip.bind(i),state.tool==i)
 		btn(t("Pinakamataas","Max rank") if rank==3 else t("Pagandahin","Upgrade")+"   ₱%d"%(rank*120),547,y+22,254,upgrade.bind(i),false,rank>=3 or g.coins<rank*120)
 		rule(y+105)
@@ -703,8 +718,9 @@ func shop():
 		var price_tag:=price(key)
 		var details=[t("Bilis sa 45 s, +36 lakas","Speed for 45 s, +36 energy"),t("+28 lakas","+28 energy"),t("+75 lakas, −10 takot","+75 energy, −10 fear"),t("−35 takot","−35 fear"),t("+3 karga","+3 charge")][i]
 		rule(y)
-		label(g.tr(ITEMS.ITEMS[key][1])+"   ×%d"%count,0,y+3,330,30,17,g.GOLD)
-		label(details,0,y+32,329,33,15,g.MUTED)
+		tile_icon(ITEMS.ITEMS[key][0],1,y+10,51,count>0)
+		label(g.tr(ITEMS.ITEMS[key][1])+"   ×%d"%count,68,y+3,251,30,17,g.GOLD)
+		label(details,68,y+32,251,33,15,g.MUTED)
 		btn(t("Bili","Buy")+" ₱%d"%price_tag,330,y+14,142,trade.bind(key,true),false,not trading() or g.coins<price_tag)
 		btn(t("Benta","Sell")+" ₱%d"%int(GOODS[key][0]/2),483,y+14,155,trade.bind(key,false),false,not trading() or count==0)
 		btn(t("Gamitin","Use"),650,y+14,146,consume.bind(key),count>0,count==0)
@@ -764,8 +780,17 @@ func routes():
 		var cost:=fare(area)
 		rule(y)
 		label(g.district.label(area),0,y,218,32,14,g.MINT if area==D.district(g.world.kind) else g.PAPER)
-		label((t("Tingnan sa mapa   [M]","Open the map   [M]") if area in D.NEW_STREETS else "   /   ".join(stops)),218,y,453,32,13,g.MUTED)
-		btn(t("Dito","Here") if same else (t("Libre","Free") if free else "₱%d"%cost),684,y+1,115,ride.bind(area),same,same or g.world.kind not in D.ROUTE or cost>g.coins or g.city.road.driving,31)
+		var full="  /  ".join(stops)
+		var summary=full
+		if area in D.NEW_STREETS:summary=t("Tingnan sa mapa   [M]","Open the map   [M]")
+		elif stops.size()>4:summary="  /  ".join(stops.slice(0,3))+"    +%d"%(stops.size()-3)
+		var destinations=label(summary,218,y,453,30,13,g.MUTED)
+		destinations.autowrap_mode=TextServer.AUTOWRAP_OFF
+		destinations.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		if full!=summary and full!="":
+			destinations.mouse_filter=Control.MOUSE_FILTER_PASS
+			destinations.tooltip_text=full
+		btn(t("Dito","Here") if same else (t("Libre","Free") if free else "₱%d"%cost),684,y+1,115,ride.bind(area),same,same or g.world.kind not in D.ROUTE or cost>g.coins or g.city.road.driving,28)
 	label(t("Lumabas para sumakay. Ang × ay sarado pa. Libre ang paglalakad.","Go outside to ride. × means locked. Walking is free."),0,576,790,39,15,g.MUTED)
 
 func fare(area:String) -> int:

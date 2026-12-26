@@ -305,7 +305,7 @@ func show_map(local:=false) -> void:
  var c:=Control.new()
  detail.add_child(c)
  var info:=place_info(selected)
- caption(c,info[0],Rect2(0,0,435,26),19,MINT)
+ caption(c,info[0],Rect2(0,0,450,32),18,MINT)
  caption(c,info[1],Rect2(0,34,450,72),16,PAPER)
  game.menu_rule(c,Rect2(475,2,1,94),Color("#3e5958"))
  var active_estate=game.vigil.estate.open() and game.vigil.estate.last_completed()<100

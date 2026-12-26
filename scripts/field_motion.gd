@@ -110,6 +110,13 @@ func _draw():
 	draw_line(Vector2(-6,5),Vector2(2,0),Color("241c26"),5)
 	draw_line(Vector2(-6,5),Vector2(2,0),Color("dfa56e"),3)
 	if motion=="talk":return
+	if motion=="phone":
+		draw_rect(Rect2(0,-12,10,16),Color("151626"))
+		draw_rect(Rect2(1,-11,8,13),Color("395276"))
+		draw_rect(Rect2(2,-10,6,10),Color("72dfd7"))
+		for y in [-8,-5]:draw_rect(Rect2(3,y,4,1),Color("285575"))
+		draw_rect(Rect2(-1,0,5,3),game.ext.skin_color(Color("e9b179")))
+		return
 	if motion in ["sip","eat","cell"]:
 		draw_set_transform(Vector2(12*side,roundf(-18-16*u)),-.37*u*side if motion=="sip" else 0.,Vector2(side,1))
 		if motion=="sip":

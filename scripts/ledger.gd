@@ -107,6 +107,24 @@ func any_save() -> bool:
   if not read_slot(i).is_empty(): return true
  return false
 
+# Resolve progress from this slot, even while another run is active.
+func case_number(d:Dictionary) -> int:
+ if int(d.get("quest",0))<12:return 1
+ if int(d.get("life",{}).get("q",0))<11:return 2
+ var q3=int(d.get("season",{}).get("q3",0))
+ if q3<7:return 3
+ if q3<10:return 4
+ var arc=int(d.get("city",{}).get("arc",-1))
+ if arc<18:return clampi(5+floori(arc/3.0),5,10)
+ var chapter=d.get("salina",{})
+ var run=d.get("gabi",{})
+ var estate=run.get("eresa",{})
+ var start=11
+ for count in [chapter.get("case",0),chapter.get("chapter",0),chapter.get("book",0),run.get("episode",0),estate.get("n",0),estate.get("coast",0),estate.get("radio",0),estate.get("uling",0),estate.get("finale",0)]:
+  if int(count)<10:return start+maxi(0,int(count))
+  start+=10
+ return 100
+
 func show(mode:String) -> void:
  var box=g.mission.card(t("Mga save","Save slots"),792)
  g.modal.name="SaveSlots"
@@ -116,11 +134,7 @@ func show(mode:String) -> void:
   var title:String=t("Bakante","Empty")
   if not data.is_empty():
    var life=data.get("life",{})
-   var ch:=2 if int(data.quest)>=12 else 1
-   if life.get("q",0)>=11:ch=4 if data.get("season",{}).get("q3",0)>=7 else 3
-   var arc=int(data.get("city",{}).get("arc",-1))
-   if arc>=0:ch=mini(10,5+floori(arc/3.0))
-   if arc==18:ch=mini(40,11+int(data.get("salina",{}).get("case",0))+int(data.get("salina",{}).get("chapter",0))+int(data.get("salina",{}).get("book",0)))
+   var ch:=case_number(data)
    title="%s    ·    %s    /    %s %d    ·    %03d    ·    ₱%d"%[str(data.get("name","")).left(16),g.tr(str(data.get("role","Raketero"))),t("Araw","Day"),int(life.get("day",1)),ch,int(data.get("coins",120))]
   if FileAccess.file_exists(path(i)) and read_file(path(i)).is_empty():
    title=t("Sirang save","Damaged save") if data.is_empty() else t("Reserba   ·   ","Backup   ·   ")+title
