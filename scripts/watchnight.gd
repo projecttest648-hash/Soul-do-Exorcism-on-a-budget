@@ -171,7 +171,7 @@ const ESTATE=[
 	["Isabel","Sa sala, naiwan ang himig na nagdurugtong kina Isabel at Luz.|A tune in the hall still binds Isabel and Luz.","Hintayin ang huling nota. Gumamit ng Tanglaw para makita ang daan.|Wait for the last note. Use Light to reveal the path."],
 	["Luz","Sa likod ng mga pinto sa itaas, paulit-ulit ang mga yapak niya.|Her steps echo behind the upstairs doors.","Huwag tumakbo sa tabi ng taguan. Lumayo bago tumigil.|Do not sprint past a hiding place. Break contact first."],
 	["Maniningil","May kapalit ang bawat pangalang naitala sa kasunduan.|Every name on the deed carries a price.","Ilag sa bugso. Asin para maputol ang pag-atake. Kumilos habang mahina ang bantay.|Dodge the wave. Salt interrupts the attack. Act while its guard is down."]]
-func guide(i=0):
+func guide(i=0,from_coast=false):
 	var records=g.life.cases
 	var unlocked=book.open()
 	var total=9 if unlocked else 6
@@ -217,10 +217,10 @@ func guide(i=0):
 		v.btn(card,t("Pakinggan","Listen"),g.mission.voice.speak.bind("laot197_"+str(n)))
 	v.note(card,clue)
 	var nav=v.row(card)
-	v.col(nav,t("Nauna","Previous"),guide.bind(i-1))
-	v.col(nav,t("Kasunod","Next"),guide.bind(i+1),true)
+	v.col(nav,t("Nauna","Previous"),guide.bind(i-1,from_coast))
+	v.col(nav,t("Kasunod","Next"),guide.bind(i+1,from_coast),true)
 	v.btn(card,t("Mga lumang tala","Town records"),g.life.open.bind("ghosts"))
-	v.btn(card,t("Bumalik","Back"),belt)
+	v.btn(card,t("Bumalik","Back"),book.tide.desk if from_coast else belt)
 
 func requests(page=0):
 	var people=g.life.neighbors

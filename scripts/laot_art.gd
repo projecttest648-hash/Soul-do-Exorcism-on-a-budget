@@ -501,7 +501,7 @@ func render(scene):
 		var speech=p(cast.LINES[n])
 		label(who+"     “"+speech+"”",344,325,12,PAPER,645)
 		label(action+"     "+(p("Tuloy|Continue") if c.intro else p("Mga tala|Case files")),344,353,12,GOLD)
-		if c.outro:label("+₱1,525    ·    +350 XP",344,373,10,MINT)
+		if c.awarded:label("+₱1,525    ·    +350 XP",344,373,10,MINT)
 	else:
 		label(help,344,321,11,MINT,640)
 		if not c.slots and not c.lost and not c.result and not (i==8 and c.step==2):

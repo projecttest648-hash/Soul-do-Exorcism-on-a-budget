@@ -135,7 +135,7 @@ func desk():
 	var r=v.row(card)
 	v.col(r,book.t("Mga tala sa laot","Coastal files")+"   %d / 10"%i,archive,false,i==0)
 	v.col(r,book.t("Hasyenda Eresa","Eresa Estate")+"   051–060",book.estate_files)
-	v.col(r,book.t("Gabay","Spirit guide"),book.town.guide.bind(9+mini(i,9)))
+	v.col(r,book.t("Gabay","Spirit guide"),book.town.guide.bind(9+mini(i,9),true))
 	v.btn(card,book.t("Isara","Close"),g.close_modal)
 
 func patch_tool(tool):
@@ -284,7 +284,7 @@ func connect_node(node):
 		return
 	link()
 
-func adventure(outro=false):
+func adventure(outro=false,awarded=false):
 	if outro:
 		if not book.finished():return
 	elif not here() or x.capture!=3 or x.shore==5:return
@@ -295,6 +295,7 @@ func adventure(outro=false):
 	field.name="LaotRun"
 	g.modal=field
 	g.ui.add_child(field)
+	field.awarded=awarded
 	field.start(self,outro)
 
 func link(wrong=false):
@@ -385,7 +386,7 @@ func resolve(i,j):
 	g.mission.sounds.play("bell145" if i==9 and j==0 else "release")
 	g.life.save()
 	if i==9:
-		adventure(true)
+		adventure(true,true)
 		return
 	var card=v.panel(title(i))
 	g.text(card,title(i+1),21,g.GOLD)

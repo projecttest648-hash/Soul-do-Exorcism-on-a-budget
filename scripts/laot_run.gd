@@ -23,6 +23,7 @@ var art=preload("res://scripts/laot_art.gd").new()
 var idx
 var stage
 var outro=false
+var awarded=false
 var line_id
 var intro=true
 var paused=false

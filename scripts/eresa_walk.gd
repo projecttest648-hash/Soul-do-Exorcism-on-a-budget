@@ -96,6 +96,11 @@ func change_room():
 	prompt()
 	queue_redraw()
 
+func alternate_key():
+	for code in [KEY_F,KEY_F2,KEY_F3,KEY_F6,KEY_F7,KEY_F8,KEY_F9]:
+		if code not in g.ext.input.bindings.slice(0,6) and code!=book.tide.pause_key():return code
+	return KEY_F
+
 func prompt():
 	if paused:
 		guide.text=book.t("Nakahinto    ·    Enter / A  Ituloy      Esc / B  Lumabas","Paused    ·    Enter / A  Resume      Esc / B  Leave")
@@ -103,10 +108,10 @@ func prompt():
 		return
 	var pad=book.v.hint(5)+" / A"
 	guide.text=book.p(trail[step][1])
-	keys.text=pad+book.t("  Gamitin     ·     Start  Hinto     ·     Esc / B  Bumalik","  Use     ·     Start  Pause     ·     Esc / B  Back")
+	keys.text=pad+book.t("  Gamitin","  Use")+"   ·   "+book.tide.pause_hint()+book.t("  Hinto   ·   Esc / B  Bumalik","  Pause   ·   Esc / B  Back")
 	if case_id in DECISIONS and step==trail.size()-1:
 		var options=DECISIONS[case_id]
-		keys.text=pad+"   "+book.p(options[0])+"        /        F / X   "+book.p(options[1])
+		keys.text=pad+"   "+book.p(options[0])+ "        /        "+OS.get_keycode_string(alternate_key())+" / X   "+book.p(options[1])
 	if case_id==5 and stage==1:
 		keys.text=pad+book.t("  Suriin     ·    Asul na arko sa kanan  /  Bodega","  Examine     ·    Blue arch at right  /  Storeroom")
 		if side_room:
@@ -126,8 +131,8 @@ func handle(e):
 	if e is InputEventKey and e.pressed and not e.echo:
 		use=e.keycode in [g.ext.input.bindings[5],KEY_ENTER]
 		back=e.keycode==KEY_ESCAPE
-		alt=e.keycode==KEY_F
-		pause_press=e.keycode==KEY_P
+		alt=e.keycode==alternate_key()
+		pause_press=e.keycode==book.tide.pause_key()
 	elif e is InputEventJoypadButton and e.pressed:
 		use=e.button_index==JOY_BUTTON_A
 		back=e.button_index==JOY_BUTTON_B

@@ -99,7 +99,7 @@ func handle(e):
 		return true
 	if not is_instance_valid(g.modal):return false
 	var slots=g.modal.get_node_or_null("CombatSlots")
-	if slots and slots.handle(e):return true
+	if slots and (g.modal.name!="LaotRun" or g.modal.playing()) and slots.handle(e):return true
 	if g.modal.name=="Haunt112" and e is InputEventJoypadButton:
 		g.ext.input.device=e.device
 		var codes={JOY_BUTTON_A:KEY_E,JOY_BUTTON_X:KEY_F,JOY_BUTTON_Y:KEY_P,JOY_BUTTON_B:KEY_ESCAPE,JOY_BUTTON_START:KEY_ESCAPE}

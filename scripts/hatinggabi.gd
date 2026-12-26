@@ -225,7 +225,10 @@ func end_page():
 	g.text(card,p(lines[d.final]),22,g.PAPER)
 	v.note(card,t("Sa mga saksi  ","Witnesses  ")+str(d.choices.count(0))+t("     ·     Sa pamilya  ","     ·     Families  ")+str(d.choices.count(1)))
 	if v.data.eresa.evidence.is_empty():v.estate.quote_line(card,"deed")
-	v.btn(card,v.estate.title(v.data.eresa.n),v.estate.desk,true)
+	var next_case=v.estate.title(v.data.eresa.n)
+	if v.estate.resolved():
+		next_case=t("Mga tala sa laot","Coastal files") if v.estate.finished() else v.estate.tide.title(v.data.eresa.coast)
+	v.btn(card,next_case,v.estate.desk,true)
 	v.btn(card,t("Balikan ang distrito","Return to the district"),silangan)
 	if v.estate.plus_ready():v.btn(card,"New Game +",g.ext.plus)
 	v.btn(card,t("Umuwi","Return home"),g.close_modal)

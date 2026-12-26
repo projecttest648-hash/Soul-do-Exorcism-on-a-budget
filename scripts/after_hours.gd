@@ -226,11 +226,20 @@ func start_hunt(random_event):
 	hazard=0.0
 	spirit.position=Vector2(350,148)
 	spirit.show()
-	var goal=Vector2(344,299)
-	for pt in [Vector2(266,278),Vector2(416,270),Vector2(344,298),Vector2(344,235)]:
-		if g.world.free_at(pt/S) and pt.distance_to(g.pos*S)>40:
-			goal=pt
-			break
+	var goal=Vector2.INF
+	# Both sides of the crossing stay on the bridge deck, clear of the river.
+	var candidates=[Vector2(266,278),Vector2(416,270),Vector2(344,298),Vector2(344,235)]
+	if g.world.kind=="bridge":
+		candidates=[Vector2(286,218),Vector2(402,218)]
+	for pt in candidates:
+		if not g.free_at(pt/S):continue
+		if not goal.is_finite() or pt.distance_to(previous)>goal.distance_to(previous):goal=pt
+		if goal.distance_to(previous)>40:break
+	if not goal.is_finite():
+		hunting=false
+		spirit.hide()
+		g.life.toast(t("Walang ligtas na taguan. Subukang muli.","No safe refuge. Try again."))
+		return
 	refuge=preload("res://scripts/apparition.gd").new()
 	refuge.variant=6
 	g.world.add_child(refuge)
@@ -294,7 +303,7 @@ func tick(dt):
 		elif seconds>1.4 and not watching:
 			if mode==3 and int(seconds/4.5)>int((seconds-dt)/4.5):
 				var second=Vector2(688-refuge.position.x,refuge.position.y)
-				if g.world.free_at(second/S):refuge.position=second
+				if second!=refuge.position and g.free_at(second/S):refuge.position=second
 			if mode==4:
 				spirit.hide()
 				if int(seconds/2)>int((seconds-dt)/2) and is_instance_valid(g.expansion.scene):
