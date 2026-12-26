@@ -13,6 +13,24 @@ var gust=0
 var breath=0.0
 var panic=false
 var spent=false
+var eyelids=false
+# Upper left pixel of each eye pair, relative to the grounded pose.
+const LIDS={
+	"Raketero":[Vector3i(-4,2,-40),Vector3i(-3,3,-38)],
+	"Albularyo":[Vector3i(-4,2,-40),Vector3i(-4,2,-38)],
+	"Drayber":[Vector3i(-5,2,-42),Vector3i(-5,2,-38)],
+	"Maya":[Vector3i(-3,3,-39),Vector3i(-3,3,-38)],
+	"Nico":[Vector3i(-4,3,-40),Vector3i(-4,3,-38)]}
+func blink():
+	var anchor=LIDS[g.player_role][int(g.quest_step>=g.Step.STORE)]
+	var skin=g.ext.skin_color(Color(g.DailyOutfit.COLORS[g.player_role][5]))
+	draw_set_transform(Vector2.ZERO,0.,Vector2.ONE/scale)
+	for x in [anchor.x,anchor.y]:
+		var h=4 if g.player_role in ["Drayber","Maya"] else 3
+		draw_rect(Rect2(x-1,anchor.z,4,h),skin)
+		draw_rect(Rect2(x-1,anchor.z+h-2,4,1),Color("4d2d27"))
+	draw_set_transform(Vector2.ZERO)
+
 
 func setup(game):
 	g=game
@@ -54,7 +72,10 @@ func tick(age):
 	panic=g.life.state.fear>=65 or g.city.cases.hunting or g.expansion.scene.omen>0
 	spent=g.life.state.energy<18
 	g.avatar.position.x=roundf(1.6*sin(age*37)) if panic else 0.0
-	g.avatar.scale.y=g.avatar.scale.x*(1.0+(.028*sin(age*8)-.025 if spent else 0.0))
+	var idle=g.avatar.frame%4==1 and g.gesture.momentum.length_squared()<.002
+	eyelids=idle and g.avatar.frame==1 and fposmod(age,4.37)>=4.21 and not panic
+	var rise=.014*sin(age*2.6) if idle and not g.vigil.prefs.low else 0.
+	g.avatar.scale.y=g.avatar.scale.x*(1.0+(.028*sin(age*8)-.025 if spent else rise))
 	queue_redraw()
 func bar(x,y,w,h,col):
 	draw_rect(Rect2(roundf(x),roundf(y),w,h),Color(col))
@@ -65,6 +86,7 @@ func _draw():
 		var baseline=g.frame_baseline(frame)
 		var dims=Vector2(64,64)/scale
 		draw_texture_rect_region(wet_sheet,Rect2(Vector2(-32,-baseline)/scale,dims),Rect2(frame%4*64,floori(frame/4.)*64,64,64))
+	if eyelids:blink()
 	if (gear!=2 or spread>0.) and g.facing!=0:
 		var dx=[0,9,-10,0][g.facing]
 		var width=17 if g.facing==3 else 9
@@ -74,7 +96,14 @@ func _draw():
 		bar(left,-29+lift,width,16,leather)
 		bar(left,-28+lift,width,6,leather.lightened(.25))
 		bar(left+2,-20+lift,width-4,5,leather.lightened(.12))
+		bar(left,-23+lift,width,1,leather.darkened(.42))
+		bar(left,-16+lift,width,2,leather.darkened(.23))
+		for edge in [left+1,left+width-3]:
+			bar(edge,-29+lift,2,14,leather.darkened(.28))
+			bar(edge,-27+lift,1,3,leather.lightened(.33))
+		bar(dx-2,-25+lift,5,6,"41292d")
 		bar(dx-1,-24+lift,3,4,"efc778")
+		bar(dx-1,-24+lift,3,1,"fff4bf")
 	if spread>0.:
 		var shades=g.DailyOutfit.COLORS[g.player_role]
 		var tint=Color(shades[0])

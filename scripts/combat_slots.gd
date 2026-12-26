@@ -60,6 +60,13 @@ const ICONS=[
 	["     ##  ","       # "," ######  ","         ","######## ","     #  #","      ## "],
 	["    *    ","    #    ","  # # #  ","*##*#*##*","  # # #  ","    #    ","    *    "]]
 
+# Five different silhouettes for the last slot, even after slot reordering.
+const SPECIAL={
+	"Raketero":["  ##  ## ","  ##  ## ","  ###### ","    **   ","   **    ","  ##     "," ##      "],
+	"Albularyo":["    *    ","   # #   ","  # * #  "," # *** # ","  # * #  ","   # #   ","    *    "],
+	"Drayber":["     #  *","    ##   "," ####*  *"," ###**   "," ####*  *","    ##   ","     #  *"],
+	"Maya":["   ###   ","   #*#   ","####*####","#*******#","####*####","   #*#   ","   ###   "],
+	"Nico":["  ***    ","    ##   ","     ##  "," ####### ","     ##  ","    ##   ","  ***    "]}
 const COUNT=6
 static func mount(parent,compact=false,game=null,arena=null,kind="estate"):
 	var bar=new()
@@ -84,35 +91,37 @@ func _draw():
 	draw_set_transform(Vector2.ZERO,0,Vector2(2,2))
 	cut(0,3,180,30,Color("07101bad"),6)
 	cut(0,0,180,31,Color("08101a"),6)
-	cut(1,1,178,29,Color("806448"),5)
-	cut(2,2,176,27,Color("182d34"),4)
+	cut(1,1,178,29,Color("4a667e"),5)
+	cut(2,2,176,27,Color("112037"),4)
 	for x in [2,176]:
 		draw_rect(Rect2(x,8,2,15),Color("af8459"))
 		draw_rect(Rect2(x,13,2,5),Color("ffe2a0"))
 	for j in COUNT:
 		var x=7+28*j
 		cut(x,3,26,26,Color("050d19"),4)
-		cut(x,3,26,25,Color("ae8757"),4)
+		cut(x,3,26,25,Color("e7bc78" if j==focus else "365472"),4)
 		cut(x+1,4,24,23,Color("394852"))
 		cut(x+2,5,22,21,Color("080f1d"))
 		cut(x+3,7,20,18,Color("0f1d29"))
 		draw_rect(Rect2(x+4,22,18,2),Color("162b37"))
-		draw_rect(Rect2(x+4,3,18,1),Color("ffd991"))
+		draw_rect(Rect2(x+4,3,18,1),Color("ffd991" if j==focus else "607a99"))
 		draw_rect(Rect2(x+4,26,18,1),Color("62757a"))
-		for dx in [2,22]:
-			for y in [5,24]:
-				draw_rect(Rect2(x+dx,y,2,2),Color("a67a50"))
-				draw_rect(Rect2(x+dx,y,1,1),Color("ffe8ad"))
+
 
 		if not g:continue
 		var id=order[j]
 		var ink=[Color("89e9cf"),Color("ffd371"),Color("d5e6fa"),Color("93bdff"),Color("9be99e"),Color("f0a3ad")][id]
 		if cool[id]>0 or PRICE[id]>g.life.state.energy:ink=ink.darkened(.6)
+		var pattern=ICONS[id] if id!=5 else SPECIAL[g.player_role]
 		for r in 7:
 			for k in 9:
-				var cell=ICONS[id][r][k]
-				if cell!=" ":draw_rect(Rect2(x+4+k*2,8+r*2,2,2),ink.lightened(.34) if cell=="*" else ink)
-		if cool[id]>0:draw_rect(Rect2(x+3,24,20.*cool[id]/delay(id),2),Color("62bfa6"))
+				var cell=pattern[r][k]
+				if cell==" ":continue
+				var px=x+6+k*2
+				var py=8+r*2
+				draw_rect(Rect2(px,py+1,2,2),ink.darkened(.6))
+				draw_rect(Rect2(px,py,2,2),ink.lightened(.36) if cell=="*" else ink)
+		if cool[id]>0:draw_rect(Rect2(x+3,24,20.*clampf(1.-cool[id]/delay(id),0.,1.),2),Color("76dbbf"))
 		else:
 			for pip in ranks[id]:draw_rect(Rect2(x+4+pip*4,24,3,1),ink)
 		if j==focus:draw_rect(Rect2(x,3,26,26),Color("f9d994"),false,1)
@@ -121,7 +130,10 @@ func _draw():
 	for j in COUNT:
 		var caption=str(ceili(cool[order[j]])) if cool[order[j]]>0 else str(j+1)
 		if cool[order[j]]>0:draw_rect(Rect2(21+56*j,16,38,30),Color("071326e8"))
-		draw_string(ThemeDB.fallback_font,Vector2(14+56*j,38 if cool[order[j]]>0 else 21),caption,HORIZONTAL_ALIGNMENT_CENTER if cool[order[j]]>0 else HORIZONTAL_ALIGNMENT_LEFT,52,18 if cool[order[j]]>0 else 13,Color.WHITE)
+		draw_string(ThemeDB.fallback_font,Vector2(14+56*j if cool[order[j]]>0 else 20+56*j,38 if cool[order[j]]>0 else 24),caption,HORIZONTAL_ALIGNMENT_CENTER if cool[order[j]]>0 else HORIZONTAL_ALIGNMENT_LEFT,52,18 if cool[order[j]]>0 else 12,Color.WHITE)
+	var fill=clampf(g.life.state.energy/maxf(1.,g.life.cap()),0.,1.)
+	draw_rect(Rect2(21,59,318,4),Color("301f32"))
+	draw_rect(Rect2(21,59,roundf(318*fill),4),Color("f7bb78" if fill<.25 else "81ddc1"))
 
 func setup(game,arena,kind):
 	g=game
@@ -427,6 +439,8 @@ func show_hits(c,at,time,ink):
 		if vulnerable>0.:c.draw_rect(Rect2(top+Vector2.ONE,Vector2(46.*vulnerable/3.,4)),Color("84ebcf"))
 	for h in hits:
 		var pos=(h[0]+Vector2(11,-39*(.75-h[2]))).round()
+		pos.x=clampf(pos.x,6.,649.)
+		pos.y=clampf(pos.y,44.,324.)
 		var tint=Color("ffd178") if h[3] else Color.WHITE
 		tint.a=clampf(h[2]*5.,0,1)
 		c.draw_string(ThemeDB.fallback_font,pos+Vector2(1,1),h[1],0,-1,11,Color(0,0,0,tint.a))

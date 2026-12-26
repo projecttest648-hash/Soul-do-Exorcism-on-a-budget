@@ -296,6 +296,9 @@ func _draw():
 	draw_rect(Rect2(688-half,659,half*2,2),Color("9d8556"))
 	if boss:
 		draw_rect(Rect2(409,113,558,11),Color("0b121e"))
+		for segment in 3:
+			var completed=segment<rank
+			draw_rect(Rect2(837+segment*36,130,31,6),Color("ecaa73") if completed else Color("40384c"))
 		var max_hearts=[4,3,2][book.v.prefs.danger]
 		draw_rect(Rect2(426,129,120,10),Color("091520"))
 		for j in max_hearts:
@@ -318,6 +321,13 @@ func _draw():
 		draw_line(stalker,aim,Color("d04b5944"),38)
 		draw_dashed_line(stalker,aim,Color("ff9479"),2.,8.)
 		draw_arc(aim,18,0,TAU,24,Color("ff9479"),2)
+		var forward=stalker.direction_to(aim)
+		if forward!=Vector2.ZERO:
+			var front=stalker.lerp(aim,.6)
+			for side in [-1,1]:
+				draw_line(front-forward.rotated(.6*side)*9.,front,Color("ffe2ab"),2.)
+		draw_rect(Rect2(aim-Vector2(1,7),Vector2(3,9)),Color("ffe3b2"))
+		draw_rect(Rect2(aim+Vector2(-1,4),Vector2(3,3)),Color("ffe3b2"))
 	for j in targets.size():
 		var center:Vector2=targets[j]
 		if j<step:

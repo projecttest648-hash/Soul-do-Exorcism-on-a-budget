@@ -252,7 +252,10 @@ func map_pouch() -> void:
 	bar(x+1,y+1,w-2,6,edge)
 	bar(x+1,y+1,w-2,3,canvas)
 	bar(x+1,y+1,w-2,1,Color("#8ca289"))
+	bar(x+2,y+5,w-4,1,canvas)
+	bar(x+1,y+6,w-2,1,edge.darkened(.3))
 	bar(x+int(w/2.0)-1,y+3,2,2,Color("#dea254"))
+	bar(x+int(w/2.0)-1,y+3,2,1,Color("#ffd38e"))
 	if side or back:
 		bar(x+2,y-2,w-4,2,INK)
 		bar(x+3,y-1,w-6,1,WHITE)

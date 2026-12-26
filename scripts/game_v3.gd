@@ -758,7 +758,7 @@ func update_sprite(moving: bool) -> void:
 	var tag:Label=actor.get_node("PlayerTag")
 	if world.passage:
 		world.passage.follow(actor,pos*Townsfolk.ROOM_SIZE,night_material)
-	tag.visible = actor.position.y+tag.position.y>=74.0
+	tag.visible = actor.position.y+tag.position.y>=74.0 and not (is_instance_valid(modal) and modal.name=="EresaHunt")
 	if tag.visible and is_instance_valid(indoor_residents):
 		var tag_box:=Rect2(actor.position+tag.position,tag.size)
 		var h:float=world.adult_height()*2.0

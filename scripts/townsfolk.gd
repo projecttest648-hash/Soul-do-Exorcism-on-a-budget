@@ -385,6 +385,7 @@ func update_people(delta: float, player: Vector2) -> void:
   if person.stopped:
    if person.feet.has_meta("at_home"):person.sprite.rotation=0.
    person.sprite.face(player-current)
+   person.sprite.rest(delta,true)
    continue
   if person.feet.has_meta("at_home"):
    var mode=person.feet.get_meta("at_home")
@@ -411,6 +412,7 @@ func update_people(delta: float, player: Vector2) -> void:
      person.sprite.rotation=-PI/2. if not home.mirrored else PI/2.
     else:person.sprite.face(Vector2.RIGHT if current.x<dest.x or (first!=home.mirrored and current.x==dest.x) else Vector2.LEFT)
     continue
+  person.sprite.rest(delta,false)
   if person.alarmed:continue
   if person.cover.is_finite():
    var shelter_at:=current.move_toward(person.cover,HumanWalk.SPEED*delta*1.4)
