@@ -106,32 +106,57 @@ func _draw():
 			if pant:draw_circle(Vector2(side*(11+11*u),-32-u*10),2.+u,Color(.81,.93,.97,(1.-u)*.55))
 	if left<=0:return
 	var u=sin(left*PI/.82)
-	draw_set_transform(Vector2(13*side,roundf(-17-11*u)),0,Vector2(side,1))
-	draw_line(Vector2(-6,5),Vector2(2,0),Color("241c26"),5)
-	draw_line(Vector2(-6,5),Vector2(2,0),Color("dfa56e"),3)
+	var eating=motion in ["sip","eat"]
+	var ink=Color("221a26")
+	var hand=game.ext.skin_color(Color("e9b179"))
+	# Bend the elbow towards the face. Position the hand and prop from the same wrist.
+	var wrist=Vector2(13,-17-roundf(11*u))
+	if eating:wrist=Vector2(14-roundf(9*u),-17-roundf(10*u))
+	elif motion=="clue":wrist=Vector2(12+roundf(4*u),-9-roundf(15*u))
+	draw_set_transform(Vector2.ZERO,0,Vector2(side,1))
+	var arm=PackedVector2Array([Vector2(8,-20),Vector2(11,-16-roundf(4*u)),wrist])
+	draw_polyline(arm,ink,5)
+	draw_polyline(arm,hand,3)
+	draw_set_transform(Vector2(wrist.x*side,wrist.y),0,Vector2(side,1))
 	if motion=="talk":return
 	if motion=="phone":
-		draw_rect(Rect2(0,-12,10,16),Color("151626"))
-		draw_rect(Rect2(1,-11,8,13),Color("395276"))
-		draw_rect(Rect2(2,-10,6,10),Color("72dfd7"))
-		for y in [-8,-5]:draw_rect(Rect2(3,y,4,1),Color("285575"))
-		draw_rect(Rect2(-1,0,5,3),game.ext.skin_color(Color("e9b179")))
+		draw_rect(Rect2(-1,-11,9,15),ink)
+		draw_rect(Rect2(0,-10,7,13),Color("395276"))
+		draw_rect(Rect2(1,-9,5,9),Color("72dfd7"))
+		for y in [-7,-5,-3]:draw_rect(Rect2(2,y,3,1),Color("285575"))
+		draw_rect(Rect2(-2,0,5,3),hand)
 		return
 	if motion in ["sip","eat","cell"]:
-		draw_set_transform(Vector2(12*side,roundf(-18-16*u)),-.37*u*side if motion=="sip" else 0.,Vector2(side,1))
 		if motion=="sip":
-			draw_rect(Rect2(1,-7,9,10),Color("2c1e21"))
-			draw_rect(Rect2(2,-6,7,8),Color("9fdada"))
-			draw_rect(Rect2(2,-7,7,2),Color("56392b"))
-			draw_rect(Rect2(9,-5,4,6),Color("9fdada"),false,1)
+			draw_set_transform(Vector2(wrist.x*side,wrist.y),-.42*u*side,Vector2(side,1))
+			draw_rect(Rect2(1,-4,5,6),ink)
+			draw_rect(Rect2(2,-3,3,4),Color("9fdada"),false,1)
+			draw_rect(Rect2(-5,-6,8,10),ink)
+			draw_rect(Rect2(-4,-5,6,8),Color("93cbd1"))
+			draw_rect(Rect2(-4,-5,6,1),Color("56392b"))
+			draw_rect(Rect2(-4,-4,2,6),Color("e5f7e8"))
 		elif motion=="eat":
-			draw_circle(Vector2(5,-2),6,Color("74381e"))
-			draw_circle(Vector2(5,-3),5,Color("eeb358"))
-			for i in 3:draw_rect(Rect2(2+2*i,-6,1,3),Color("fff4a0"))
+			draw_rect(Rect2(-5,-5,8,8),Color("6e3828"))
+			draw_rect(Rect2(-6,-3,10,4),Color("74381e"))
+			draw_rect(Rect2(-5,-3,8,4),Color("ce733c"))
+			draw_rect(Rect2(-4,-4,6,4),Color("f2b753"))
+			for i in 3:draw_rect(Rect2(-4+2*i,-4,1,2),Color("ffe89e"))
 		else:
-			draw_rect(Rect2(2,-10,7,13),Color("183444"))
-			draw_rect(Rect2(3,-8,5,8),Color("80e9bc"))
-			draw_rect(Rect2(4,-12,3,2),Color("d3b775"))
+			draw_rect(Rect2(-2,-10,7,13),Color("183444"))
+			draw_rect(Rect2(-1,-8,5,8),Color("80e9bc"))
+			draw_rect(Rect2(0,-12,3,2),Color("d3b775"))
+		draw_rect(Rect2(-2,0,5,5),ink)
+		draw_rect(Rect2(-1,0,4,3),hand)
+		return
+	if motion=="lamp":
+		draw_rect(Rect2(-2,-3,8,6),ink)
+		draw_rect(Rect2(-1,-2,7,3),Color("38676a"))
+		draw_rect(Rect2(2,-3,2,1),Color("e8b75f"))
+		draw_rect(Rect2(5,-5,5,10),ink)
+		draw_rect(Rect2(6,-4,3,8),Color("93aca4"))
+		draw_rect(Rect2(9,-3,2,6),Color("ffe8a6"))
+		draw_colored_polygon(PackedVector2Array([Vector2(11,-3),Vector2(33,-10),Vector2(33,10),Vector2(11,3)]),Color(1.,.86,.49,.19*u))
+		draw_rect(Rect2(-2,0,5,4),hand)
 		return
 	var paper=motion=="clue"
 	draw_rect(Rect2(0,-7,11,13),Color("101b28"))
@@ -147,4 +172,4 @@ func _draw():
 		draw_circle(Vector2(6,0),2,Color("fcce73") if motion=="lamp" else Color("9ee2ef"))
 		if u>.8 and game.vigil.prefs.flash:
 			for j in 5:draw_circle(Vector2(6,0),5+3*j,Color(.8,.97,1.,.09))
-	draw_rect(Rect2(-1,1,4,4),Color("e9b179"))
+	draw_rect(Rect2(-1,1,4,4),hand)
