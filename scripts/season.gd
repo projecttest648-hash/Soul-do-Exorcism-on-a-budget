@@ -25,7 +25,7 @@ func t(a,b):return l.t(a,b)
 func line(id):return LINES[id][int(g.language=="en")]
 func say(id):g.mission.voice.speak("v60_"+id)
 func reset():
-	x={"gender":0,"skin":0,"bag_tint":0,"errands":{},"arrears":0,"hard":1,"hair":0,"shirt":0,"charm":0,"ranks":[0,0,0],"rent_due":3,"electric":0,"water":0,"bank":0,"ride":0,"living":[],"visits":[],"goods":[0,0,0,0,0,0,0,0],"cool":0.0,"q3":0,"final":"","secret":false,"missteps":0,"runes":[],"badges":[],"contracts":[],"run":0,"jobs":[],"mem":0,"asked":[],"focus":0,"indoor":0,"q4":0,"vows":[],"favors":[],"gear":[],"bonus":0,"weather":-1,"paint":0}
+	x={"reply":-1,"gender":0,"skin":0,"bag_tint":0,"errands":{},"arrears":0,"hard":1,"hair":0,"shirt":0,"charm":0,"ranks":[0,0,0],"rent_due":3,"electric":0,"water":0,"bank":0,"ride":0,"living":[],"visits":[],"goods":[0,0,0,0,0,0,0,0],"cool":0.0,"q3":0,"final":"","secret":false,"missteps":0,"runes":[],"badges":[],"contracts":[],"run":0,"jobs":[],"mem":0,"asked":[],"focus":0,"indoor":0,"q4":0,"vows":[],"favors":[],"gear":[],"bonus":0,"weather":-1,"paint":0}
 	next_event=randf_range(60,105)
 	last_look=""
 func restore(data):

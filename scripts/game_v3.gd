@@ -424,6 +424,9 @@ func show_origin_intro() -> void:
 	pos = Vector2(50,58)
 	facing = 0
 	spawn_player()
+	if intro_index==0 and ext.x.reply>=0:
+		var note=life.t("Sino ang may hawak ng ikalawang pahina?","Who has the second page?") if ext.x.reply==0 else life.t("Tatlong talbog. Huwag lilingon.","Three bounces. Don’t look back.")
+		text(panel(ui,Rect2(865,90,470,58)),note,16,MINT)
 	var page: Array = origin().intro[intro_index]
 	dialogue(page[0],page[1],advance_intro)
 	audio.prologue(player_role,intro_index)
