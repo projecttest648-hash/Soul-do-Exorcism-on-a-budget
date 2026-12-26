@@ -246,6 +246,9 @@ func sync() -> void:
 		stride=0
 	screen=mode
 	location=place
+	if is_instance_valid(game.modal) and game.modal.name=="Daybreak":
+		track=game.modal.track
+		bed="empty" if track=="anino" else ("day" if track=="liwanag" else "kuliglig")
 	music.change(track)
 	air.change(bed)
 
@@ -278,5 +281,9 @@ func _process(delta:float) -> void:
 		if air.current=="kuliglig" and music.current!="himbing": target*=.40
 		target*=lerpf(.48,1.0,game.mission.power)
 	mood_gain=move_toward(mood_gain,target,delta*1.9)
+	if is_instance_valid(game.modal) and game.modal.name=="Daybreak" and game.modal.paused:
+		music.fade(delta,0.)
+		air.fade(delta,0.)
+		return
 	music.fade(delta,music_percent*.009*mood_gain*voice_gain)
 	air.fade(delta,fx_percent*.0027*lerpf(.53,1.0,voice_gain))

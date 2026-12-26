@@ -186,13 +186,24 @@ func finish(i,j):
 	g.mission.sounds.play("release")
 	var reward="+₱%d    ·    +%d XP"%[pay,xp]
 	if n==10:
-		epilogue(reward)
+		cinema(reward)
 		return
 	var card=v.panel(title(i))
 	v.note(card,title(n)+"   /   "+g.district.label(entrance()))
 	g.text(card,reward,22,g.GOLD)
 	v.btn(card,b.t("Susunod na kaso","Next case"),desk,true)
 	v.btn(card,b.t("Isara","Close"),g.close_modal)
+
+func cinema(reward=""):
+	if not b.plus_ready():return
+	g.close_modal()
+	if g.quest_drawer.visible:g.toggle_quest_drawer()
+	g.prompt.hide()
+	var movie=preload("res://scripts/daybreak.gd").new()
+	movie.name="Daybreak"
+	g.modal=movie
+	g.ui.add_child(movie)
+	movie.start(self,reward)
 
 func epilogue(reward=""):
 	if not b.plus_ready():return
@@ -202,6 +213,7 @@ func epilogue(reward=""):
 	v.note(card,b.p(["Sa labas, naghihintay ang mga saksi ni Lia.","Nasa labas ang mga pamilyang sinulatan ni Lia."][x.disclosure]+"|"+["Lia’s witnesses wait outside.","The families Lia wrote to wait outside."][x.disclosure]))
 	if reward!="":g.text(card,reward,18,g.GOLD)
 	v.btn(card,"New Game +",g.ext.plus,true)
+	v.btn(card,b.t("Balikan ang wakas","Replay ending"),cinema)
 	navigation(card)
 
 func archive(i):

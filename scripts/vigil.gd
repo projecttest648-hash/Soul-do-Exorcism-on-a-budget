@@ -98,6 +98,7 @@ func handle(e):
 		store()
 		return true
 	if not is_instance_valid(g.modal):return false
+	if g.modal.name=="Daybreak":return g.modal.handle(e)
 	var slots=g.modal.get_node_or_null("CombatSlots")
 	if slots and (g.modal.name!="LaotRun" or g.modal.playing()) and slots.handle(e):return true
 	if g.modal.name=="Haunt112" and e is InputEventJoypadButton:
