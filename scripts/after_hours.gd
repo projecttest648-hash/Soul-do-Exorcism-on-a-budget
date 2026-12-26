@@ -20,7 +20,12 @@ var hazard=0.0
 var optional=false
 var view
 var pending_photo:Image
-func t(a,b):return g.life.t(a,b)
+func t(a,b):
+	var line=g.life.t(a,b)
+	# Each prompt uses one action. A rebound H must not replace a Z key twice.
+	if "[H]" in line:return line.replace("[H]",g.vigil.hint(15))
+	if "[Z]" in line:return line.replace("[Z]",g.vigil.hint(24))
+	return line
 func s():return g.city.s
 func progress():return s().arc
 func active():return g.ext.x.q3>=10 and progress()>=0 and progress()<18
@@ -32,7 +37,7 @@ func stop_id():return ENTRIES[progress()][0] if active() else ""
 func at_stop():return active() and g.world.kind==stop_id()
 func objective():
 	if not active():return heading() if g.ext.x.q3>=10 else t("Tingnan ang mga kaso sa Q","Check cases in Q")
-	return ("%03d   /   "%(5+number()))+g.district.label(stop_id())+"    ·    "+(t("Gabi    [Z]","Night    [Z]") if progress()%3==1 else "[H]")
+	return ("%03d   /   "%(5+number()))+g.district.label(stop_id())+"    ·    "+(t("Gabi    [Z]","Night    [Z]") if progress()%3==1 else g.vigil.hint(15))
 func tracker():
 	if g.expansion.unlocked():g.expansion.tracker();return
 	var title=g.quest_drawer.find_child("QuestHeading",true,false)
@@ -46,7 +51,7 @@ func hint():
 	if not active():return ""
 	if progress()%3==1:return t("Sa gabi, kunan ang bakas sa gitna [Z]. ","At night photograph the center [Z]. ")+instruction()
 	if progress()%3==2:return t("Piliin ang sagot ayon sa naunang mga pahayag.","Use the witness accounts to answer.")
-	return t("Buksan ang H sa lokasyon upang makinig sa saksi.","Open H at the location to hear the witness.")
+	return t("Pindutin ang [H] sa lokasyon upang makinig sa saksi.","Press [H] at the location to hear the witness.")
 func instruction():
 	var notes=[
 		["Magtago sa may ilaw [E].","Hide by the light [E]."],
@@ -55,7 +60,7 @@ func instruction():
 		["Nagpapalit ng puwesto ang kublihan. Sundan ito [E].","Follow the moving refuge [E]."],
 		["Hindi siya kita. Pakinggan, lumayo at kumubli [E].","Invisible. Listen, move away and hide [E]."],
 		["Sa dilim lang puwedeng sumilong sa ilaw [E].","Hide by the light while the shadow fades [E]."]]
-	return g.life.pair(notes[0 if optional and hunting else number()],0)
+	return g.life.pair(notes[0 if optional and hunting else number()],0).replace("[E]",g.vigil.hint(5))
 func route():
 	if not active():return Vector2.INF
 	if at_stop():return Vector2(344,218)
@@ -343,7 +348,7 @@ func finish(success):
 		zoom.tween_callback(echo.queue_free)
 		g.mission.sounds.play("wind")
 		g.life.fright(30)
-		g.life.toast(t("Nasapian ka. Magpahinga muna.","Possessed. Rest for a while.") if optional else t("Nasapian ka. Bumalik at pindutin ang Z.","Possessed. Return and press Z to retry."))
+		g.life.toast(t("Nasapian ka. Magpahinga muna.","Possessed. Rest for a while.") if optional else t("Nasapian ka. Bumalik at pindutin ang [Z].","Possessed. Return and press [Z] to retry."))
 	elif optional:
 		g.life.fright(-15)
 		g.life.earn(15,1)

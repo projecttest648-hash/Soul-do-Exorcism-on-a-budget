@@ -65,16 +65,23 @@ func update_hint():
 	if failed>0:hint.text=file.book.t("Mahina ang signal. Hanapin ang luntiang ilaw.","Weak signal. Find the mint light.")
 	hint.modulate=MINT if aligned() else Color.WHITE
 
+func set_paused(value):
+	paused=value
+	if mode==1 and index in [3,6]:g.mission.voice.stream_paused=paused
+	update_hint()
+	if paused:hint.text=file.book.t("Nakahinto","Paused")+"    ·    "+file.pause_hint()+"   "+file.book.t("Ituloy","Resume")
+	queue_redraw()
+
+func _notification(what):
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_WINDOW_FOCUS_OUT] and is_instance_valid(g) and g.modal==self:
+		set_paused(true)
+
 func handle(e):
 	if e is InputEventJoypadButton or e is InputEventJoypadMotion:g.ext.input.device=e.device
 	var pad=e is InputEventJoypadButton and e.pressed
 	var key=e is InputEventKey and e.pressed and not e.echo
 	if (pad and e.button_index==JOY_BUTTON_START) or (key and e.keycode==file.pause_key()) or (paused and ((pad and e.button_index==JOY_BUTTON_A) or (key and e.keycode==KEY_ENTER))):
-		paused=not paused
-		if mode==1 and index in [3,6]:g.mission.voice.stream_paused=paused
-		update_hint()
-		if paused:hint.text=file.book.t("Nakahinto","Paused")+"    ·    "+file.pause_hint()+"   "+file.book.t("Ituloy","Resume")
-		queue_redraw()
+		set_paused(not paused)
 		return true
 	if (pad and e.button_index==JOY_BUTTON_B) or (key and e.keycode==KEY_ESCAPE):
 		if mode==1 and index in [3,6]:g.mission.voice.silence()

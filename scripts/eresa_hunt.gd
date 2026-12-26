@@ -94,8 +94,10 @@ func caption():
 		if pulse<=0 and phase!="warn":ui_text.text=book.t("Daanan ang nagliliwanag na tatak","Reach the glowing seal")
 		if wave>=0:ui_text.text=book.t("LUMAYO O TUMAKBO SALUBONG SA ALON","OUTRUN THE WAVE OR SPRINT THROUGH IT")
 		if transform_time>0.:ui_text.text=book.t("Nagpapalit ng anyo ang Maniningil…","The Collector changes form…")
+	if book.tide.pause_key()!=KEY_P and phase!="warn" and pulse<=0:
+		ui_text.text+="   ·   "+book.tide.pause_hint()+book.t(" Hinto"," Pause")
 	if banish>0:ui_text.text=book.t("NABASAG ANG TATAK","THE SEAL BREAKS")
-	if frozen:ui_text.text=book.t("Hinto    ·    P / Start   Ituloy    ·    Esc / B   Umatras","Paused    ·    P / Start   Resume    ·    Esc / B   Retreat")
+	if frozen:ui_text.text=book.t("Hinto    ·    %s   Ituloy    ·    Esc / B   Umatras","Paused    ·    %s   Resume    ·    Esc / B   Retreat")%book.tide.pause_hint()
 
 func handle(e):
 	var retreat=false
@@ -111,7 +113,7 @@ func handle(e):
 		retreat=e.button_index==JOY_BUTTON_B
 		proceed=e.button_index==JOY_BUTTON_A
 	if e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode==KEY_P and banish<=0:
+		if e.keycode==book.tide.pause_key() and banish<=0:
 			frozen=not frozen
 			slots.charging=false
 			caption()
@@ -130,7 +132,7 @@ func handle(e):
 	return e is InputEventKey or e is InputEventJoypadButton
 
 func _notification(what):
-	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and banish<=0 and is_instance_valid(ui_text):
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_WINDOW_FOCUS_OUT] and banish<=0 and is_instance_valid(ui_text):
 		if slots:slots.charging=false
 		frozen=true
 		caption()

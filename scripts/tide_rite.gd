@@ -56,6 +56,15 @@ func swing():
 	return sin(elapsed*2.35)
 func center():
 	return [-.45,.43,0.,.61,-.29,.24,-.61,0.][mini(step,7)]
+func set_paused(value):
+	paused=value
+	show_hint()
+	queue_redraw()
+
+func _notification(what):
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_WINDOW_FOCUS_OUT] and is_instance_valid(g) and g.modal==self:
+		set_paused(true)
+
 func handle(e):
 	var pad=e is InputEventJoypadButton and e.pressed
 	var key=e is InputEventKey and e.pressed and not e.echo
@@ -69,9 +78,7 @@ func handle(e):
 	var space=key and e.keycode==KEY_SPACE and KEY_SPACE not in g.ext.input.bindings.slice(0,4)
 	var use=click_action or space or (pad and e.button_index==JOY_BUTTON_A) or (key and e.keycode in [g.ext.input.bindings[5],KEY_ENTER])
 	if (key and e.keycode==tide.pause_key()) or (pad and e.button_index==JOY_BUTTON_START) or (paused and use):
-		paused=not paused
-		show_hint()
-		queue_redraw()
+		set_paused(not paused)
 		return true
 	if paused:return true
 	if path==1 and boat!=Vector2i(8,0):

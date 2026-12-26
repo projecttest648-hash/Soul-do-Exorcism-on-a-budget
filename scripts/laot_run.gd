@@ -70,6 +70,7 @@ func start(coast,final):
 		intro=false
 		speak(11)
 		return
+	resume_puzzle()
 	if chase() or boss():
 		slots=preload("res://scripts/combat_slots.gd").mount(self,false,g,self,"coast")
 		slots.visible=false
@@ -112,6 +113,47 @@ func show_note():
 	if pos<3 and fposmod(clock,.76)<.59:return BELLS[pos]
 	return -1
 
+# Keep partial work in the active slot. Only durable choices survive a reload.
+func resume_puzzle():
+	var saved=file.x.get("puzzle",{})
+	# A partial solution belongs only to the current investigation, never a chase or boss.
+	if stage!=0 or saved.get("case",-1)!=idx:
+		file.x.puzzle={}
+		return
+	pick=int(saved.pick)
+	var progress=int(saved.progress)
+	match idx:
+		1:marks=progress
+		4:
+			step=progress
+			for j in step:marks|=1<<TABLE[j]
+		5:
+			marks=progress
+			seen=int(saved.seen)
+			step=int(marks==7)
+		6:digits=[floori(progress/100.),floori(progress/10.)%10,progress%10]
+		7:step=progress
+
+func remember_puzzle():
+	if not playing() or stage!=0 or idx not in [1,4,5,6,7]:return
+	var progress=step
+	if idx in [1,5]:progress=marks
+	if idx==6:progress=digits[0]*100+digits[1]*10+digits[2]
+	if progress==0 and pick==0 and seen==-1:
+		file.x.puzzle={}
+		return
+	file.x.puzzle={"case":idx,"pick":pick,"progress":progress,"seen":seen}
+
+func set_paused(value):
+	paused=value
+	if slots:slots.charging=false
+	g.mission.voice.stream_paused=value
+	queue_redraw()
+
+func _notification(what):
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_WINDOW_FOCUS_OUT] and is_instance_valid(g) and g.modal==self:
+		set_paused(true)
+
 func handle(e):
 	var key=e is InputEventKey and e.pressed and not e.echo
 	var pad=e is InputEventJoypadButton and e.pressed
@@ -121,16 +163,15 @@ func handle(e):
 	if pad:g.ext.input.device=e.device
 	if (pad and e.button_index==JOY_BUTTON_B) or (key and e.keycode==KEY_ESCAPE):
 		g.mission.voice.stream_paused=false
+		if not file.x.get("puzzle",{}).is_empty():g.life.save()
 		file.desk()
 		return true
 	if (pad and e.button_index==JOY_BUTTON_START) or (key and e.keycode==file.pause_key()) or (paused and ((pad and e.button_index==JOY_BUTTON_A) or (key and e.keycode==KEY_ENTER))):
-		paused=not paused
-		if slots:slots.charging=false
-		g.mission.voice.stream_paused=paused
-		queue_redraw()
+		set_paused(not paused)
 		return true
 	if paused:return true
-	var ok=(key and e.keycode in [KEY_ENTER,KEY_SPACE,g.ext.input.bindings[5]]) or (pad and e.button_index==JOY_BUTTON_A)
+	var space=key and e.keycode==KEY_SPACE and KEY_SPACE not in g.ext.input.bindings.slice(0,4)
+	var ok=space or (key and e.keycode in [KEY_ENTER,g.ext.input.bindings[5]]) or (pad and e.button_index==JOY_BUTTON_A)
 	if intro or lost or outro or result:
 		if ok or tap:
 			if lost:file.adventure()
@@ -168,6 +209,7 @@ func handle(e):
 		else:pick=posmod(pick+([-4,-1,4,1] if idx==4 else [-1,-1,1,1])[d],count_items())
 		g.mission.sounds.play("paper",-10,1.25)
 	if ok:choose()
+	if ok or d>=0:remember_puzzle()
 	return true
 
 func count_items():return 8 if idx==4 else (4 if idx==1 else 3)
@@ -232,6 +274,7 @@ func choose():
 
 func checkpoint(value):
 	if not playing() or not file.here() or idx!=file.x.coast or file.x.capture!=3:return
+	file.x.puzzle={}
 	file.x.shore=value
 	g.life.save()
 	g.mission.sounds.play("release",-5,1.06)

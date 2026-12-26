@@ -122,6 +122,12 @@ func prompt():
 		else:title.text="056    ·    "+page
 
 
+func _notification(what):
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_WINDOW_FOCUS_OUT] and is_instance_valid(g) and g.modal==self and is_instance_valid(guide):
+		paused=true
+		prompt()
+		queue_redraw()
+
 func handle(e):
 	if e is InputEventJoypadMotion or e is InputEventJoypadButton:g.ext.input.device=e.device
 	var use=false

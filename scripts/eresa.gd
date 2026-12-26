@@ -22,7 +22,7 @@ func setup(owner):
 	town.setup(self)
 
 func fresh():
-	return {"n":0,"evidence":[],"trial":0,"ending":-1,"trail":-1,"memories":0,"relics":0,"coast":0,"capture":0,"verdict":-1,"calm_until":0,"ranks":[1,1,1,1,1,1],"slots":[0,1,2,3,4,5],"last_hide":0,"search_until":0,"errors":0,"haunt":0,"cleansed":0,"photos":0,"exposed":0,"shore":0,"bonds":0,"shop":0,"burn":0.,"pairs":0,"album":{},"daily":town.defaults()}
+	return {"n":0,"evidence":[],"trial":0,"ending":-1,"trail":-1,"memories":0,"relics":0,"coast":0,"capture":0,"verdict":-1,"calm_until":0,"ranks":[1,1,1,1,1,1],"slots":[0,1,2,3,4,5],"last_hide":0,"search_until":0,"errors":0,"haunt":0,"cleansed":0,"photos":0,"exposed":0,"shore":0,"puzzle":{},"bonds":0,"shop":0,"burn":0.,"pairs":0,"album":{},"daily":town.defaults()}
 
 func restore(record):
 	tide.board_case=-1
@@ -33,6 +33,9 @@ func restore(record):
 	record.album=record.get("album",{})
 	var current=fresh()
 	for key in current:
+		if key=="puzzle":
+			record.puzzle=record.get("puzzle",{})
+			continue
 		if key in ["daily","burn","album"]:continue
 		if key in ["ranks","slots"]:record[key]=record.get(key,current[key]).map(func(i):return int(i))
 		elif key!="evidence":record[key]=int(record.get(key,current[key]))
@@ -90,6 +93,14 @@ func valid(record,episode):
 	if record.get("exposed",0)==1 and (i!=10 or coast not in [1,4,7] or capture&1):return false
 	if not g.saves.whole(record.get("shore",0),0,5):return false
 	var shore=int(record.get("shore",5 if record.get("pairs",0)>0 else 0))
+	var puzzle=record.get("puzzle",{})
+	if not puzzle is Dictionary:return false
+	if not puzzle.is_empty():
+		if shore!=0 or capture!=3 or coast not in [1,4,5,6,7]:return false
+		if puzzle.size()!=4 or not g.saves.whole(puzzle.get("case"),coast,coast):return false
+		if not g.saves.whole(puzzle.get("pick"),0,{1:3,4:7}.get(coast,2)):return false
+		if not g.saves.whole(puzzle.get("progress"),0,{1:15,4:7,5:7,6:999,7:2}[coast]):return false
+		if not g.saves.whole(puzzle.get("seen"),-1,2):return false
 	if shore>0 and (i!=10 or coast>=10 or capture!=3):return false
 	if shore==4:return false
 	if shore in [1,2,3] and not (coast==9 or (coast==1 and shore==1)):return false
