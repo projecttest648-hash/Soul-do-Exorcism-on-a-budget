@@ -12,8 +12,9 @@ var torso:Node2D
 var palette:=0
 var shirt:Color
 var dry_color:Color
+var gust:=0
 
-static func equip(actor:Sprite2D, wet:bool, tint:int) -> void:
+static func equip(actor:Sprite2D, wet:bool, tint:int, breeze:=0) -> void:
 	var pose=actor.get_node_or_null("Payong")
 	if not wet:
 		if pose!=null:
@@ -23,12 +24,16 @@ static func equip(actor:Sprite2D, wet:bool, tint:int) -> void:
 			pose.queue_free()
 		return
 	if pose!=null:
+		if pose.gust!=breeze:
+			pose.gust=breeze
+			pose.queue_redraw()
 		if pose.palette!=tint or pose.torso.material!=actor.material:
 			pose.palette=tint
 			pose.refresh()
 		return
 	pose=new()
 	pose.name="Payong"
+	pose.gust=breeze
 	pose.palette=tint
 	pose.wearer=actor
 	pose.dry_color=actor.self_modulate
@@ -54,7 +59,7 @@ func paint_body() -> void:
 	body(torso,wearer.frame)
 
 func _draw() -> void:
-	held(self,wearer.frame,palette,shirt)
+	held(self,wearer.frame,palette,shirt,false,Color.TRANSPARENT,1.,gust)
 
 static func part(c:CanvasItem,cell:Vector2,x:int,y:int,width:int,height:int,dy:int=0) -> void:
 	var piece:=Rect2(x,y,width,height)
@@ -76,7 +81,7 @@ static func body(c:CanvasItem,frame:int) -> void:
 	else:
 		# Leave the free arm moving. Remove only the hand on the carrying side.
 		part(c,cell,0,0,64,31)
-		part(c,cell,0 if side==0 else 24,31,40,13)
+		part(c,cell,24 if side==0 else 0,31,40,13)
 		part(c,cell,0,44,64,20)
 
 static func block(c:CanvasItem,x:int,y:int,w:int,h:int,col:Color) -> void:
@@ -86,77 +91,66 @@ static func stroke(c:CanvasItem,a:Vector2,b:Vector2,tint:Color,width:float) -> v
 	c.draw_line(a,b,tint,width,false)
 
 static func grip(frame:int) -> Vector2:
-	var side:=int(frame/4.0)%4
-	var step:=stride(frame)
-	var sign_x:=-1 if side==1 or side==3 else 1
-	var reach:=16 if side in [1,2] else 13
-	return Vector2(sign_x*(reach+step),-24-absi(step))
-
-static func held(c:CanvasItem,frame:int,tint:int,shirt_color:Color,shared:=false) -> void:
 	var facing:=int(frame/4.0)%4
-	var model:=int(frame/16.0)
-	var skin:Color=SKIN[model]
+	var step:=stride(frame)
+	# Anatomical right. The far wrist peeks out in front of the left profile.
+	return Vector2([-14,-17,17,14][facing]+step,-23-absi(step))
+
+static func held(c:CanvasItem,frame:int,tint:int,shirt_color:Color,shared:=false,complexion:=Color.TRANSPARENT,spread:=1.,gust:=0) -> void:
+	var facing:=int(frame/4.0)%4
+	var skin:Color=SKIN[int(frame/16.0)] if complexion.a==0 else complexion
 	var hand:=grip(frame)
 	var d:=signi(int(hand.x))
-	var step:=stride(frame)
-	var up:=-absi(step)
+	var rise:=-absi(stride(frame))
 	var profile:=facing in [1,2]
-	var shoulder:=Vector2(-d if profile else d*8,-30+up)
-	var elbow:=Vector2(2*d if profile else 10*d,-19+up)
-	# The shaft leans inward from the fist, never from a fixed screen offset.
-	var peak:=Vector2(d*((-4 if shared else 8)+step),-74+up)
-	var joint:=Vector2(hand.x-3*d,-58+up)
-	var metal:=Color("#e7dec3")
-	var sleeve:=shirt_color
-	if profile:
-		# Cover the old lowered wrist with the side seam of the shirt.
-		var seam_x:=-6 if d>0 else 0
-		block(c,seam_x,-24+up,6,10,sleeve.darkened(.30))
-		block(c,seam_x,-16+up,6,2,sleeve.darkened(.48))
-		block(c,seam_x,-14+up,6,2,EDGE)
-		block(c,-7 if d>0 else 5,-23+up,2,10,EDGE)
-	# Sleeve, elbow, wrist. The front grip sits in front of the metal shaft.
-	stroke(c,shoulder,elbow,EDGE,9)
-	stroke(c,elbow,hand,EDGE,8)
-	c.draw_circle(elbow,4.6,EDGE)
-	stroke(c,shoulder,elbow,skin.darkened(.26),6)
-	stroke(c,elbow,hand,skin,6)
-	c.draw_circle(elbow,3.0,skin.darkened(.16))
-	stroke(c,elbow+Vector2(0,-2),hand+Vector2(0,-2),skin.lightened(.24),1.5)
-	var cuff:=shoulder.lerp(elbow,.58)
-	c.draw_circle(shoulder,5.2,EDGE)
-	stroke(c,shoulder,cuff,EDGE,10)
-	c.draw_circle(shoulder,3.9,sleeve)
-	stroke(c,shoulder,cuff,sleeve,7)
-	block(c,int(shoulder.x)-2,int(shoulder.y)-3,4,2,sleeve.lightened(.19))
-	stroke(c,shoulder+Vector2(-d*3,0),cuff+Vector2(-d*3,0),sleeve.darkened(.28),2)
-	stroke(c,cuff+Vector2(-3,0),cuff+Vector2(3,0),sleeve.lightened(.22),2)
-	stroke(c,hand,joint,EDGE,4)
-	stroke(c,hand,joint,metal,1.8)
-	var x:=int(hand.x)
+	var w:=int(hand.x)
 	var y:=int(hand.y)
-	# Curved wooden handle, with knuckles wrapping over the grip.
-	block(c,x-2,y-4,4,12,EDGE)
-	block(c,x-1,y-3,2,10,Color("#ae6336"))
-	block(c,x-1 if d>0 else x-5,y+6,7,4,EDGE)
-	block(c,x+3 if d>0 else x-6,y+4,3,4,EDGE)
-	block(c,x if d>0 else x-4,y+7,5,1,Color("#e69547"))
-	c.draw_circle(hand,4.9,EDGE)
-	c.draw_circle(hand,3.55,skin.darkened(.28))
-	c.draw_circle(hand+Vector2(0,-1),2.9,skin)
-	block(c,x-2,y-3,4,1,skin.lightened(.44))
-	block(c,x-2 if d>0 else x,y,3,1,skin.darkened(.26))
-	block(c,x-3 if d>0 else x+1,y-2,3,2,skin.lightened(.23))
-	canopy(c,peak,tint,shared)
+	var peak:=Vector2((0 if not shared else -5*d)+gust,-80+rise)
+	var joint:=Vector2(w-d+gust,-64+rise)
+	# Handle runs through the palm. Keep the metal outside the face.
+	stroke(c,hand,joint,EDGE,3)
+	stroke(c,hand,joint,Color("d9cdb2"),1)
+	stroke(c,joint,peak,EDGE,2)
+	if facing==2:
+		block(c,-6,-25+rise,8,11,shirt_color.darkened(.25))
+		block(c,-5,-15+rise,7,2,EDGE)
+	var shoulder:=Vector2(0 if profile else d*7,-28+rise)
+	var elbow:=Vector2(d*(4 if profile else 10),-17+rise)
+	if facing==1:
+		# The near arm is free. Only show the part beyond the silhouette.
+		elbow=Vector2(-7,-19+rise)
+	else:
+		var cuff:=shoulder.lerp(elbow,.55).round()
+		stroke(c,shoulder,elbow,EDGE,7)
+		stroke(c,shoulder,elbow,skin.darkened(.24),5)
+		stroke(c,shoulder,cuff,EDGE,8)
+		stroke(c,shoulder,cuff,shirt_color,6)
+		block(c,int(cuff.x)-3,int(cuff.y),6,2,shirt_color.darkened(.28))
+		block(c,int(shoulder.x)-2,int(shoulder.y)-1,4,2,shirt_color.lightened(.18))
+	stroke(c,elbow,hand,EDGE,6)
+	stroke(c,elbow,hand,skin.darkened(.24),4)
+	stroke(c,elbow+Vector2.UP,hand+Vector2.UP,skin,3)
+	block(c,w-1,y-3,3,11,EDGE)
+	block(c,w,y-2,1,9,Color("ba6f39"))
+	block(c,w-1 if d>0 else w-5,y+6,7,3,EDGE)
+	block(c,w if d>0 else w-4,y+7,5,1,Color("dda15a"))
+	# Square stepped knuckles, thumb and a one-pixel cuff shadow.
+	block(c,w-3,y-2,7,5,EDGE)
+	block(c,w-2,y-3,5,7,EDGE)
+	block(c,w-2,y-2,5,5,skin.darkened(.28))
+	block(c,w-2,y-2,5,3,skin)
+	block(c,w-1,y-2,3,1,skin.lightened(.31))
+	block(c,w-2 if d>0 else w+1,y,2,2,skin)
+	canopy(c,peak,tint,shared,spread)
 
-static func canopy(c:CanvasItem,peak:Vector2,tint:int,shared:bool=false) -> void:
+static func canopy(c:CanvasItem,peak:Vector2,tint:int,shared:bool=false,spread:=1.) -> void:
 	var x:=int(peak.x)
 	var y:=int(peak.y)
 	var shell:Color=SHADE[tint]
 	var light:Color=SUN[tint]
-	var w:=42 if shared else 33
+	var w:=roundi(lerpf(7.,42. if shared else 33.,spread))
 	# Shadow under the scalloped rim and the ribs meeting at the ferrule.
-	var span:=roundi(w*.64)
+	var span:=maxi(8,roundi(w*.64))
 	for j in 3:
 		var mid:=x+(j-1)*span
 		var half:=roundi(span*.5)
@@ -168,6 +162,7 @@ static func canopy(c:CanvasItem,peak:Vector2,tint:int,shared:bool=false) -> void
 	for j in radii.size():
 		var r:=roundi(radii[j]*w/33.0)
 		var seam:=roundi((j+2)*w/52.0)
+		r=maxi(3,r)
 		block(c,x-r,y+j,2*r+1,1,EDGE)
 		if j==0:continue
 		block(c,x-r+2,y+j,2*r-3,1,shell.lightened(.09) if j<8 else shell)
@@ -179,9 +174,9 @@ static func canopy(c:CanvasItem,peak:Vector2,tint:int,shared:bool=false) -> void
 			var rib:=roundi((r+seam)*.62)
 			block(c,x-rib,y+j,1,1,shell.darkened(.28))
 			block(c,x+rib,y+j,1,1,shell.darkened(.38))
-		if j in [4,5,6,7,8]:block(c,x-r+5,y+j,5,1,shell.lightened(.33))
+		if w>20 and j in [4,5,6,7,8]:block(c,x-r+5,y+j,5,1,shell.lightened(.33))
 	block(c,x-2,y-4,5,6,EDGE)
 	block(c,x-1,y-3,2,3,Color("#c4cac7"))
 	block(c,x-4,y+4,4,2,light.lightened(.35))
 	block(c,x-9,y+12,3,1,light.lightened(.28))
-	block(c,x+15,y+10,2,1,light.lightened(.16))
+	block(c,x+mini(15,w-4),y+10,2,1,light.lightened(.16))

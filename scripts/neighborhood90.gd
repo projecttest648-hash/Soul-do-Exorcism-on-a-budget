@@ -202,7 +202,7 @@ func advance(dt):
 		if (wet or raining) and is_instance_valid(g.population):
 			for person in g.population.people:
 				var under_roof=person.cover.is_finite() and person.feet.position.distance_to(person.cover)<1.0
-				Rain.equip(person.sprite,wet and not under_roof,posmod(person.profile,5))
+				Rain.equip(person.sprite,wet and not under_roof,posmod(person.profile,5),gear.gust)
 		raining=wet
 	if is_instance_valid(g.population):
 		if street and (w.downpour or was_storm):g.population.rain_stops(w.downpour,shed)

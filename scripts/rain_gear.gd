@@ -4,6 +4,12 @@ var g
 var tag
 var tag_y
 var gear=0
+var spread=0.
+var prev_time=-1.
+var dry_sheet
+var wet_sheet
+var dry_tint:Color
+var gust=0
 var breath=0.0
 var panic=false
 var spent=false
@@ -19,7 +25,31 @@ func setup(game):
 func tick(age):
 	var indoors=g.ext.view.roof if is_instance_valid(g.ext.view) else g.world.is_indoor()
 	gear=g.expansion.x.gear if not (indoors or g.city.road.driving) else 0
-	tag.position.y=tag_y-(19 if gear==1 else 0)
+	var dt=clampf(age-prev_time,0.,.1)
+	spread=move_toward(spread,float(gear==1),dt*4.6)
+	prev_time=age
+	var storm=is_instance_valid(g.ext.view) and g.ext.view.level>=2
+	gust=roundi(3.+2.*sin(age*4.)) if storm and not g.vigil.prefs.low else 0
+	tag.position.y=tag_y-roundf(26*spread)
+	if spread>0. and dry_sheet!=g.avatar.texture:
+		if dry_sheet==null:dry_tint=g.avatar.self_modulate
+		dry_sheet=g.avatar.texture
+		if g.quest_step<g.Step.STORE:
+			var base=g.DailyOutfit.new().build(g.player_role,g.tex(g.sheet_file(g.player_role)),true)
+			wet_sheet=g.ext.dress(base)
+		else:
+			var pixels=dry_sheet.get_image()
+			for i in 16:
+				var row=floori(i/4.)
+				var origin=Vector2i(i%4*64,row*64)
+				var start=0 if row<2 else 40
+				pixels.fill_rect(Rect2i(origin+Vector2i(start,31),Vector2i(24,14)),Color.TRANSPARENT)
+			wet_sheet=ImageTexture.create_from_image(pixels)
+		g.avatar.self_modulate.a=0.
+	elif spread==0. and dry_sheet!=null:
+		g.avatar.self_modulate=dry_tint
+		dry_sheet=null
+		wet_sheet=null
 	breath=age
 	panic=g.life.state.fear>=65 or g.city.cases.hunting or g.expansion.scene.omen>0
 	spent=g.life.state.energy<18
@@ -31,7 +61,11 @@ func bar(x,y,w,h,col):
 func _draw():
 	var frame=g.avatar.frame
 	var lift=-abs(Rain.stride(frame))
-	if gear!=2 and g.facing!=0:
+	if spread>0. and wet_sheet:
+		var baseline=g.frame_baseline(frame)
+		var dims=Vector2(64,64)/scale
+		draw_texture_rect_region(wet_sheet,Rect2(Vector2(-32,-baseline)/scale,dims),Rect2(frame%4*64,floori(frame/4.)*64,64,64))
+	if (gear!=2 or spread>0.) and g.facing!=0:
 		var dx=[0,9,-10,0][g.facing]
 		var width=17 if g.facing==3 else 9
 		var left=dx-floori(width*.5)
@@ -41,9 +75,12 @@ func _draw():
 		bar(left,-28+lift,width,6,leather.lightened(.25))
 		bar(left+2,-20+lift,width-4,5,leather.lightened(.12))
 		bar(dx-1,-24+lift,3,4,"efc778")
-	if gear==1:
-		Rain.held(self,frame,1,Color(g.DailyOutfit.COLORS[g.player_role][0]))
-	if gear==2:
+	if spread>0.:
+		var shades=g.DailyOutfit.COLORS[g.player_role]
+		var tint=Color(shades[0])
+		if g.ext.x.shirt:tint=Color(["ffffff","baddec","da633f","6bc5aa","ffc75d","bb9be5","e287aa","778e47","32829a"][g.ext.x.shirt])
+		Rain.held(self,frame,1,tint,false,g.ext.skin_color(Color(shades[5])),spread,gust)
+	elif gear==2:
 		var edge=Color("#302233")
 		for i in 18:
 			var width=9+floori(i*.25)

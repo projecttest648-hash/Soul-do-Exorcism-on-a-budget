@@ -36,7 +36,8 @@ var back: bool
 var stride: int
 var bob: int
 
-func build(who: String, original: Texture2D) -> Texture2D:
+var umbrella_row=-1
+func build(who: String, original: Texture2D, umbrella:=false) -> Texture2D:
 	role=who
 	var c: Array=COLORS[role]
 	shirt=Color(c[0])
@@ -48,6 +49,7 @@ func build(who: String, original: Texture2D) -> Texture2D:
 	skin_shade=Color(c[6])
 	var faces := original.get_image()
 	for row in range(4):
+		umbrella_row=row if umbrella else -1
 		back=row==3
 		side=row==1 or row==2
 		for frame in range(4):
@@ -155,6 +157,7 @@ func leg(sign_x: int, far: bool) -> void:
 	shoe(foot,floor_y,far)
 
 func arm(sign_x: int, far: bool) -> void:
+	if umbrella_row>=0 and sign_x==(-1 if umbrella_row<2 else 1):return
 	var swing := stride*sign_x
 	var shoulder := sign_x*7 if not side else 1
 	var elbow := sign_x*10 if not side else shoulder+4*swing
