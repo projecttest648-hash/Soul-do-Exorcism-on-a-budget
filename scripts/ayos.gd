@@ -292,7 +292,16 @@ func school():
 							item("lesson",x+dx,y,54,22)
 							item("seat",x+dx,y+21,23,11,shade)
 					else:
-						for dx in [-40,40]:b.desk(x+dx,y,lab)
+						if lab=="lab" and y==203:
+							var bench=preload("res://scripts/clinical_art.gd").new()
+							bench.kind="lab"
+							bench.position=Vector2(x,y)
+							bench.z_index=y
+							w.add_child(bench)
+							w.solids.append(Rect2(x-47,y-25,94,26))
+							w.contact_shadow(bench.position,Vector2(54,5),.28)
+						else:
+							for dx in [-40,40]:b.desk(x+dx,y,lab)
 			"clinic":
 				if left:prop(w.ORIGIN_PROPS,4,outer,145,71,67,55,20)
 				else:signboard("dispensary",outer,146,"",73,18)
@@ -313,7 +322,9 @@ func school():
 					prop(w.INTERIOR,5,outer,147,64,64,44,19)
 				if left and id=="101":signboard("desk",x,222,b.tr("Tanggapan").to_upper(),136,28)
 				elif lab=="archive":item("rack",x,222,71,20)
-				elif id=="104":briefing(x,209)
+				elif id=="104":
+					if left:briefing(x,209)
+					else:item("reader",x,211,111,23)
 				else:desk(x,209)
 				if id in ["104","502"]:desk(x,285)
 				elif id=="404":briefing(x,289)
@@ -330,7 +341,9 @@ func school():
 					for dx in [-33,33]:item("seat",x+dx,297,23,11,shade)
 					plant(x-68,202,true)
 				else:
-					for y in [204,285]:briefing(x,y)
+					for y in [204,285]:
+						if y==204 and left and id=="201":item("reader",x,y,112,23)
+						else:briefing(x,y)
 			"cafe","kitchen":
 				prop(w.INTERIOR,1,inner,147,96,69,76,23)
 				if left:prop(w.PROPS,3,outer,151,62,73,41,33)

@@ -14,6 +14,7 @@ var driver:Sprite2D
 var walk_points:Array[Vector2]=[]
 var service_area := Rect2()
 var host_path:Array[Vector2]=[]
+var unit
 var room_bounds := Rect2(105,102,478,243)
 const S := Vector2(688,384)
 const OUTDOOR_BOUNDS := Rect2(24,30,640,338)
@@ -191,7 +192,7 @@ func is_indoor() -> bool:
 func adult_height() -> float:
 	if wild: return MANOR_HEIGHT if wild.in_manor() else 32.0
 	if not is_indoor(): return ADULT_HEIGHT
-	if D.patient(kind) or kind in D.HOSPITAL or kind=="doctor_office":return HOME_HEIGHT
+	if D.hospital_interior(kind):return HOME_HEIGHT
 	if kind in ["apartment","maya_home","albularyo_home","driver_home","nico_home","rivera","santos","reyes","navarro","dizon","flores","marin","agbay","lim","hall","store","hardware","junk","hospital"]:
 		return HOME_HEIGHT
 	# These sites use distant scenery or vehicles instead of the room furniture set.
@@ -441,7 +442,7 @@ func room(which: String, shell_only:=false) -> void:
 		exits.exit=Vector2(344,338)
 		place_names.exit="Lumabas"
 		return
-	if kind in ["triage_er","doctor_office"] or kind in D.HOSPITAL:
+	if kind in D.UNITS or D.restroom(kind) or kind in ["triage_er","doctor_office"] or kind in D.HOSPITAL:
 		exits.exit=Vector2(344,338)
 		place_names.exit="Lumabas"
 		return

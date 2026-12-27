@@ -166,7 +166,7 @@ func train():
 	g.life.save()
 	h.community.pets()
 func bandage():
-	if g.world.kind not in ["hospital","triage_er","doctor_office"] or not x.injury or not g.ext.spend(20):return
+	if g.world.kind not in ["hospital","triage_er","doctor_office","med_opd"] or not x.injury or not g.ext.spend(20):return
 	x.injury=0
 	g.life.save()
 	h.community.clinic()

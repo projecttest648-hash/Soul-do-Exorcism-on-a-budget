@@ -64,6 +64,12 @@ func fit_rooms(w) -> void:
 	w.furnishing(w.PROPS,0,point(Vector2(144,184)),Vector2(86,98),Vector2(74,82))
 	if family:
 		w.npc_positions[room_id]=Vector2(309,180)
+		var keepsake=preload("res://scripts/clinical_art.gd").new()
+		keepsake.kind="token"
+		keepsake.variant=FAMILY.find(room_id)
+		keepsake.position=point(Vector2(225,282))
+		keepsake.z_index=322
+		w.add_child(keepsake)
 	else:
 		w.rest_point(point(Vector2(170,188)))
 	work_corner(w)

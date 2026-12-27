@@ -5,6 +5,7 @@ const D=preload("res://scripts/district_data.gd")
 func populate(key: String, map, host_id: int) -> void:
  setup(map)
  # The screening rooms have reserved seats and no roaming crowd.
+ if key in D.UNITS or D.restroom(key):return
  if key in D.SCREENS or key in ["ligaya_2f","campo_lane"]:return
  if key=="cinema":
   var clerk=D.ROOMS[key]
@@ -26,7 +27,8 @@ func populate(key: String, map, host_id: int) -> void:
    return
   if not map.host_path.is_empty():
    var actor:int={"municipio":5,"kapehan":3,"civil":7,"treasury":4,"welfare":5,"permits":0,"engineering":2,"mayor":5}.get(key,look)
-   if D.patient(key):actor=D.look(key)
+   if key=="precinct":actor=HumanWalk.Look.EDDIE
+   elif D.patient(key):actor=D.look(key)
    elif key=="doctor_office":actor=HumanWalk.Look.NENA
    elif key in D.HOSPITAL or key=="triage_er":actor=5
    add_host(actor,map.host_path,data[2],data[3],"district_host",56.0)
@@ -36,7 +38,7 @@ func populate(key: String, map, host_id: int) -> void:
     people[0].feet.get_child(0).hide()
     return
    dress(people[0].sprite,(index*7)%NEIGHBORS.size())
-   people[0].sprite.material.set_shader_parameter("shirt",Color("e3faf6" if key=="doctor_office" else ("f7ead6" if key!="kapehan" else "bc7654")))
+   people[0].sprite.material.set_shader_parameter("shirt",Color("3e6587" if key=="precinct" else "e3faf6" if key=="doctor_office" else ("f7ead6" if key!="kapehan" else "bc7654")))
    return
   if key=="botika":
    var counter:Vector2=map.npc_positions.botika
@@ -73,7 +75,8 @@ func add_host(id: int, route: Array[Vector2], who: String, line: String, action:
  person.reach = reach
 
 func visitors(h:int) -> int:
- if D.patient(area) or area in ["triage_er","doctor_office"]:return 0
+ if D.patient(area) or D.restroom(area) or area in D.UNITS or area in ["triage_er","doctor_office"]:return 0
+ if area in ["net","precinct"]:return 1 if 8<=h and h<20 else 0
  if area in D.HOSPITAL:
   if area=="hospital":return 2 if h>=7 and h<19 else 1
   return 1 if h>=9 and h<18 else 0
@@ -82,7 +85,7 @@ func visitors(h:int) -> int:
 func at_clear_spot(p: Vector2, passing:=false) -> bool:
  if area in ["church","wing_church"] and absf(p.x-344)<44:return false
  if area in ["cemetery","wing_cemetery"] and absf(p.x-344)<41:return false
- if area in D.HOSPITAL and (p.y<168 or absf(p.x-344)<35):return false
+ if area in D.HOSPITAL and (p.y<168 or absf(p.x-344)<35 or p.distance_to(Vector2(550,241))<46):return false
  if area in D.LUNTIAN and D.LIFT_ZONE.grow(12).has_point(p):return false
  return super.at_clear_spot(p,passing)
 

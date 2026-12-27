@@ -48,6 +48,8 @@ static func furnish(builder):
 		w.room_bounds=Rect2(86,168,516,177)
 		w.place_names.exit="Downstairs to 1F" if en else "Bumaba sa 1F"
 		for i in 4:w.exits[D.SCREENS[i]]=Vector2(177+125*i,171)
+		Details.piece(w,"access",572,246,"REEL",38,8)
+		w.exits.wing_cinema=Vector2(564,259)
 		for x in [108,580]:
 			builder.pot(Vector2(x,306),true)
 	else:

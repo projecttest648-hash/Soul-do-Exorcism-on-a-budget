@@ -8,12 +8,24 @@ const NAMES={"police":["Blotter","Police records"],"hospital":["Gamutan","Treatm
 var fx
 var pulse=0.
 var previous=-1
+var ward_chats={}
+const CELIA={
+	"hello":["Kumusta ang pakiramdam mo?","How are you feeling?"],
+	"injury":["Tingnan natin ang pilay mo. Puwede kitang bendahan dito.","Let’s look at that sprain. I can bandage it here."],
+	"ill":["Maupo ka muna. Libre ang konsulta at may pamalit tayong damit.","Have a seat. The consultation is free and we have dry clothes for you."],
+	"fine":["Maayos ang pakiramdam mo. Magpahinga muna bago umalis.","You seem well. Rest a little before heading out."],
+	"water":["Uhaw ka na. May libreng tubig sa tabi ng mga upuan.","You look thirsty. There’s free water near the chairs."],
+	"food":["Mukhang gutom ka na. Kumain ka muna bago umalis.","You look hungry. Eat something before you leave."],
+	"rest":["Pagod na pagod ka na. Magpahinga ka muna rito.","You look exhausted. Take a moment to rest here."],
+	"round":["Dadalawin ko muna ang mga pasyente. May doktor din sa emergency room.","I'm making my rounds. There’s another doctor in the emergency room."]
+}
 func defaults():
+	ward_chats.clear()
 	pulse=0
 	previous=-1
-	return {"chapter":0,"phase":0,"fate":-1,"wallets":{},"receipts":{},"wetness":0,"ill":false,"pet":"","fed":0,"film":false,"tickets":0,"report":0,"arcade_day":0,"call_day":0,"answered":false,"cleanup":0}
+	return {"last_shift":0,"chapter":0,"phase":0,"fate":-1,"wallets":{},"receipts":{},"wetness":0,"ill":false,"pet":"","fed":0,"film":false,"tickets":0,"report":0,"arcade_day":0,"call_day":0,"answered":false,"cleanup":0}
 func valid(data):
-	var limits={"tickets":15,"chapter":10,"phase":2,"wetness":100,"fed":99999999,"report":7,"arcade_day":99999999,"call_day":99999999,"cleanup":60}
+	var limits={"last_shift":99999999,"tickets":15,"chapter":10,"phase":2,"wetness":100,"fed":99999999,"report":7,"arcade_day":99999999,"call_day":99999999,"cleanup":60}
 	for key in limits:
 		if not g.saves.whole(data.get(key,0),0,limits[key]):return false
 	var chapter=data.get("chapter",0)
@@ -94,13 +106,15 @@ func prompt(key,line):
 func near(p):
 	var w=g.world
 	var id=w.kind
+	if id=="precinct" and p.distance_to(Vector2(481,167))<31:return prompt("med:records",t("Talaan ng ebidensiya","Evidence registry"))
 	if id=="apartment_map":
 		for k in HOMES:
 			if p.distance_to(HOMES[k])<26:return prompt(k,g.district.label(k))
 	if active() and id!="palengke" and p.distance_to(route())<=26:return prompt("case101",title())
+	if w.unit and w.unit.near(self,p):return true
 	if Ligaya.near(self,p):return true
 	if id!="cinema" and id in COUNTERS and p.distance_to(COUNTERS[id])<27:return prompt("local101",h.pair(NAMES[id],0))
-	if id in D.HOSPITAL and D.LIFT_ZONE.has_point(p):return prompt("ward_lift","Elevator   1F – 4F")
+	if id in D.HOSPITAL and D.LIFT_ZONE.has_point(p):return prompt("ward_lift","Elevator   B1 – RF")
 	if id=="triage_er" and p.distance_to(Vector2(210,157))<34:return prompt("er_care","Emergency")
 	if id in FLOORS and D.LIFT_ZONE.has_point(p):return prompt("lift101","Elevator   1F – 5F")
 	if w.downpour and g.nearby in D.VENDORS:return prompt("storm101",t("Sarado dahil sa bagyo","Closed for the storm"))
@@ -109,6 +123,8 @@ func weather_closure(action):
 	return action in ["kapehan","botika","hardware","store","vendor90"] and g.world.downpour and action!=g.ext.target() and action!=g.city.cases.stop_id() and action!=g.mission.destination()
 func interact(action):
 	var id=g.world.kind
+	if id=="precinct" and action=="med:records":records();return true
+	if g.world.unit and g.world.unit.interact(self,action):return true
 	if Ligaya.interact(self,action):return true
 	if action=="er_care" and id=="triage_er":clinic();return true
 	if action=="case101":case_page();return true
@@ -132,12 +148,25 @@ func ward_lift():
 	var v=h.card(t("Ospital ng San Isidro","San Isidro Hospital"))
 	for i in 4:
 		var label=t("Resepsiyon at gamutan","Reception and treatment") if i==0 else t("Mga silid ","Rooms ")+"%d01 – %d04"%[i+1,i+1]
-		h.btn(v,"%dF    ·    "%(i+1)+label,go.bind(D.HOSPITAL[i],D.LIFT_LANDING),false,g.world.kind==D.HOSPITAL[i])
+		h.btn(v,"%dF    ·    "%(i+1)+label,take_lift.bind(D.HOSPITAL[i]),false,g.world.kind==D.HOSPITAL[i])
+	for dest in ["med_base","med_roof"]:
+		var label=("B1    ·    "+t("Morgue at imbakan","Morgue and storage")) if dest=="med_base" else ("RF    ·    "+t("Bubong","Rooftop"))
+		h.btn(v,label,take_lift.bind(dest),false,g.world.kind==dest)
 	h.btn(v,t("Isara","Close"),g.close_modal)
+func take_lift(dest):
+	if not g.world.unit:return
+	var stop=g.world.unit.night.lift_stop(dest)
+	go(stop,D.LIFT_LANDING)
+	if dest!=stop:
+		g.info(t("Sumabit ang elevator","The lift shudders"),t("Hindi ito ang pinili mong palapag. May huminga sa likod mo. Pindutin ulit ang elevator.","Wrong floor. A breath behind you. Call the lift again."),g.close_modal)
 func contact(id):
+	if id=="precinct":records();return true
+	if D.patient(id):
+		g.world.unit.converse(self)
+		return true
 	if id in ["triage_er","doctor_office"]:clinic();return true
-	if D.patient(id) or (id in D.HOSPITAL and id!="hospital"):
-		g.info(D.ROOMS[id][2],D.ward_line(id,t("tl","en")=="en"),g.close_modal,id if D.patient(id) else "")
+	if id in D.HOSPITAL and id!="hospital":
+		g.info(D.ROOMS[id][2],D.ward_line(id,t("tl","en")=="en"),g.close_modal)
 		return true
 	if id in HOMES:family(id);return true
 	if id in FLOORS.slice(2):lift();return true
@@ -231,20 +260,24 @@ func lift():
 	h.btn(v,t("Isara","Close"),g.close_modal)
 func clinic():
 	var doctor=g.world.kind=="doctor_office"
-	var v=h.card(D.ROOMS.doctor_office[2] if doctor else t("Ospital   ·   Triage","Hospital   ·   Triage"))
+	var key="fine"
+	if x.injury:key="injury"
+	elif x.heat or x.ill or x.wetness>0:key="ill"
+	elif g.city.s.thirst<=25:key="water"
+	elif g.city.s.hunger<=25:key="food"
+	elif g.life.state.energy<=20:key="rest"
+	var v=h.card(D.ROOMS.doctor_office[2] if doctor else t("Ospital   ·   Triage","Hospital   ·   Triage"),"celia_"+key if doctor else "")
 	if doctor:
-		var report=t("Maayos ang pakiramdam mo. Magpahinga muna bago umalis.","You seem well. Rest a little before heading out.")
-		if x.injury:report=t("Tingnan natin ang pilay mo. Puwede kitang bendahan dito.","Let’s look at that sprain. I can bandage it here.")
-		elif x.heat or x.ill or x.wetness>0:report=t("Maupo ka muna. Libre ang konsulta at may pamalit tayong damit.","Have a seat. The consultation is free and we have dry clothes for you.")
-		g.text(v,report,18)
+		g.text(v,h.pair(CELIA[key],0),18)
+		h.note(v,t("Lakas  ","Energy  ")+str(int(g.life.state.energy))+" / "+str(g.life.cap()))
 	h.note(v,vitals())
 	if x.injury:h.btn(v,t("Lunasan ang pilay   ₱20","Treat sprain   ₱20"),h.iv.bandage,false,g.coins<20)
 	h.btn(v,t("Konsulta at tuyong damit   ·   Libre","Consultation and dry clothes   ·   Free"),treat.bind(false))
-	if not doctor:h.btn(v,t("Emergency   ·   ₱60    Buong lakas at tubig","Emergency   ·   ₱60    Full energy and hydration"),treat.bind(true),true,g.coins<60)
+	if not doctor and g.world.kind!="med_opd":h.btn(v,t("Emergency   ·   ₱60    Buong lakas at tubig","Emergency   ·   ₱60    Full energy and hydration"),treat.bind(true),true,g.coins<60)
 	h.btn(v,t("Isara","Close"),g.close_modal)
 func treat(emergency):
-	if g.world.kind not in ["hospital","triage_er","doctor_office"]:return
-	if emergency and (g.world.kind=="doctor_office" or not g.ext.spend(60)):return
+	if g.world.kind not in ["hospital","triage_er","doctor_office","med_opd"]:return
+	if emergency and (g.world.kind in ["doctor_office","med_opd"] or not g.ext.spend(60)):return
 	x.ill=false
 	x.heat=false
 	x.wetness=0

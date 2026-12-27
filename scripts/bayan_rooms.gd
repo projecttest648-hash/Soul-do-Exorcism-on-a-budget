@@ -23,6 +23,7 @@ static func lobby(b):
 	w.service_area=Rect2(143,242,126,27)
 	w.furnishing(w.INTERIOR,5,Vector2(80,238),Vector2(59,66),Vector2(31,19))
 	w.furnishing(w.INTERIOR,5,Vector2(110,238),Vector2(59,66),Vector2(31,19))
+	K.piece(w,"queue_no",80,204)
 	for x in [435,523]:
 		w.furnishing(w.ORIGIN_PROPS,5,Vector2(x+15,242),Vector2(81,65),Vector2(68,29))
 	w.furnishing(w.INTERIOR,7,Vector2(617,242),Vector2(45,55),Vector2(26,17))

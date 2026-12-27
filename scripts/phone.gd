@@ -144,7 +144,10 @@ func camera():
 	var midnight=g.game_minutes<180
 	var active=is_instance_valid(g.ext.view) and g.ext.view.haunted>0.
 	var seen=g.quest_step>=g.Step.STORE and (active or (g.time_button.is_night and (midnight or g.quiet_night() or g.world.wild!=null)))
-	if seen:
+	if g.world.unit:
+		seen=g.world.unit.night.camera_available()
+		if seen:g.world.unit.night.on_camera(frame)
+	elif seen:
 		var figure=preload("res://scripts/apparition.gd").new()
 		figure.variant=2 if midnight else 1
 		figure.position=Vector2(139 if g.pos.x>50 else 362,167)

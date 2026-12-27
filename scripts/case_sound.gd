@@ -3,7 +3,7 @@ extends Node
 const HZ := 22050
 var cache := {}
 
-const PROCEDURAL := ["sms","knock","ball","horn","key","paper","flicker","wind","appear","bell145","static145","eresa_piano","estate_step","arc189","crack189","counter189","step189","drop189"]
+const PROCEDURAL := ["ward_beep","ward_cry","sms","knock","ball","horn","key","paper","flicker","wind","appear","bell145","static145","eresa_piano","estate_step","arc189","crack189","counter189","step189","drop189"]
 var level := .8
 
 func set_level(value:float) -> void:
@@ -35,7 +35,7 @@ func play(cue: String, trim:=0.0, pitch:=1.0) -> AudioStreamPlayer:
 func synth(cue: String) -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = cue.hash()
-	var length: float = {"eresa_piano":1.38,"sms":0.49,"horn":0.92,"wind":2.0,"flicker":0.45,"appear":1.2}.get(cue,0.35)
+	var length: float = {"ward_cry":2.9,"ward_beep":.18,"eresa_piano":1.38,"sms":0.49,"horn":0.92,"wind":2.0,"flicker":0.45,"appear":1.2}.get(cue,0.35)
 	var pcm := PackedByteArray()
 	var samples := int(length*HZ)
 	pcm.resize(samples*2)
@@ -46,6 +46,12 @@ func synth(cue: String) -> AudioStreamWAV:
 		var a := t*TAU
 		var s := 0.0
 		match cue:
+			"ward_beep":s=.21*sin(910*a)*smoothstep(0.,.012,t)
+			"ward_cry":
+				var sob=pow(maxf(0.,sin(5.6*t)),.6)
+				air=lerpf(air,n,.08)
+				var phase=a*286.+33.*sin(4.9*t)+.87*sin(t*38.)
+				s=(.28*sin(phase)+.16*sin(phase*2.)+.11*sin(phase*3.)+air*.31)*sob*sin(PI*t/length)
 			"arc189":
 				air=lerpf(air,n,.11+.55*sin(t*8.))
 				s=air*.63*sin(PI*minf(1.,t/.21))

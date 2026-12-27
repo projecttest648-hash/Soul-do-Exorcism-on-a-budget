@@ -13,7 +13,7 @@ const GOLD="ffcb61"
 const TEAL="267e7a"
 const BLUE="355582"
 const OAK="815039"
-const ROOMS=["terminal","net","tower","police","wing_tower"]
+const ROOMS=["precinct","terminal","net","tower","police","wing_tower"]
 var kind=""
 var detail=""
 var time=0.0
@@ -86,7 +86,7 @@ static func market(w,id,door,i):
 static func interior(builder):
 	var w=builder.w
 	var id=w.kind
-	var tint={"net":"0c1439b0","terminal":"25344066","cinema":"3313249b","tower":"32313f69","police":"36578044","wing_tower":"31455658"}
+	var tint={"net":"0c1439b0","terminal":"25344066","cinema":"3313249b","tower":"32313f69","precinct":"36578044","police":"36578044","wing_tower":"31455658"}
 	w.box(Rect2(100,98,488,247),Color(tint[id]),-19)
 	w.box(Rect2(309,99,70,244),Color("792d3b" if id=="cinema" else "1e303128"),-18)
 	for x in [312,374]:w.box(Rect2(x,100,2,241),Color("ebc07597" if id=="cinema" else "f6e9b551"),-17)
@@ -95,7 +95,20 @@ static func interior(builder):
 		for y in [162,245,280]:w.walk_points.append(Vector2(x,y))
 	for x in [126,561]:builder.pot(Vector2(x,325),x==126)
 	match id:
+		"precinct":
+			var props=preload("res://scripts/gamit.gd")
+			props.put(w,"cell",202,172,164,52)
+			piece(w,"files",481,156,"EVIDENCE",146,26)
+			piece(w,"desk",206,278,"report",112,21)
+			props.put(w,"keybox",404,136,0,0,"",.64)
+			props.put(w,"reader",475,259,113,24)
+			for dy in [-40,24]:props.put(w,"seat",475,259+dy,23,11,"405976")
+			w.npc_positions.precinct=Vector2(166,244)
+			w.host_path.assign([Vector2(166,244)])
+			w.service_area=Rect2(147,279,110,31)
 		"police":
+			piece(w,"access",570,250,"UNIT",34,8).scale=Vector2(.77,.82)
+			w.exits.precinct=Vector2(561,257)
 			piece(w,"counter",207,144,"BLOTTER",149,22)
 			piece(w,"files",486,144,"EVIDENCE",146,23)
 			resident(w,194,122,2,"officer")
@@ -118,10 +131,11 @@ static func interior(builder):
 		"net":
 			for x in [159,253,434,528]:
 				for y in [143,224,298]:
-					piece(w,"desk",x,y,"game",81,19)
+					var station=piece(w,"desk",x,y,"game",81,19)
 					if (x+y)%3!=0 and (x!=253 or y!=224):
 						var gamer=resident(w,x,y+12,(x+y)%8,"",Vector2.UP)
 						gamer.scale*=.84
+						station.visitor=gamer
 					piece(w,"chair",x,y+16,"",22,10)
 		"terminal":
 			piece(w,"counter",198,145,"TICKETS",147,20)
@@ -152,6 +166,10 @@ func tick(g,dt):
 	var w=g.world
 	var feet=g.pos*S
 	match kind:
+		"queue_no":
+			var next=1+int(g.game_minutes/8.)%90
+			if shade==next:return
+			shade=next
 		"lift":
 			var before=slide
 			slide=move_toward(slide,1.0 if D.LIFT_ZONE.has_point(feet) else 0.0,dt*3.1)
@@ -176,7 +194,8 @@ func tick(g,dt):
 			if not visible:return
 			var dir=1 if shade in [0,2,3,4] else -1
 			var k=clampf(maxf(2.5-phase,phase-5.1)/2.5,0,1)
-			var dest=Vector2(dir*(9+40*k),2)
+			var dest=Vector2(dir*(9+40*k),2+roundf(4*k))
+			visitor.rotation=.06*sin(PI*clampf((phase-2.55)/1.67,0.,1.))
 			if k>0:visitor.walk(dest-visitor.position)
 			else:visitor.face(Vector2.UP)
 			visitor.position=dest
@@ -226,6 +245,10 @@ func tick(g,dt):
 			return
 		"desk":
 			if detail!="game":return
+			if visitor:
+				visitor.rest(dt,false)
+				visitor.rotation=.035*sin(time*2.+base.x)
+				visitor.position.x=base.x+roundf(1.6*sin(time*1.8+base.y))
 		"rescue":
 			if int(time*2)==int((time-dt)*2):return
 		_:return
@@ -352,6 +375,16 @@ func elevator():
 
 func _draw():
 	match kind:
+		"access":
+			f(-21,-53,42,54,"59626a")
+			f(-18,-50,36,50,"344251")
+			glass(-13,-43,26,21)
+			b(8,-18,7,2,GOLD)
+			signboard(detail,-24,-61,48,"425a64",8)
+		"queue_no":
+			f(-27,-38,54,36,INK)
+			signboard("QUEUE",-26,-37,52,TEAL,8)
+			draw_string(ThemeDB.fallback_font,Vector2(-24,-8),"%03d"%int(shade),HORIZONTAL_ALIGNMENT_CENTER,48,13,Color(GOLD))
 		"front":
 			doors(14,37)
 			match detail:
@@ -531,6 +564,7 @@ func _draw():
 				draw_circle(Vector2(x,-18-6*sin(u*2)),4,Color(OAK))
 				draw_circle(Vector2(x,-19-6*sin(u*2)),3,Color(GOLD))
 			if paid and u>4.25:
-				f(dx+4,-12,7,6,PAPER)
-				f(dx+2,-8,11,9,"cd9761")
-				b(dx+4,-5,7,2,TEAL)
+				var bounce=roundf(1.6*sin(10*u))
+				f(dx+4,-12+bounce,7,6,PAPER)
+				f(dx+2,-8+bounce,11,9,"cd9761")
+				b(dx+4,-5+bounce,7,2,TEAL)

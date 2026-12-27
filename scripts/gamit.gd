@@ -136,7 +136,7 @@ func paint(canvas,what,style=""):
 		"end":
 			table(20);drawer(-16,-17,32)
 			if style=="vase":pot(0,-23,true)
-			else:lamp(0,-23)
+			elif style!="bare":lamp(0,-23)
 		"reader":
 			table(57);lamp(-40,-23);book(26,-21,2);book(25,-26)
 			box(-23,-33,38,14,"dac59b","f3dfb3",DARK)

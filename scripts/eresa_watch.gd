@@ -148,6 +148,14 @@ func tick(dt,at,sounds):
 func _draw():
 	if not w.estate or not w.estate.open():return
 	var book=w.estate
+	if w.area=="eresa_hall" and book.x.ending!=2:
+		for i in 17:
+			var mote=Vector2(436+sin(i*1.75+elapsed*.7)*26,117-fposmod(elapsed*8+i*39,65.))
+			draw_rect(Rect2(mote.round(),Vector2(1,2)),Color(.51,.87,.88,.24+.18*sin(i+elapsed*2.)))
+		for side in [-1,1]:
+			for j in 5:
+				var p=Vector2(344+side*(90+j*29),234+j%2*29)
+				draw_polyline(PackedVector2Array([p,p+Vector2(7,-2),p+Vector2(5,2),p+Vector2(17,1)]),Color("14131ac4"),1)
 	if w.area=="eresa_hall" and book.x.n>=6:
 		for i in 6:
 			draw_rect(Rect2(277,119+i*5,26,5),SHUT)

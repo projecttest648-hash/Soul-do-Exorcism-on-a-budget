@@ -11,6 +11,9 @@ var nurse
 var attending=false
 var masked=false
 var patient=true
+var iv_fill=.65
+var pose_mode=0
+var unit
 
 const PROFILE=[
 	"..............kk.......",
@@ -58,6 +61,8 @@ static func install(w,at,style,number=0,isolation=false):
 	bed.portable=number==0
 	bed.patient=not bed.portable
 	bed.room=number
+	bed.pose_mode=number%3
+	bed.unit=w.unit if not bed.portable else null
 	bed.name="Stretcher" if bed.portable else "Bedside"
 	w.add_child(bed)
 	w.contact_shadow(at+Vector2(0,-3),Vector2(40,7),.32)
@@ -69,7 +74,9 @@ static func install(w,at,style,number=0,isolation=false):
 		bed.nurse=Walk.new(5,w.adult_height())
 		bed.nurse.name="DutyNurse"
 		w.add_child(bed.nurse)
-		bed.nurse.position=Vector2(293,339)
+		bed.nurse.position=Vector2(344,332)
+		bed.nurse.hide()
+		bed.unit.staff(bed)
 		var cloth=ShaderMaterial.new()
 		cloth.shader=preload("res://scripts/resident_clothes.gdshader")
 		cloth.set_shader_parameter("shirt",Color("e1f3ee"))
@@ -86,28 +93,18 @@ func draw_uniform():
 	if masked and k.frame-k.first_frame==1:k.draw_rect(Rect2(-7,-36,14,6),Color("a9d8d4"))
 	if attending:
 		var reach=roundf(2*sin(age*4.))
+		if unit.attendants.step==1:
+			k.draw_line(Vector2(-7,-24),Vector2(-13,-44-reach),Color("d09c74"),5)
+			k.draw_rect(Rect2(-19,-56-reach,10,16),Color(INK))
+			k.draw_rect(Rect2(-18,-55-reach,8,14),Color("d2edf1"))
+			k.draw_rect(Rect2(-18,-52-reach,8,10),Color("85c5da"))
+		else:
+			k.draw_line(Vector2(7,-24),Vector2(10,-39+reach),Color("d09c74"),5)
 		k.draw_rect(Rect2(-9,-26,6,11+reach),Color("f7e4bc"))
 		k.draw_rect(Rect2(3,-26,6,11+reach),Color("f7e4bc"))
 
 func _process(dt):
 	age+=dt
-	var t=fposmod(age,22.)
-	var u=clampf(minf(t,16.-t)/5.,0.,1.)
-	var p=Vector2(293,339).lerp(Vector2(293,230),minf(1.,u*2.))
-	p.x=lerpf(293.,position.x+8.,maxf(0.,2.*u-1.))
-	nurse.visible=t<16.
-	nurse.modulate.a=smoothstep(0.,.7,minf(t,16.-t))
-	var delta=p-nurse.position
-	nurse.position=p
-	nurse.z_index=roundi(p.y)
-	attending=t>=5. and t<=11.
-	if attending:
-		nurse.face(Vector2.UP)
-		nurse.rest(dt,true)
-		nurse.rotation=.045*sin(age*4.)
-	else:
-		nurse.rotation=0
-		nurse.walk(delta)
 	var frame_id=int(age*12)
 	if last_frame!=frame_id:
 		last_frame=frame_id
@@ -259,7 +256,7 @@ func draw_resting_patient():
 	var hair=Color(PALETTE[room][1])
 	var gown=Color(PALETTE[room][2])
 	var lift=roundi(sin(age*TAU/(3.6+.15*(room%5))))
-	var chest=-42-lift
+	var chest=-42-lift-int(pose_mode==1)*2
 	var shade=Color(accent).darkened(.25)
 	var edge=Color(accent).lightened(.30)
 	# Pillow, creased under the head.
@@ -276,6 +273,12 @@ func draw_resting_patient():
 	r(-12,-34,11,4,gown.darkened(.28))
 	draw_texture(profile,Vector2(-34,-50))
 	features(hair)
+	if pose_mode==2:
+		r(-24,-43,4,1,"513941")
+		if fposmod(age,7.)<5.8:r(-23,-42,2,2,"392d32")
+	elif pose_mode==1:
+		r(-19,-38,8,4,skin)
+		r(-14,-38,5,2,"f0e7d3")
 	# Shape the blanket around the chest, knees and feet.
 	panel(-4,-37,38,16,shade)
 	r(-4,chest-1,11,6,INK)
@@ -334,11 +337,25 @@ func _draw():
 		r(24,-34,2,10,"fcf5dc66")
 	for x in [-40,37]:panel(x,-36,3,20,"b9d2cf")
 	for x in [-23,22]:r(x,-24,2,8,INK)
-	panel(-25,-25,50,2,"d1deda")
+	for side in [-1,1]:
+		var x=side*28
+		panel(x-4,-10,8,4,"719299")
+		r(x,-9,3,2,"d9634a")
+		r(x-3,-4,3,1,"fbf3c6")
+	for x in [-32,3]:
+		panel(x,-27,29,8,"739297")
+		r(x+1,-26,27,1,"f7f4dc")
+		for dx in [3,11,19]:r(x+dx,-24,6,3,"354758")
+		r(x+23,-20,4,2,"d6a052")
 	if portable:return
 	r(39,-67,2,44,"405469")
 	r(29,-67,13,2,INK)
 	panel(28,-63,8,13,"d8f2e4")
-	r(29,-57,6,6,"70bac5")
+	var fill=clampi(roundi(iv_fill*10),1,10)
+	r(29,-51-fill,6,fill,"70bac5")
+	r(29,-51-fill,6,1,"a6ece0")
+	r(30,-62,1,9,"ebfbea")
 	r(31,-50,1,14,"e7edcc")
-	r(31,-49+int(age*12)%11,1,2,"70bac5")
+	panel(29,-50,5,9,"c3e2e2")
+	r(31,-49+int(age*11)%6,1,2,"388cb0")
+	draw_polyline(PackedVector2Array([Vector2(31,-41),Vector2(27,-38),Vector2(12,-37),Vector2(5,-34)]),Color("c7e3cf"),1)

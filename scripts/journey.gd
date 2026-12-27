@@ -611,7 +611,7 @@ func personal():
 func trading() -> bool:
 	if g.world.kind in g.expansion.HOURS and g.expansion.closed(g.world.kind):return false
 	if is_instance_valid(g.ext.view) and g.ext.view.level>=2 and g.world.kind in ["store","botika","hardware","kapehan"]:return false
-	return g.world.kind in ["store","botika","hardware","kapehan","net","terminal"]
+	return g.world.kind in ["store","botika","hardware","kapehan","net","terminal","med_rx"]
 
 func price(id:String) -> int:
 	var base:int=ITEMS.MEDICINE[id] if id in ITEMS.MEDICINE else GOODS[id][0]
@@ -620,7 +620,7 @@ func price(id:String) -> int:
 func pharmacy():
 	var supplies=g.kit.inventory
 	var available:=trading()
-	label(t("Botika ni Ate Tess","Ate Tess’s Pharmacy"),0,73,435,41,23,g.GOLD)
+	label(t("Botika ng ospital","Hospital pharmacy") if g.world.kind=="med_rx" else t("Botika ni Ate Tess","Ate Tess’s Pharmacy"),0,73,435,41,23,g.GOLD)
 	label(g.expansion.iv.carry_label(),536,73,259,41,17,g.MINT).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	label(t("Ang binili mo ay mapupunta sa Bag. Gamitin dito o dalhin sa biyahe.","Purchases go in your bag. Use them now or carry them with you.") if available else t("Sarado ang bilihan habang may bagyo.","Sales are suspended during the storm."),0,117,795,40,17,g.MINT)
 	var y:=166
@@ -644,7 +644,8 @@ func pharmacy():
 		y+=104
 	rule(y)
 	label(g.expansion.community.vitals(),0,489,799,42,16,g.MINT)
-	btn(t("Kausapin si Ate Tess","Talk to Ate Tess"),0,547,389,g.district.talk.bind("botika"))
+	if g.world.kind=="med_rx":btn(t("Isara","Close"),0,547,389,g.close_modal)
+	else:btn(t("Kausapin si Ate Tess","Talk to Ate Tess"),0,547,389,g.district.talk.bind("botika"))
 	btn(t("Buksan ang bag","Open bag"),405,547,390,use_bag)
 
 func needs_remedy(id:String) -> bool:
@@ -655,7 +656,7 @@ func needs_remedy(id:String) -> bool:
 	return false
 
 func buy_remedy(id:String):
-	if g.world.kind!="botika" or not trading() or id not in ITEMS.MEDICINE:return
+	if g.world.kind not in ["botika","med_rx"] or not trading() or id not in ITEMS.MEDICINE:return
 	if not g.expansion.iv.can_carry(id) or not g.ext.spend(price(id)):return
 	g.kit.inventory.add_pickup(id)
 	save()
@@ -707,7 +708,7 @@ func shop():
 	if g.world.kind=="kapehan":
 		cafe()
 		return
-	if g.world.kind=="botika":
+	if g.world.kind in ["botika","med_rx"]:
 		pharmacy()
 		return
 	label(t("Sa palengke, kausapin ang tindero sa puwesto. Nasa Bayong ang iyong pinamili.","At the market, talk to each vendor at their stall. Purchases go into your market bag.") if g.world.kind=="palengke" else t("Magpalit ng gamit sa tindahan, terminal, botika, hardware, net shop o kapehan.","Trade at the store, terminal, pharmacy, hardware store, internet café or café."),0,68,802,64,17,g.MINT)
@@ -737,7 +738,7 @@ func remove_one(id):
 	return true
 
 func trade(id,buy):
-	if g.world.kind=="botika" or not trading() or not GOODS.has(id):return
+	if g.world.kind in ["botika","med_rx"] or not trading() or not GOODS.has(id):return
 	if g.world.kind=="kapehan" and (id=="cell" or not buy):return
 	if buy:
 		if not g.expansion.iv.can_carry(id) or g.coins<price(id):return

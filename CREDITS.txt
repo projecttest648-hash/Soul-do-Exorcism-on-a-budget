@@ -1,4 +1,7 @@
-﻿Soul-do v116   /   Local playtest
+﻿Soul-do v220   /   Local playtest
+Hospital rooms, evening encounters and new district details created for Soul-do.
+Patient and doctor dialogue is rendered offline using Piper Filipino (credited below)
+and Piper en_US Lessac. The voice models are not bundled.
 Moving title spirits in v116.
 Dissipating title smoke in v115.
 Title lighting and apparition shader update in v114.

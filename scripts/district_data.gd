@@ -131,8 +131,56 @@ const ROOMS := {
  "patient403":["403","patient","Lito",""],
  "patient404":["404","patient","A. Reyes",""],
  "triage_er":["Emergency","clinic","Nars Rosa",""],
- "doctor_office":["Opisina ng doktor","clinic","Dra. Celia Flores","Kumusta ang pakiramdam mo?"]
+ "doctor_office":["Opisina ng doktor","clinic","Dra. Celia Flores","Kumusta ang pakiramdam mo?"],
+ "med_rx":["Botika","medical","",""],
+ "med_bill":["Kahera","medical","",""],
+ "med_opd":["Klinika","medical","",""],
+ "med_lab":["Laboratoryo","medical","",""],
+ "med_xray":["X-ray","medical","",""],
+ "med_or":["Silid-operahan","medical","",""],
+ "med_icu":["Intensive care","medical","",""],
+ "med_files":["Lihim na tala","medical","",""],
+ "med_morgue":["Morgue","medical","",""],
+ "med_supply":["Imbakan","medical","",""],
+ "med_power":["Generator","medical","",""],
+ "med_roof":["Bubong","medical","",""],
+ "med_base":["Silong","medical","",""],
+ "wc201":["CR 201","medical","",""],
+ "wc202":["CR 202","medical","",""],
+ "wc203":["CR 203","medical","",""],
+ "wc204":["CR 204","medical","",""],
+ "wc301":["CR 301","medical","",""],
+ "wc302":["CR 302","medical","",""],
+ "wc303":["CR 303","medical","",""],
+ "wc304":["CR 304","medical","",""],
+ "wc401":["CR 401","medical","",""],
+ "wc402":["CR 402","medical","",""],
+ "wc403":["CR 403","medical","",""],
+ "wc404":["CR 404","medical","",""],
+ "precinct":["Silid ng imbestigasyon","office","Sgt. Dizon",""]
 }
+const UNITS={
+ "med_rx":["Botika","Pharmacy",1],
+ "med_bill":["Kahera","Billing",1],
+ "med_opd":["Klinika","Outpatient clinic",1],
+ "med_lab":["Laboratoryo","Laboratory",2],
+ "med_xray":["X-ray","X-ray",2],
+ "med_or":["Silid-operahan","Operating room",3],
+ "med_icu":["Intensive care","Intensive care",3],
+ "med_files":["Lihim na tala","Restricted files",4],
+ "med_morgue":["Morgue","Morgue",0],
+ "med_supply":["Imbakan","Storage",0],
+ "med_power":["Generator","Generator",0],
+ "med_roof":["Bubong","Rooftop",5],
+ "med_base":["Silong","Basement",0]
+}
+const LEVELS=["med_base","hospital","ward2","ward3","ward4","med_roof"]
+static func restroom(id:String) -> bool:
+ return id.begins_with("wc") and id in ROOMS
+static func hospital_floor(id:String) -> int:
+ if id in UNITS:return UNITS[id][2]
+ if patient(id) or restroom(id):return int(id.right(3).left(1))
+ return maxi(1,LEVELS.find(id))
 const SCREENS := ["ligaya_1","ligaya_2","ligaya_3","ligaya_4"]
 const FILMS := [
  ["Sa Kabilang Pampang","The Far Bank"],
@@ -147,7 +195,7 @@ const VENDORS := {"fish":"Mang Bert","fruit":"Aling Rosa","books":"Aling Mila","
 const FLOORS := ["","Serbisyo","Pag-aaral","Agham at sining","Kabuhayan","Komunikasyon"]
 const HOSPITAL := ["hospital","ward2","ward3","ward4"]
 static func hospital_interior(id:String) -> bool:
- return id in HOSPITAL or id in ["triage_er","doctor_office"] or patient(id)
+ return id in HOSPITAL or id in ["triage_er","doctor_office"] or patient(id) or id in UNITS or restroom(id)
 static func patient(id:String) -> bool:
  return id.begins_with("patient") and ROOMS.has(id)
 static func ward_door(id:String) -> Vector2:
@@ -189,7 +237,10 @@ static func extra(id: String) -> bool:
  return DOORS.has(id) or hall(id) or ROOMS.has(id)
 
 static func parent(id: String) -> String:
+ if restroom(id):return "patient"+id.right(3)
+ if id in UNITS:return "hospital" if id in LEVELS else LEVELS[hospital_floor(id)]
  if id=="triage_er":return "central"
+ if id=="precinct":return "police"
  if id=="doctor_office":return "hospital"
  if patient(id):return "ward"+id.right(3).left(1)
  if id in HOSPITAL and id!="hospital":return "hospital"
@@ -209,7 +260,7 @@ static func parent(id: String) -> String:
  return id
 
 static func district(id: String) -> String:
- if patient(id):return "central"
+ if hospital_interior(id):return "central"
  if id in SCREENS:return "avenida"
  return parent(parent(id))
 

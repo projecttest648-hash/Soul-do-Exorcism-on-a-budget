@@ -21,7 +21,7 @@ func route():
 	if x.chapter==1:
 		if here=="patient404":return Vector2(344,261)
 		if here=="ward4":return D.ward_door("patient404")
-		if here in D.HOSPITAL and (here!="hospital" or x.phase==0):return D.LIFT_STOP
+		if here in D.HOSPITAL:return D.LIFT_STOP
 	if here==dest:return Vector2(422,175) if here=="palengke" else Vector2(344,261)
 	if here=="old" and dest=="wing_old":return Vector2(344,138)
 	if here in D.LUNTIAN and dest in D.LUNTIAN:return D.LIFT_STOP
@@ -35,7 +35,7 @@ func route():
 func active():
 	return h.complete() and x.chapter<10 and at_memory_site() and (g.pos*S).distance_to(route())<=26
 func at_memory_site():
-	if x.chapter==1:return g.world.kind=="patient404" or (x.phase>0 and g.world.kind=="hospital" and (g.pos*S).distance_to(Vector2(344,261))<=26)
+	if x.chapter==1:return g.world.kind=="patient404"
 	return g.world.kind==case_row()[0]
 func case_page():
 	if not h.complete():return

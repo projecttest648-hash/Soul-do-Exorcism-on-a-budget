@@ -558,6 +558,11 @@ func flame(x,y,i):
 	r(x,y-h,1,h,IVORY)
 
 func candlelight():
+	for i in WINDOWS.size():
+		var glow=Color(["7ce1df","edac72","e18b94","79bde5"][i%4])
+		for j in 5:
+			glow.a=.07+.022*sin(age*.6+i)
+			draw_rect(Rect2(WINDOWS[i]-13+j*3,133+j*5,21,4),glow)
 	if not choir:
 		for i in FLAMES.size():flame(FLAMES[i][0],FLAMES[i][1],i)
 		for j in 2:

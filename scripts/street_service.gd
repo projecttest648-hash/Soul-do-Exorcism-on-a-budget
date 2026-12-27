@@ -260,7 +260,8 @@ func step_pedestrian(dt,cycle,safe):
 						p.delay=randf_range(2,5) if rush else randf_range(3,10)
 						if traffic_mode==1:p.delay+=randf_range(14,26)
 			Phase.WAIT:
-				actor.face(Vector2(0,-p.side))
+				var glance=fposmod(cycle+j*.53,3.)
+				actor.face(Vector2(0,-p.side) if glance>1. or cycle>=RED_START else Vector2.LEFT if glance<.5 else Vector2.RIGHT)
 				# Green is held until the slowest walker reaches the opposite curb.
 				if cycle>=RED_START+j*.32 and safe and cycle<PERIOD-.25:
 					p.phase=Phase.CROSS
@@ -445,7 +446,8 @@ func drive(i:int,dt:float,player:Vector2):
 	if traffic_mode==2:speed*=.68
 	if clearing or (i==5 and a[5].special==1):speed*=1.22
 	var traction=0.76 if q.level>=2 else 1.
-	var target=minf(speed,sqrt(196*traction*room))
+	var decel=158. if MODEL[i]==Traffic.BUS else 196.
+	var target=minf(speed,sqrt(decel*traction*room))
 	if gap<104 and room>24:target=minf(target,speed*(.55+.45*smoothstep(24,104,gap)))
 	var braking=target<a[2]-.3 or target<5
 	var acceleration=28 if MODEL[i]==Traffic.BUS else (53 if MODEL[i]==Traffic.BIKE else 38)

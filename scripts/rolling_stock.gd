@@ -74,6 +74,9 @@ func draw_shadow():
 	# The jeep recedes to the right. A tricycle's sidecar sits further back
 	# than the front tyre. Use the same source grid as the wheel overlays.
 	var span=absf(shadow_shift)*.42
+	# Dense contact under the axle, with a softer outer edge.
+	for wheel_at in TYRES[kind]:
+		oval(wheel_at.x+shadow_shift*.35,wheel_at.y+wheel_at.w,wheel_at.z*1.9,10,0.,.105)
 	match kind:
 		3:
 			oval(148+shadow_shift,256,149+span,29,-.115,.14)

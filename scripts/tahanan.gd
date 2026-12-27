@@ -141,7 +141,7 @@ func wall():
 	for x in range(324,364,6):r(x,345,5,5,"ad8158")
 	r(323,346,42,1,"ecc386")
 func tiles():
-	if id in CLINIC or D.patient(id) or corridor or id=="hall" or id=="terminal":
+	if id in CLINIC or D.hospital_interior(id) or corridor or id=="hall" or id=="terminal":
 		for x in range(100,588,27):
 			r(x,99,1,246,"21365130")
 			r(x+1,99,1,246,"fffade2a")

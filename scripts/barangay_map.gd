@@ -334,17 +334,21 @@ func ward_directory():
 	var er=region=="triage_er"
 	var doctor=region=="doctor_office"
 	var room=D.patient(region)
-	var floor_id=int(region.right(3).left(1)) if room else maxi(1,D.HOSPITAL.find(region)+1)
+	var floor_id=D.hospital_floor(region)
 	var font=ThemeDB.fallback_font
 	var title=game.life.t("OSPITAL","HOSPITAL")
-	if er:title+="    ER"
+	if floor_id==0:title+="    B1"
+	elif floor_id==5:title+="    RF"
+	elif er:title+="    ER"
 	else:title+="    %dF"%floor_id
 	draw_string(font,Vector2(9,19),title,HORIZONTAL_ALIGNMENT_LEFT,143,14,GOLD)
 	var line=game.life.t("Pagtanggap","Reception") if floor_id==1 else str(floor_id)+"01 – "+str(floor_id)+"04"
 	var here=game.life.t("Silid ","Room ")+region.right(3) if room else line
-	if doctor:here=game.district.label(region)
+	if doctor or region in D.UNITS or D.restroom(region):here=game.district.label(region)
 	draw_string(font,Vector2(9,37),"Emergency" if er else here,HORIZONTAL_ALIGNMENT_LEFT,147,13,MINT)
-	if floor_id>1:
+	if region in D.UNITS or D.restroom(region):
+		draw_string(font,Vector2(8,59),game.life.t("Labasan sa ibaba","Exit at the bottom"),HORIZONTAL_ALIGNMENT_LEFT,144,12,Color.WHITE)
+	elif floor_id>1:
 		for i in 4:
 			var num=str(floor_id*100+i+1)
 			var active=region=="patient"+num
@@ -358,7 +362,7 @@ func ward_directory():
 	var dot=Vector2(9+(player.x-100)*.34,69+(player.y-99)*.11)
 	if player.is_finite():draw_circle(dot,4,MINT)
 	if region=="hospital":draw_string(font,Vector2(93,83),"DR",HORIZONTAL_ALIGNMENT_CENTER,24,10,MINT)
-	if not room and not er and not doctor:draw_string(font,Vector2(132,83),"LIFT",HORIZONTAL_ALIGNMENT_CENTER,36,10,GOLD)
+	if region in D.LEVELS:draw_string(font,Vector2(132,83),"LIFT",HORIZONTAL_ALIGNMENT_CENTER,36,10,GOLD)
 	diamond(Vector2(92,97),4,GOLD)
 
 func _draw() -> void:

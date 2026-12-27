@@ -461,6 +461,7 @@ func build_world(which: String) -> void:
 	world = World.new()
 	art.add_child(world)
 	world.build(which)
+	if world.unit:world.unit.bind_game(self)
 	if world.wild:world.wild.estate=vigil.estate
 	if which == "hub" and current_screen == "hub" and quest_step == Step.HALL and not mission.heard:
 		world.add_night_light(Vector2(166,177),69,0.76)
@@ -815,6 +816,7 @@ func _process(delta: float) -> void:
 	var hurry:bool=direction!=Vector2.ZERO and ext.input.sprint()
 	var running:bool=hurry and life.can_run()
 	life.tick(delta,running)
+	if world.unit:world.unit.tick(delta)
 	if direction != Vector2.ZERO:
 		if quest_drawer.visible: toggle_quest_drawer()
 		facing = HumanWalk.direction_row(direction)
@@ -836,7 +838,7 @@ func _process(delta: float) -> void:
 	update_world()
 
 func free_at(p: Vector2) -> bool:
-	return is_instance_valid(world) and world.free_at(p) and (not is_instance_valid(indoor_residents) or not indoor_residents.blocks(p*IndoorResidents.ROOM_SIZE))
+	return is_instance_valid(world) and world.free_at(p) and (not world.unit or not world.unit.blocks(p*Townsfolk.ROOM_SIZE)) and (not is_instance_valid(indoor_residents) or not indoor_residents.blocks(p*IndoorResidents.ROOM_SIZE))
 
 func move_player(step: Vector2) -> void:
 	# Test the feet in small steps so a long frame cannot skip over a wall.
@@ -968,7 +970,7 @@ func resident_dialogue() -> Array:
 				return [life.pair(expansion.Data.FILES[id],6),"line90_%d_0"%id] if expansion.at_case() else [nearby_resident.greeting,""]
 			if D.patient(interior_name) or (interior_name in D.HOSPITAL and interior_name!="hospital"):
 				return [D.ward_line(interior_name,life.t("tl","en")=="en"),interior_name if D.patient(interior_name) else ""]
-			if interior_name=="doctor_office":return [life.t("Kumusta ang pakiramdam mo?","How are you feeling?"),""]
+			if interior_name=="doctor_office":return [life.t("Kumusta ang pakiramdam mo?","How are you feeling?"),"celia_hello"]
 			if interior_name=="triage_er":return [life.t("Dito ang agarang lunas.","Emergency care is available here."),""]
 			if D.LUNTIAN.find(interior_name)>=2:
 				return [life.t("Nasa kanan ang elevator, sa tabi ng orasan.","The elevator is on the right, by the clock."),""]

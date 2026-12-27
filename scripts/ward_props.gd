@@ -36,7 +36,7 @@ func box(x,y,w,h,fill,edge=INK):
 	r(x,y,w,h,edge)
 	r(x+1,y+1,w-2,h-2,fill)
 
-# Follow the doctor's idle breathing, and hide the front details when she turns.
+# The coat follows the four facing rows of the human walk sheet.
 static func equip_doctor(sprite):
 	var coat=new()
 	coat.kind="coat"
@@ -46,9 +46,25 @@ static func equip_doctor(sprite):
 
 func face_doctor():
 	var sprite=get_parent()
-	visible=sprite.frame==sprite.first_frame+1
+	variant=floori((sprite.frame-sprite.first_frame)/4.)
+	queue_redraw()
 
 func white_coat():
+	if variant==3:
+		box(-8,-27,16,19,"d8e8e9","78989c")
+		r(-6,-26,12,3,"f9ffef")
+		r(-1,-22,2,13,"aec6c9")
+		r(-7,-16,14,2,"f2f9f4")
+		return
+	if variant in [1,2]:
+		var sign_x=-1 if variant==1 else 1
+		box(-6,-26,12,18,"e4f0ec","77949f")
+		r(-4,-25,8,2,"fffbe9")
+		r(-2,-22,4,6,"b8d3d0")
+		r(sign_x*5,-25,1,12,INK)
+		r(sign_x*5-1,-15,3,3,"3d6372")
+		r(sign_x*5,-14,1,1,"e7f0cc")
+		return
 	r(-8,-27,16,18,"acc5c4")
 	r(-7,-27,14,17,"e6f1e8")
 	r(-3,-27,6,18,"397a7c")

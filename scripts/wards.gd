@@ -15,6 +15,12 @@ const Bed=preload("res://scripts/bedside.gd")
 static func furnish(b):
 	var w=b.w
 	var a=new()
+	w.unit=preload("res://scripts/hospital_unit.gd").new()
+	w.add_child(w.unit)
+	w.unit.setup(w)
+	if b.id in D.UNITS or D.restroom(b.id):
+		a.free()
+		return
 	a.site=b.id
 	a.ward=D.patient(b.id)
 	a.isolated=a.ward and b.id.ends_with("4")
@@ -27,10 +33,12 @@ static func furnish(b):
 	if a.ward:
 		spot=Vector2(194,198)
 		Bed.install(w,Vector2(206,201),a.accent,int(b.id.right(3)),a.isolated)
-		G.put(w,"monitor",140,189,22,12,"",.9)
-		G.put(w,"end",143,267,31,16,"",.86)
-		G.put(w,"seat",193,273,22,12,a.accent,.92)
-		w.solids.append(Rect2(292,106,12,99))
+		w.unit.monitor=G.put(w,"monitor",140,189,22,12,"",.9)
+		var num=int(b.id.right(3))
+		var left=131+(num%3)*13
+		G.put(w,"end",left,282,31,16,"bare",.86)
+		G.put(w,"seat",left+54,286,22,12,a.accent,.92)
+		w.unit.bedside(w,left,num)
 		Props.put(w,"dispenser",563,156,22,14)
 		if a.isolated:
 			G.put(w,"locker",462,151,64,16,a.accent,.78)
@@ -39,12 +47,16 @@ static func furnish(b):
 			G.put(w,"monitor",262,288,20,12,"",.8)
 		else:
 			G.put(w,"rug",209,295,0,0,a.accent,.75,-2)
-			G.put(w,"pew",459,181,88,15,a.accent,.82)
-			G.put(w,"end",533,183,30,16,"vase",.82)
-			K.piece(w,"desk",467,285,"office",92,22).scale=Vector2(.85,.88)
-			G.put(w,"seat",467,303,22,12,a.accent,.9)
-			Props.put(w,"orchid",551,300,18,11,int(b.id.right(1)))
-			Props.put(w,"landscape",461,52,0,0,a.level+int(b.id.right(1)))
+			var row=int(b.id.right(1))
+			var bench_y=[0,190,295,229][row]
+			var desk_y=[0,285,193,302][row]
+			G.put(w,"pew",456,bench_y,88,15,a.accent,.82)
+			G.put(w,"end",525,bench_y,30,16,"bare",.82)
+			w.unit.art(w,"vase",525,bench_y-18,0,0,num)
+			K.piece(w,"desk",455,desk_y,"office",92,22).scale=Vector2(.85,.88)
+			G.put(w,"seat",455,desk_y+18,22,12,a.accent,.9)
+			Props.put(w,"orchid",556,desk_y,18,11,num)
+			Props.put(w,"landscape",462,52,0,0,a.level+int(b.id.right(1)))
 	elif b.id=="doctor_office":
 		# Consultation desk at left, examination area at right.
 		spot=Vector2(205,151)
@@ -72,7 +84,7 @@ static func furnish(b):
 	else:
 		K.piece(w,"lift",D.LIFT_DOOR.x,D.LIFT_DOOR.y,str(a.level)+"F",77,11)
 		if a.level==1:
-			K.piece(w,"counter",211,141,"RECEPTION",147,21)
+			K.piece(w,"counter",211,141,"RECEPTION",147,21).z_index=147
 			w.exits.doctor_office=D.DOCTOR_DOOR
 			Props.put(w,"orchid",124,150,18,11,2)
 		else:
@@ -190,7 +202,7 @@ func _draw():
 			r(x,182 if x>300 else 262,160,2,accent)
 		return
 	if ward:
-		board(270,62,148,("ISOLATION" if isolated else "RECOVERY")+"   /   "+site.right(3))
+		board(262,60,111,("ISOLATION" if isolated else "RECOVERY")+"   /   "+site.right(3))
 		r(110,115,174,113,accent+"25")
 		r(113,221,170,1,accent)
 		r(399,247,138,77,accent+"27")
@@ -199,17 +211,8 @@ func _draw():
 			board(421,262,98,"PPE")
 			r(388,108,2,223,accent)
 			for j in 10:r(391,112+j*22,4,12,"fff2c5")
-		# Ceiling rail with folded privacy curtain along the side of the bed.
-		r(295,80,4,129,"1f404a")
-		for i in 11:
-			var y=84+i*10
-			r(289,y,16,14,"324855")
-			r(290,y,13,11,accent)
-			r(291,y,3,10,"9acbbd")
-			r(295,y,2,11,"679d99")
-			r(300,y,2,11,"315459")
-		r(295,199,6,11,"193c4a")
-		r(287,209,20,3,"3144506a")
+		# The movable curtain and its track are part of the room unit.
+		r(291,81,13,3,"476b77")
 		return
 	if level==1:
 		board(271,59,111,"SAN ISIDRO    /    1F")
