@@ -19,6 +19,7 @@ func route():
 	var here=g.world.kind
 	var dest=case_row()[0]
 	if here==dest:return Vector2(422,175) if here=="palengke" else Vector2(344,261)
+	if here=="old" and dest=="wing_old":return Vector2(344,138)
 	if here in D.LUNTIAN and dest in D.LUNTIAN:return D.LIFT_STOP
 	if g.world.exits.has(dest):return g.world.exits[dest]
 	var region=D.parent(dest)
@@ -52,7 +53,13 @@ func case_page():
 		if row[0]=="hall":zone="hub"
 		if row[0]!="palengke":h.note(v,g.district.label(zone)+"   ·   "+g.district.label(row[0]))
 		if x.chapter==7:h.note(v,t("Sumakay sa elevator ng Luntian sa Distrito Central.","Take the lift in Luntian, Central District."))
-		if x.chapter==8:h.note(v,t("Umakyat sa tore sa lumang paaralan sa Tulay.","Climb the tower in the old school at the bridge."))
+		if row[0]=="wing_old":
+			if g.world.kind!="old":
+				h.note(v,t("Umakyat sa tore sa lumang paaralan sa Tulay.","Climb the tower in the old school at the bridge."))
+			elif (g.pos*S).distance_to(route())<=32:
+				h.btn(v,t("Umakyat sa tore ng kampana","Climb the bell tower"),g.ext.enter.bind("wing_old"),true)
+			else:
+				h.note(v,t("Lumapit sa pisara sa harap ng silid at pindutin ang E.","Approach the blackboard at the front and press E."))
 	elif stage<2:
 		g.text(v,h.pair(row,4),20)
 		h.btn(v,t("Pumasok sa alaala","Enter the memory"),begin_memory,true)
