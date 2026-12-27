@@ -326,7 +326,9 @@ func query():
 	note(v,t("Pahayag","Testimony")+"    ·    "+pair(a,6))
 	var r=row(v)
 	btn(r,t("Larawan","Photo")+"   ·   "+pair(a,10),evidence.bind(x.case,true))
-	note(r,"     "+t("Saksi","Witness")+"   ·   "+(selected if selected!="" else "···"))
+	var witness=g.text(r,t("Saksi","Witness")+"   ·   "+(selected if selected!="" else "···"),18,g.MINT)
+	witness.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	witness.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 	if selected=="":
 		note(v,t("Kanino mo iuugnay ang ebidensiya?","Whose statement matches this evidence?"))
 		r=row(v)
