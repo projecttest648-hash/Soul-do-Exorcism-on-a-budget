@@ -48,10 +48,25 @@ func perform(action):
 var phone_lift:=0.
 var phone_age:=0.
 var typing:=0.
+var ear:=0.
+const Gear=preload("res://scripts/rain_gear.gd")
 
 func update_phone(dt):
 	var reading=is_instance_valid(game.modal) and game.modal.get_meta("reading_phone",false)
-	if not reading and phone_lift==0.:return
+	var rain=game.avatar.get_node_or_null("RainGear")
+	if not reading and phone_lift==0. and ear==0.:
+		if rain:rain.folding=false
+		return
+	var calling=reading and game.modal.get_meta("on_call",false)
+	# World time pauses under the phone menu. Fold the canopy on pose time.
+	if rain and reading and rain.spread>0.:
+		if game.vigil.prefs.low:dt=.35
+		rain.folding=true
+		rain.umbrella(dt,time)
+		if rain.spread>0.:return
+	if rain:rain.folding=reading or phone_lift>0.
+	ear=move_toward(ear,float(calling),dt*3.6)
+	if game.vigil.prefs.low:ear=float(calling)
 	var shown=phone_lift>0.
 	phone_lift=move_toward(phone_lift,1. if reading else 0.,dt/(.34 if reading else .24))
 	if game.vigil.prefs.low:phone_lift=float(reading)
@@ -59,6 +74,9 @@ func update_phone(dt):
 	if not reading and (replay or (game.modal==null and momentum.length_squared()>.002)):
 		# Never cover the first walking frame or the book when replaying.
 		phone_lift=0.
+	if phone_lift==0.:
+		ear=0.
+		if rain:rain.folding=false
 	if shown!=(phone_lift>0.):
 		game.avatar.visible=phone_lift==0.
 		var tool=game.expansion.scene.hand
@@ -89,16 +107,57 @@ func phone_pose():
 		elif fposmod(phone_age,3.4)>3.19:tap=1
 		if u>=1. and sin(phone_age*2.8)<-.65:top+=1
 	draw_set_transform(base,0.,ratio)
-	front_piece(Rect2(0,0,64,27),roundi(u))
+	var lift=smoothstep(0.,1.,ear)
+	var bow=roundi(2.*u*(1.-lift))
+	front_piece(Rect2(0,0,64,27),bow)
 	front_piece(Rect2(0,27,64,cuff-27))
 	front_piece(Rect2(26 if job else 25,cuff,13 if job else 18,46-cuff))
 	front_piece(Rect2(0,46,64,18))
+	# Read downwards. Incoming notifications illuminate the cheeks, not the hair.
+	var eyes=Gear.LIDS[game.player_role][int(job)]
+	var row=game.frame_baseline(1)+eyes.z+bow
+	var close=Gear.closure(phone_age+.88)
+	var worry=game.life.state.fear>55
+	for x in [eyes.x,eyes.y]:
+		var px=x+32
+		var h=4 if game.player_role in ["Maya","Drayber"] else 3
+		if close>.01:
+			draw_rect(Rect2(px-1,row,4,ceili(h*close)),skin)
+			if close>.7:draw_rect(Rect2(px-1,row+h-2,4,1),ink)
+		elif bow>0:draw_rect(Rect2(px,row,2,1),shade)
+		if worry:
+			draw_rect(Rect2(px-1,row-2,3,1),ink)
+			draw_rect(Rect2(px+int(x>0),row-3,2,1),ink)
+	if lift>.8:
+		draw_rect(Rect2(30,25,4,2),skin)
+		draw_rect(Rect2(31,25,2,1+int(sin(phone_age*14.)>.45)),Color("774442"))
+	else:
+		var light=u*(1.-lift)*(.85+.15*sin(phone_age*5.))
+		for j in 4:
+			draw_rect(Rect2(25+j,19+j,14-2*j,8-j),Color(.52,.96,1.,.067*light))
 	# Work in mirrored half-poses. The palm remains wrapped around the phone
 	# while the thumb moves on the far (screen) side of the case.
 	for s in [-1,1]:
 		draw_set_transform(base+Vector2(32*ratio.x,0),0.,Vector2(ratio.x*s,ratio.y))
 		var elbow=9 if job else 10
 		var bend=roundi(43.-3.*u)
+		if lift>0.:
+			var target=Vector2(11,24) if s<0 else Vector2(elbow,44)
+			var wrist=Vector2(1 if s<0 else 5,top+7).lerp(target,lift).round()
+			var arm=PackedVector2Array([Vector2(elbow,cuff),Vector2(elbow+roundi(lift*2),bend-4*lift),wrist])
+			draw_polyline(arm,ink,6)
+			draw_polyline(arm,shade,4)
+			draw_polyline(arm,skin,3)
+			if s<0:
+				draw_set_transform(base+Vector2(32-wrist.x,wrist.y)*ratio,0.,ratio)
+				var width=roundi(8-4*lift)
+				draw_rect(Rect2(-4,-8,width,14),ink)
+				draw_rect(Rect2(-3,-7,width-2,12),Color("456079"))
+				draw_rect(Rect2(-3,-7,width-2,1),Color("8be2db"))
+				draw_rect(Rect2(-5,-2,6,6),ink)
+				draw_rect(Rect2(-4,-1,4,4),skin)
+				draw_rect(Rect2(-4,1,3,1),shade)
+			continue
 		var grip=top+7
 		for layer in 2:
 			var radius=3-layer
@@ -118,6 +177,9 @@ func phone_pose():
 		draw_rect(Rect2(4,thumb,2,3),skin)
 		draw_rect(Rect2(4,thumb,1,1),rim)
 		draw_rect(Rect2(5,grip+1,2,1),shade)
+	if lift>0.:
+		draw_set_transform(Vector2.ZERO)
+		return
 	draw_set_transform(base+Vector2(32,top)*ratio,0.,ratio)
 	# Back cover toward the viewer, glass and screen light toward the reader.
 	draw_rect(Rect2(-4,1,8,11),ink)
@@ -183,7 +245,7 @@ func _draw():
 		for i in [-2,-1,1,2]:
 			var p=center+Vector2(i*6*phase,-sin(phase*PI)*(4+abs(i)*2))
 			draw_rect(Rect2(p.round(),Vector2(2,2)),color)
-	if left>0 and motion=="wear":
+	if left>0 and motion=="wear" and phone_lift==0.:
 		for j in 4:
 			var pos=Vector2(15*cos(j*2.),-4-j*9-(.82-left)*14).round()
 			draw_rect(Rect2(pos,Vector2(1,5)),Color(1,.85,.45,left))

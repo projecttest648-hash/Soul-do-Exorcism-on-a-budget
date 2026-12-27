@@ -29,6 +29,30 @@ var weather_clock:=0.0
 var weather_frame:=0.0
 var last_position:=Vector2.ZERO
 var wakes=[]
+var poles=[]
+var road_units=[]
+func light_vehicles():
+	var day=g.time_button.daylight
+	var outage=g.expansion.scene.outage if is_instance_valid(g.expansion.scene) else 0.
+	var ride=g.city.road.unit
+	if is_instance_valid(ride) and ride not in road_units:road_units.append(ride)
+	for unit in road_units:
+		if not is_instance_valid(unit) or not unit.visible:continue
+		var local=0.
+		for pole in poles:
+			if outage>pole.x*.002 and outage<6.96-pole.x*.004:continue
+			var dist=unit.position.distance_to(pole)
+			local=maxf(local,1.-smoothstep(8.,78.,dist))
+		var power=clampf(lerpf(.62+.58*local,1.,day)-.105*wet,.38,1.2)
+		if unit is Sprite2D:
+			unit.get_node("RunningGear").floor_shade.modulate.a=minf(power,1.)
+		else:unit.shade_power=power
+
+func road_info(unit,kind,braking):
+	var direction=signf(unit.scale.x)
+	if unit is Sprite2D:
+		direction=(-1. if kind in [3,15] else 1.)*(-1. if unit.flip_h else 1.)
+	return Vector4(direction,kind,float(braking),0.)
 func setup_layer():
 	overlay=ColorRect.new()
 	overlay.name="StreetWeather"
@@ -54,9 +78,14 @@ func setup_layer():
 		var road_data=Image.create(688,1,false,Image.FORMAT_RF)
 		for x in 688:road_data.set_pixel(x,0,Color(g.world.street_y(x)/384.0,0,0))
 		surface.set_shader_parameter("asphalt",ImageTexture.create_from_image(road_data))
+		surface.set_shader_parameter("fleet",g.world.texture(g.world.STREET_PROPS))
+		for unit in g.world.get_children():
+			if unit.has_node("RunningGear") or unit.get_script()==preload("res://scripts/city_traffic.gd"):
+				road_units.append(unit)
 		var lights=PackedVector4Array()
 		for light in g.world.night_lights:
 			if light.z==69 and absf(light.y-201)<40:
+				poles.append(Vector2(light.x,light.y))
 				lights.append(Vector4(light.x,7 if light.y<201 else -7,0,0))
 		surface.set_shader_parameter("count",mini(14,lights.size()))
 		lights.resize(14)
@@ -73,7 +102,9 @@ func update_layer(dt):
 	mist=move_toward(mist,fog if ghost_night else 0.0,dt*.44)
 	wet=move_toward(wet,float(level) if not roof else 0.0,dt*(.12 if wet>2 or level==3 else .75))
 	var enabled=mist>.001 or wet>.001 or sky>0
-	if street:sheet.visible=wet>.001
+	if street:
+		light_vehicles()
+		sheet.visible=wet>.001
 	overlay.visible=mist>.001 or sky>0.0
 	var feet=g.pos*Vector2(6.88,3.84)
 	if not enabled:
@@ -91,14 +122,20 @@ func update_layer(dt):
 	mat.set_shader_parameter("wet",wet)
 	mat.set_shader_parameter("daylight",g.time_button.daylight)
 	var cars=PackedVector4Array()
+	var info=PackedVector4Array()
 	for lane in lanes:
 		var v=lane[0]
-		if v.visible:cars.append(Vector4(v.position.x,v.position.y,lane[6],lane[5].rolling))
+		if v.visible:
+			info.append(road_info(v,lane[5].kind,lane[5].braking))
+			cars.append(Vector4(v.position.x,v.position.y,lane[6],lane[5].rolling))
 	var ride=g.city.road
 	if is_instance_valid(ride.unit):
+		info.append(road_info(ride.unit,[0,2,15,4][ride.model()],ride.decel))
 		var p=ride.unit.position
 		cars.append(Vector4(p.x,p.y,34 if ride.model()==3 else 24,minf(1,absf(ride.speed)/81.0)))
 	mat.set_shader_parameter("car_count",cars.size())
+	info.resize(11)
+	mat.set_shader_parameter("vehicle_info",info)
 	cars.resize(11)
 	mat.set_shader_parameter("cars",cars)
 	if not ride.driving and feet.distance_to(last_position)>6.5:

@@ -11,6 +11,8 @@ const LETTERS = {
 	"A":[2,5,7,5,5], "B":[6,5,6,5,6], "Y":[5,5,2,2,2], "N":[5,7,7,7,5],
 	"P":[6,5,6,4,4], "L":[4,4,4,4,7], "Z":[7,1,2,4,7]
 }
+var spring=preload("res://scripts/rolling_stock.gd").Suspension.new()
+var shade_power=1.
 var pulse=0.0
 var special=0
 var trips=0
@@ -44,6 +46,7 @@ func new_trip():
 
 func roll(distance: float, dt: float, night: bool, brake: bool):
 	pulse+=dt
+	spring.step(distance,dt,brake)
 	angle = fposmod(angle + absf(distance) / (7.0 if kind == BUS else 6.0), TAU)
 	rolling = move_toward(rolling, clampf(absf(distance)/maxf(.01, dt*42), 0, 1), dt*5)
 	lit = night
@@ -64,10 +67,10 @@ func shadow(x, y, width):
 	x+=sun_offset
 	width+=absf(sun_offset)*.65
 	for j in 3:
-		box(x+j*3, y-j, width-j*6, 2+j*2, "13152138")
+		box(x+j*3, y-j, width-j*6, 2+j*2, Color(.074,.082,.13,.22*shade_power))
 
 func wheel(x, y, radius, bike):
-	var center = Vector2(x, y)
+	var center = Vector2(x, y-spring.displacement)
 	draw_circle(center, radius, Color(INK))
 	draw_circle(center, radius-1, Color("30303a"))
 	draw_circle(center, radius-2, Color("b8b7ac"))
@@ -110,11 +113,11 @@ func bus():
 	var stripe = "1d676d" if variant == 0 else "98433b"
 	var edge = "398b8b" if variant == 0 else "cd6543"
 	var hem = "184555" if variant == 0 else "673640"
-	quad(Vector2(-60,-10),Vector2(-38,-17),Vector2(60,-4),Vector2(30,2),"13152163")
+	quad(Vector2(-60,-10),Vector2(-38,-17),Vector2(60,-4),Vector2(30,2),Color(.074,.082,.13,.39*shade_power))
 	box(18,-9,33,6,INK)
 	wheel(48,-9,6,false)
 	# Roof plane, vent cover, gutters and side panel.
-	draw_set_transform_matrix(Transform2D(Vector2(1,.12),Vector2(0,1),Vector2(0,-3.24)))
+	draw_set_transform_matrix(Transform2D(Vector2(1,.12),Vector2(0,1),Vector2(0,-3.24+spring.displacement)))
 	shadow(-53,-3,81)
 	box(-51,-10,80,7,INK)
 	box(-58,-41,87,32,INK)
@@ -178,7 +181,7 @@ func bus():
 	box(-58,-15,2,1,"ffb442")
 	if braking:draw_circle(Vector2(-58,-17),5,Color("ff684736"))
 	# Split windshield, wipers, grille and bumper.
-	draw_set_transform(Vector2.ZERO)
+	draw_set_transform(Vector2(0,spring.displacement))
 	quad(Vector2(26,-41),Vector2(50,-48),Vector2(56,-43),Vector2(57,-39),INK)
 	quad(Vector2(26,-41),Vector2(50,-47),Vector2(55,-43),Vector2(56,-40),CREAM)
 	box(27,-43,31,36,INK)
@@ -293,6 +296,7 @@ func motorcycle():
 	box(x+5,-28,5,1,"e39c65")
 
 func _draw():
+	draw_set_transform(Vector2(0,spring.displacement))
 	if special>0:emergency()
 	elif kind == BUS:bus()
 	else:

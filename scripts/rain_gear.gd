@@ -14,6 +14,13 @@ var breath=0.0
 var panic=false
 var spent=false
 var eyelids=false
+var folding=false
+var lid_phase=0.
+# Uneven spacing, including the occasional double blink.
+static func closure(age:float) -> float:
+	var t=fposmod(age,13.9)
+	var dist=minf(minf(absf(t-2.25),absf(t-6.83)),minf(absf(t-7.16),absf(t-11.77)))
+	return 1.-smoothstep(.035,.112,dist)
 # Upper left pixel of each eye pair, relative to the grounded pose.
 const LIDS={
 	"Raketero":[Vector3i(-4,2,-40),Vector3i(-3,3,-38)],
@@ -27,8 +34,8 @@ func blink():
 	draw_set_transform(Vector2.ZERO,0.,Vector2.ONE/scale)
 	for x in [anchor.x,anchor.y]:
 		var h=4 if g.player_role in ["Drayber","Maya"] else 3
-		draw_rect(Rect2(x-1,anchor.z,4,h),skin)
-		draw_rect(Rect2(x-1,anchor.z+h-2,4,1),Color("4d2d27"))
+		draw_rect(Rect2(x-1,anchor.z,4,ceili(h*lid_phase)),skin)
+		if lid_phase>.72:draw_rect(Rect2(x-1,anchor.z+h-2,4,1),Color("4d2d27"))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -44,8 +51,13 @@ func tick(age):
 	var indoors=g.ext.view.roof if is_instance_valid(g.ext.view) else g.world.is_indoor()
 	gear=g.expansion.x.gear if not (indoors or g.city.road.driving) else 0
 	var dt=clampf(age-prev_time,0.,.1)
-	spread=move_toward(spread,float(gear==1),dt*4.6)
 	prev_time=age
+	umbrella(dt,age)
+	expression(age)
+	queue_redraw()
+
+func umbrella(dt,age):
+	spread=move_toward(spread,float(gear==1 and not folding),dt*4.6)
 	var storm=is_instance_valid(g.ext.view) and g.ext.view.level>=2
 	gust=roundi(3.+2.*sin(age*4.)) if storm and not g.vigil.prefs.low else 0
 	tag.position.y=tag_y-roundf(26*spread)
@@ -68,12 +80,16 @@ func tick(age):
 		g.avatar.self_modulate=dry_tint
 		dry_sheet=null
 		wet_sheet=null
+	queue_redraw()
+
+func expression(age):
 	breath=age
 	panic=g.life.state.fear>=65 or g.city.cases.hunting or g.expansion.scene.omen>0
 	spent=g.life.state.energy<18
 	g.avatar.position.x=roundf(1.6*sin(age*37)) if panic else 0.0
 	var idle=g.avatar.frame%4==1 and g.gesture.momentum.length_squared()<.002
-	eyelids=idle and g.avatar.frame==1 and fposmod(age,4.37)>=4.21 and not panic
+	lid_phase=closure(age)
+	eyelids=idle and g.avatar.frame==1 and lid_phase>0. and not panic
 	var rise=.014*sin(age*2.6) if idle and not g.vigil.prefs.low else 0.
 	g.avatar.scale.y=g.avatar.scale.x*(1.0+(.028*sin(age*8)-.025 if spent else rise))
 	queue_redraw()

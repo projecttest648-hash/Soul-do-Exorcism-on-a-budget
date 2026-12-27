@@ -5,6 +5,8 @@ uniform float t;
 uniform float wet;
 uniform float daylight;
 uniform vec4 cars[11];
+uniform vec4 vehicle_info[11];
+uniform sampler2D fleet: source_color,repeat_disable,filter_nearest;
 uniform int car_count;
 uniform vec4 lights[14];
 uniform int count;
@@ -49,6 +51,7 @@ void fragment(){
   float beam=1./(1.+d.x*d.x*.022+d.y*d.y*.0036);
   pool+=vec3(1.0,.69,.27)*beam*(1.0-daylight)*(.47+.61*eddy);
  }
+ float sheen=0.;
  for(int j=0;j<11;j++){
   if(j>=car_count)break;
   vec4 car=cars[j];
@@ -59,8 +62,33 @@ void fragment(){
    pool+=vec3(.38,.49,.49)*(1.0-smoothstep(1.,6.,wake))*car.w;
    float edge=abs(d.x+distortion);
    pool*=1.0-.37*(1.0-smoothstep(car.z*.5,car.z,edge))*(1.0-smoothstep(4.,23.,abs(d.y)));
-   pool+=vec3(.78,.54,.23)*(1.0-daylight)*max(0.,1.-abs(side+distortion)*.15)*smoothstep(0.,9.,d.y)*smoothstep(0.,21.,24.-d.y)*eddy;
+   vec4 info=vehicle_info[j];
+   float lateral=(d.x+distortion*.52)*info.x/car.z;
+   float depth=d.y+eddy*2.;
+   float broken=.32+.68*eddy;
+   float fade=smoothstep(0.,3.,depth)*(1.-smoothstep(6.,23.,depth))*broken;
+   if(depth>0. && abs(lateral)<1. && depth<23.){
+    vec4 body=vec4(.20,.38,.46,1.);
+    if(info.y==3. || info.y==2. || info.y==15.){
+     float sx=info.y==2.?lateral:-lateral;
+     vec2 tile=vec2(mod(info.y,4.),floor(info.y/4.));
+     vec2 uv=vec2(.5+.48*sx,.91-depth*.036);
+     body=texture(fleet,(tile+uv)*.25);
+    }else if(depth>9.){
+     body.rgb=mix(vec3(.065,.11,.18),vec3(.56,.69,.74),step(.83,fract(lateral*6.)));
+    }
+    pool=mix(pool,body.rgb*.72,fade*body.a*.88);
+    sheen=max(sheen,fade*body.a*.42);
+   }
+   float front=(lateral-.85)*car.z;
+   float back=(lateral+.86)*car.z;
+   float beam=1./(1.+front*front*.12+depth*depth*.007);
+   float stop=1./(1.+back*back*.19+depth*depth*.012);
+   float glow=(1.-daylight)*beam;
+   float tail=stop*max(.36*(1.-daylight),info.z);
+   pool+=(vec3(1.,.81,.45)*glow*2.2+vec3(1.,.08,.02)*tail*1.6)*broken;
+   sheen=max(sheen,(glow+tail)*broken);
   }
  }
- COLOR=vec4(pool,inside*water);
+ COLOR=vec4(pool,inside*max(water,sheen*smoothstep(.0,.85,wet)));
 }

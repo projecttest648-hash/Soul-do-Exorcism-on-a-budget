@@ -1,5 +1,27 @@
 extends Node2D
 # Overlay in the source cell's coordinates. Wheels turn with distance, including reverse.
+# Damped travel in road pixels. Drive it from distance, not a repeating wheel angle.
+class Suspension:
+	var displacement:=0.
+	var speed:=0.
+	var travel:=0.
+	var previous:=0.
+	func step(distance:float,dt:float,brake:bool):
+		if dt<=0.:return
+		var pace=clampf(absf(distance)/(dt*56.),0.,1.6)
+		travel=fposmod(travel+absf(distance),TAU*100.)
+		speed+=clampf(previous-pace,-1.,1.)*(12. if brake else 7.)
+		previous=pace
+		var target=pace*(sin(travel*.19)*.47+sin(travel*.37)*.23)
+		var remain=minf(dt,.5)
+		while remain>0.:
+			var h=minf(.012,remain)
+			speed+=((target-displacement)*185.-speed*13.)*h
+			displacement=clampf(displacement+speed*h,-1.2,1.2)
+			remain-=h
+
+var spring=Suspension.new()
+var body_y:=0.
 var kind:int
 var angle:=0.0
 var rolling:=0.0
@@ -81,7 +103,9 @@ func roll(distance:float,dt:float,night:bool,brake:bool=false):
 	parked=false
 	lit=night
 	braking=brake
-	sprite.offset.y=64.0-float(sprite.get_meta("ground"))+sin(angle*1.8)*rolling*.96+sin(settle*PI)*1.8
+	spring.step(distance,dt,brake)
+	body_y=spring.displacement+sin(settle*PI)*1.4
+	sprite.offset.y=64.0-float(sprite.get_meta("ground"))+body_y
 	position.y=sprite.offset.y-64
 	align_wheels()
 	queue_redraw()
@@ -330,7 +354,7 @@ func lamp(x,y,right):
 	draw_circle(start,9,Color("#fffac7"))
 
 func _draw():
-	for tyre in TYRES[kind]:wheel(tyre.x,tyre.y,tyre.z,tyre.w)
+	for tyre in TYRES[kind]:wheel(tyre.x,tyre.y-body_y/scale.y,tyre.z,tyre.w)
 	if kind==3:
 		jeep_cabin()
 		if boarding>=0:board()

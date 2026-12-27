@@ -160,6 +160,7 @@ func conversation(who):
 		greeting=g.tr(g.Townsfolk.NEIGHBORS[n().NAMES.find(who)][3])
 		clip="guest_"+who.to_lower().replace(" ","_")
 	var v=phone_card(who,648,clip)
+	g.modal.set_meta("on_call",true)
 	g.text(v,greeting,20)
 	g.text(v,n().whereabouts(who)+"    /    "+n().next_stop(who),16,g.MINT)
 	if status in [1,2]:g.button(v,t("Sundan sa mapa","Show route"),track.bind(who),true)
