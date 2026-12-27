@@ -240,7 +240,7 @@ func furnished_room() -> void:
 		courtyard()
 		return
 	var shell="apartment" if id=="kapehan" else ("hall" if theme in ["department","civic"] else ["hall","store","hardware","junk","maya_home","nico_home"][seed_id%6])
-	if id=="triage_er" or id in D.HOSPITAL or D.patient(id):shell="hall"
+	if D.hospital_interior(id):shell="hall"
 	w.room({"rivera":"apartment","santos":"nico_home","reyes":"albularyo_home","navarro":"driver_home","dizon":"maya_home","flores":"maya_home","marin":"driver_home","agbay":"driver_home","lim":"nico_home"}.get(id,shell),true)
 	if w.home_plan: return
 	if theme in ["civic","department"] or id=="kapehan":
@@ -249,7 +249,7 @@ func furnished_room() -> void:
 	if theme=="pharmacy":
 		preload("res://scripts/pharmacy.gd").furnish(self)
 		return
-	if id=="triage_er" or id in D.HOSPITAL or D.patient(id):
+	if D.hospital_interior(id):
 		preload("res://scripts/wards.gd").furnish(self)
 		return
 	if id in D.LUNTIAN:

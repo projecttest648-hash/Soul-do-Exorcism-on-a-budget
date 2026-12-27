@@ -130,7 +130,8 @@ const ROOMS := {
  "patient402":["402","patient","Pia",""],
  "patient403":["403","patient","Lito",""],
  "patient404":["404","patient","A. Reyes",""],
- "triage_er":["Emergency","clinic","Nars Rosa",""]
+ "triage_er":["Emergency","clinic","Nars Rosa",""],
+ "doctor_office":["Opisina ng doktor","clinic","Dra. Celia Flores","Kumusta ang pakiramdam mo?"]
 }
 const SCREENS := ["ligaya_1","ligaya_2","ligaya_3","ligaya_4"]
 const FILMS := [
@@ -145,6 +146,8 @@ const MARKET_SHED_X := 221
 const VENDORS := {"fish":"Mang Bert","fruit":"Aling Rosa","books":"Aling Mila","bakery":"Ate Tin","rice":"Mang Domeng","flowers":"Ate Daisy"}
 const FLOORS := ["","Serbisyo","Pag-aaral","Agham at sining","Kabuhayan","Komunikasyon"]
 const HOSPITAL := ["hospital","ward2","ward3","ward4"]
+static func hospital_interior(id:String) -> bool:
+ return id in HOSPITAL or id in ["triage_er","doctor_office"] or patient(id)
 static func patient(id:String) -> bool:
  return id.begins_with("patient") and ROOMS.has(id)
 static func ward_door(id:String) -> Vector2:
@@ -169,6 +172,7 @@ static func ward_line(id:String,english:bool) -> String:
  return lines[(int(id.right(3).left(1))-2)*4+int(id.right(1))-1][int(english)]
 
 const LUNTIAN := ["tower","wing_tower","floor3a","floor4a","floor5a"]
+const DOCTOR_DOOR := Vector2(410,143)
 const LIFT_DOOR := Vector2(491,110)
 const LIFT_STOP := LIFT_DOOR + Vector2(0,23)
 const LIFT_LANDING := LIFT_DOOR + Vector2(0,44)
@@ -186,6 +190,7 @@ static func extra(id: String) -> bool:
 
 static func parent(id: String) -> String:
  if id=="triage_er":return "central"
+ if id=="doctor_office":return "hospital"
  if patient(id):return "ward"+id.right(3).left(1)
  if id in HOSPITAL and id!="hospital":return "hospital"
  if id=="campo_lane":return "rosario"

@@ -158,6 +158,7 @@ func label(id:String) -> String:
 	if id in D.SCREENS:return say("Sine ","Cinema ")+id.right(1)+"   ·   "+game.life.pair(D.FILMS[D.SCREENS.find(id)],0)
 	if id in Wild.NAMES:return say(Wild.NAMES[id][0],Wild.NAMES[id][1])
 	if id in D.PORTS:return game.expansion.location(id)
+	if id=="doctor_office":return say("Opisina ng doktor","Doctor’s office")
 	if D.patient(id):return say("Silid ","Room ")+id.right(3)
 	if id in D.HOSPITAL and id!="hospital":return say("Ospital ","Hospital ")+id.right(1)+"F"
 	if id in D.NEW:return game.life.pair(D.NEW[id],0)
@@ -332,6 +333,7 @@ func interact(action:String) -> bool:
 		game.info(label(action),say("Babalik ang tindera o tindero ng alas-sais ng umaga.","The vendor will return at 6 AM."),game.close_modal)
 	elif action=="exit":
 		if id=="triage_er":arrive("central",Vector2(158,176))
+		elif id=="doctor_office":arrive("hospital",D.DOCTOR_DOOR+Vector2(0,36))
 		elif D.patient(id):arrive(D.parent(id),D.ward_door(id)+Vector2(0,36))
 		elif id in D.HOSPITAL and id!="hospital":arrive("hospital",D.LIFT_LANDING)
 		elif id in D.DEPARTMENTS:arrive("municipio",D.DEPARTMENTS[id]+Vector2(0,34))

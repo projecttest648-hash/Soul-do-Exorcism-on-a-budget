@@ -2,7 +2,7 @@ extends Node2D
 ## Set dressing sits below actors and keeps the original paths and doors.
 const D=preload("res://scripts/district_data.gd")
 const INK=Color("101928")
-const CLINIC=["hospital","ward2","ward3","ward4","wing_hospital","police","wing_police","tower","wing_tower","floor3a","floor4a","floor5a","botika"]
+const CLINIC=["doctor_office","hospital","ward2","ward3","ward4","wing_hospital","police","wing_police","tower","wing_tower","floor3a","floor4a","floor5a","botika"]
 const NEON=["net","cinema","wing_net","wing_cinema","center7","garage90"]
 const HOMES=preload("res://scripts/apartment.gd").HOMES
 var id=""

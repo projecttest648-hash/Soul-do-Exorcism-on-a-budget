@@ -3,7 +3,7 @@ extends Node2D
 const Walk=preload("res://scripts/human_walk.gd")
 const INK="20303e"
 var portable=false
-var face_id=0
+var room=0
 var accent="438a8b"
 var age=0.
 var last_frame=-1
@@ -32,19 +32,32 @@ const PROFILE=[
 	"....kkdddddk...........",
 	"......kkkkk............"
 ]
-const HAIR=["433242","302935","938578","573932","302c37","443949","38292a","272737"]
-const SKIN=["edb581","e2a46b","e7ac7a","eeaf74","c38a65","d19c75","cf8b5e","c8906f"]
+# One bedside palette per numbered chart. Skin, hair, then gown.
+const PALETTE={
+	201:["c48858","362932","87c6cc"], # Tomas
+	202:["e9ad79","663938","e6afa3"], # Cora
+	203:["d59b72","a79c99","b9aed7"], # Belen
+	204:["e5a36c","573932","a3b7cc"], # Ipe
+	301:["cd8d61","35293a","efca83"], # Luning
+	302:["c3865f","746568","89b99a"], # Dante
+	303:["efb58a","352537","dca0ba"], # Vina
+	304:["ac724b","292539","b8b5d2"], # Mando
+	401:["d29a67","aba49a","99b6cb"], # Berto
+	402:["f1bb8a","834739","7ec2bc"], # Pia
+	403:["b27b58","342933","deb68a"], # Lito
+	404:["e8ad87","232235","a4bdde"]  # A. Reyes
+}
 var profile:Texture2D
 
-static func install(w,at,style,look=-1,isolation=false):
+static func install(w,at,style,number=0,isolation=false):
 	var bed=new()
 	bed.position=at
 	bed.z_index=int(at.y)
 	bed.accent=style
 	bed.masked=isolation
-	bed.portable=look<0
+	bed.portable=number==0
 	bed.patient=not bed.portable
-	bed.face_id=maxi(0,look)
+	bed.room=number
 	bed.name="Stretcher" if bed.portable else "Bedside"
 	w.add_child(bed)
 	w.contact_shadow(at+Vector2(0,-3),Vector2(40,7),.32)
@@ -108,8 +121,8 @@ func panel(x,y,b,h,c):
 	r(x,y,b,h,c)
 
 func resting_profile() -> Texture2D:
-	var hair=Color(HAIR[face_id])
-	var skin=Color(SKIN[face_id])
+	var hair=Color(PALETTE[room][1])
+	var skin=Color(PALETTE[room][0])
 	var ink={"k":Color("211a27"),"h":hair,"d":hair.darkened(.28),"l":hair.lightened(.15),
 		"t":skin,"s":skin.lightened(.25),"a":skin.darkened(.22),"e":Color("452836"),"b":skin.lerp(Color("d45f50"),.42)}
 	var img=Image.create(23,18,false,Image.FORMAT_RGBA8)
@@ -119,10 +132,133 @@ func resting_profile() -> Texture2D:
 			if c!=".":img.set_pixel(col,row,ink[c])
 	return ImageTexture.create_from_image(img)
 
+# Draw loose hair behind the neck and a separate fringe above the cheek.
+func pillow_hair(hair:Color):
+	var shade=hair.darkened(.3)
+	var light=hair.lightened(.18)
+	match room:
+		202,203:
+			var y=-44 if room==202 else -36
+			for i in 10:
+				var cut=[3,2,1,0,0,0,0,1,2,3][i]
+				r(-39+cut,y-5+i,11-2*cut,1,INK)
+				if i>0 and i<9:r(-38+cut,y-5+i,9-2*cut,1,hair if i<6 else shade)
+			r(-36,y-3,3,1,light)
+			r(-37,y-2,1,2,light)
+			r(-34,y+1,1,3,"c65b61" if room==202 else "574666")
+		301,404,402:
+			# Locks fan over the pillow without obscuring the ear.
+			var length=18 if room==301 else (22 if room==404 else 14)
+			for i in length:
+				var x=-35+i
+				var tip=roundi(1.5*sin(i*.71))
+				var y=-31+tip-maxi(0,5-i)-maxi(0,i-length+4)
+				r(x,-39,1,41+y,INK)
+				r(x,-39,1,40+y,shade)
+				r(x,y-3,1,3,hair)
+				if i%6<4:r(x,y-3,1,1,light)
+			if room==301:
+				for i in 4:
+					var y=-31+i%2
+					r(-20+i*3,y-1,4,4,INK)
+					r(-19+i*3,y,3,2,hair)
+					r(-19+i*3,y,1,1,light)
+				r(-9,-31,2,4,"d48661")
+		303:
+			for i in 16:
+				var x=-37+floori(pow(float(i)/5.,2))
+				r(x,-46+i,6,2,INK)
+				r(x+1,-46+i,4,1,shade)
+				if i%7<4:r(x+1,-46+i,1,1,light)
+			r(-36,-45,4,3,"aa5284")
+			r(-37,-46,2,2,"eda1bc")
+			r(-30,-31,8,2,shade)
+
+func features(hair:Color):
+	var light=hair.lightened(.23)
+	var dark=hair.darkened(.28)
+	if room in [202,203,301,303,402,404]:
+		r(-22,-42,2,1,"432833")
+		r(-17,-47,1,2,"ae5958")
+		r(-16,-46,1,1,"bd6a66")
+	match room:
+		201: # Short cut and moustache
+			r(-18,-46,1,4,dark)
+			r(-17,-43,1,1,hair)
+			r(-25,-41,2,3,hair)
+		202: # Swept fringe and gold stud
+			r(-32,-47,4,5,hair)
+			r(-29,-48,5,2,hair)
+			r(-26,-46,4,1,dark)
+			r(-31,-46,4,1,light)
+			r(-24,-37,2,2,"ffd777")
+		203:
+			r(-30,-45,2,5,light)
+			r(-28,-47,4,2,light)
+			r(-22,-41,3,1,"a46b54")
+			r(-24,-37,2,2,"fff2c6")
+		204: # Forehead dressing
+			r(-28,-48,3,9,"efe5cf")
+			r(-27,-47,1,6,"fff9ed")
+			r(-29,-39,3,2,"c7baab")
+		301:
+			r(-26,-47,2,8,hair)
+			r(-25,-46,1,5,light)
+			r(-31,-43,6,1,"cfad6d")
+			r(-29,-44,2,3,"f9dc8d")
+		302:
+			r(-26,-43,2,4,"b7aaa2")
+			r(-15,-45,2,7,dark)
+			r(-17,-40,3,3,hair)
+			r(-20,-39,4,2,hair)
+			r(-19,-38,3,1,light)
+		303:
+			r(-28,-48,3,4,hair)
+			r(-25,-47,3,1,dark)
+			r(-24,-37,1,3,"ffd486")
+			r(-25,-35,3,1,"cc5c87")
+			r(-22,-42,2,2,"e79782")
+		304:
+			for i in 5:
+				var x=-34+i%2
+				var y=-46+i*3
+				r(x-1,y,4,4,INK)
+				r(x,y,4,3,hair)
+				r(x,y,2,1,light)
+			r(-27,-42,4,3,hair)
+			r(-25,-39,2,1,dark)
+		401: # Receding silver hair, heavy brow
+			r(-28,-48,4,3,PALETTE[room][0])
+			r(-26,-45,2,2,PALETTE[room][0])
+			r(-27,-46,2,1,"cf895a")
+			r(-26,-42,2,3,dark)
+			r(-24,-46,2,5,hair)
+			r(-19,-46,2,4,hair)
+			r(-18,-45,1,2,light)
+		402:
+			for i in 3:
+				r(-27,-47+i*3,5-i,2,hair)
+				r(-27,-47+i*3,2,1,light)
+			r(-31,-42,4,2,"58b9aa")
+			r(-30,-42,2,1,"f8e8b5")
+		403:
+			r(-29,-46,3,6,dark)
+			r(-17,-39,2,1,"7f4a3c")
+			r(-15,-41,1,1,"7f4a3c")
+			r(-16,-43,1,1,"7f4a3c")
+		404:
+			r(-27,-48,4,2,hair)
+			r(-25,-46,2,6,hair)
+			r(-24,-42,2,2,dark)
+			r(-29,-46,3,1,"78678b")
+			r(-24,-37,2,2,"9cdedc")
+
 # A fixed pillow and cheek contact. Only the chest and the tucked sheet move.
 func draw_resting_patient():
-	var skin=SKIN[face_id]
-	var lift=roundi(sin(age*TAU/3.9))
+	var skin=PALETTE[room][0]
+	var hair=Color(PALETTE[room][1])
+	var gown=Color(PALETTE[room][2])
+	var lift=roundi(sin(age*TAU/(3.6+.15*(room%5))))
 	var chest=-42-lift
 	var shade=Color(accent).darkened(.25)
 	var edge=Color(accent).lightened(.30)
@@ -132,16 +268,14 @@ func draw_resting_patient():
 	r(-36,-38,2,6,"dedfce")
 	r(-34,-32,20,2,"95aaa9")
 	r(-34,-33,3,1,"e8e6d4")
+	pillow_hair(hair)
 	# Neck and hospital gown.
 	panel(-18,-39,11,7,skin)
-	panel(-12,chest,15,-29-chest,"a7cec8")
+	panel(-12,chest,15,-29-chest,gown)
 	r(-11,chest,3,3,"ebf3e3")
-	r(-12,-34,11,4,"649196")
-	if face_id in [0,5,7]:
-		panel(-36,-40,8,7,"292530")
-		r(-35,-41,5,1,"292530")
-		r(-35,-40,5,2,HAIR[face_id])
+	r(-12,-34,11,4,gown.darkened(.28))
 	draw_texture(profile,Vector2(-34,-50))
+	features(hair)
 	# Shape the blanket around the chest, knees and feet.
 	panel(-4,-37,38,16,shade)
 	r(-4,chest-1,11,6,INK)
@@ -166,9 +300,9 @@ func draw_resting_patient():
 	r(28,-35,2,9,shade)
 	r(27,-34,1,5,edge)
 	# A resting forearm and a white patient wristband above the rail.
-	panel(-11,-35,9,6,"a7cec8")
+	panel(-11,-35,9,6,gown)
 	r(-10,-35,7,1,"e8f4e5")
-	r(-11,-30,9,1,"679698")
+	r(-11,-30,9,1,gown.darkened(.26))
 	panel(-2,-34,12,5,skin)
 	r(10,-33,2,3,skin)
 	r(0,-30,10,1,"a06750")

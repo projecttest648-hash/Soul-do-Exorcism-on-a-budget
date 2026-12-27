@@ -135,7 +135,7 @@ func ward_lift():
 		h.btn(v,"%dF    ·    "%(i+1)+label,go.bind(D.HOSPITAL[i],D.LIFT_LANDING),false,g.world.kind==D.HOSPITAL[i])
 	h.btn(v,t("Isara","Close"),g.close_modal)
 func contact(id):
-	if id=="triage_er":clinic();return true
+	if id in ["triage_er","doctor_office"]:clinic();return true
 	if D.patient(id) or (id in D.HOSPITAL and id!="hospital"):
 		g.info(D.ROOMS[id][2],D.ward_line(id,t("tl","en")=="en"),g.close_modal,id if D.patient(id) else "")
 		return true
@@ -230,14 +230,21 @@ func lift():
 	h.btn(v,t("Gawain sa palapag","Floor assignment"),h.iv.floor_job)
 	h.btn(v,t("Isara","Close"),g.close_modal)
 func clinic():
-	var v=h.card(t("Ospital   ·   Triage","Hospital   ·   Triage"))
+	var doctor=g.world.kind=="doctor_office"
+	var v=h.card(D.ROOMS.doctor_office[2] if doctor else t("Ospital   ·   Triage","Hospital   ·   Triage"))
+	if doctor:
+		var report=t("Maayos ang pakiramdam mo. Magpahinga muna bago umalis.","You seem well. Rest a little before heading out.")
+		if x.injury:report=t("Tingnan natin ang pilay mo. Puwede kitang bendahan dito.","Let’s look at that sprain. I can bandage it here.")
+		elif x.heat or x.ill or x.wetness>0:report=t("Maupo ka muna. Libre ang konsulta at may pamalit tayong damit.","Have a seat. The consultation is free and we have dry clothes for you.")
+		g.text(v,report,18)
 	h.note(v,vitals())
 	if x.injury:h.btn(v,t("Lunasan ang pilay   ₱20","Treat sprain   ₱20"),h.iv.bandage,false,g.coins<20)
 	h.btn(v,t("Konsulta at tuyong damit   ·   Libre","Consultation and dry clothes   ·   Free"),treat.bind(false))
-	h.btn(v,t("Emergency   ·   ₱60    Buong lakas at tubig","Emergency   ·   ₱60    Full energy and hydration"),treat.bind(true),true,g.coins<60)
+	if not doctor:h.btn(v,t("Emergency   ·   ₱60    Buong lakas at tubig","Emergency   ·   ₱60    Full energy and hydration"),treat.bind(true),true,g.coins<60)
 	h.btn(v,t("Isara","Close"),g.close_modal)
 func treat(emergency):
-	if g.world.kind not in ["hospital","triage_er"] or (emergency and not g.ext.spend(60)):return
+	if g.world.kind not in ["hospital","triage_er","doctor_office"]:return
+	if emergency and (g.world.kind=="doctor_office" or not g.ext.spend(60)):return
 	x.ill=false
 	x.heat=false
 	x.wetness=0

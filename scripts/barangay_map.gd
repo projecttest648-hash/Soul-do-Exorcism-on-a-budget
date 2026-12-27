@@ -332,6 +332,7 @@ func place_icon(key: String) -> void:
 func ward_directory():
 	draw_rect(Rect2(Vector2.ZERO,size),INK)
 	var er=region=="triage_er"
+	var doctor=region=="doctor_office"
 	var room=D.patient(region)
 	var floor_id=int(region.right(3).left(1)) if room else maxi(1,D.HOSPITAL.find(region)+1)
 	var font=ThemeDB.fallback_font
@@ -341,6 +342,7 @@ func ward_directory():
 	draw_string(font,Vector2(9,19),title,HORIZONTAL_ALIGNMENT_LEFT,143,14,GOLD)
 	var line=game.life.t("Pagtanggap","Reception") if floor_id==1 else str(floor_id)+"01 – "+str(floor_id)+"04"
 	var here=game.life.t("Silid ","Room ")+region.right(3) if room else line
+	if doctor:here=game.district.label(region)
 	draw_string(font,Vector2(9,37),"Emergency" if er else here,HORIZONTAL_ALIGNMENT_LEFT,147,13,MINT)
 	if floor_id>1:
 		for i in 4:
@@ -351,16 +353,17 @@ func ward_directory():
 			draw_rect(Rect2(x,45,36,18),GOLD if goal else (MINT if active else Color("32505d")))
 			draw_string(font,Vector2(x,59),num,HORIZONTAL_ALIGNMENT_CENTER,36,12,INK if active or goal else Color.WHITE)
 	else:
-		draw_string(font,Vector2(8,59),"1F   ER     2F – 4F",HORIZONTAL_ALIGNMENT_LEFT,144,13,Color.WHITE)
+		draw_string(font,Vector2(8,59),game.life.t("Doktor   ·   ER   ·   2F–4F","Doctor   ·   ER   ·   2F–4F"),HORIZONTAL_ALIGNMENT_LEFT,144,13,Color.WHITE)
 	draw_rect(Rect2(9,69,166,29),Color("25434a"))
 	var dot=Vector2(9+(player.x-100)*.34,69+(player.y-99)*.11)
 	if player.is_finite():draw_circle(dot,4,MINT)
-	if not room and not er:draw_string(font,Vector2(132,83),"LIFT",HORIZONTAL_ALIGNMENT_CENTER,36,10,GOLD)
+	if region=="hospital":draw_string(font,Vector2(93,83),"DR",HORIZONTAL_ALIGNMENT_CENTER,24,10,MINT)
+	if not room and not er and not doctor:draw_string(font,Vector2(132,83),"LIFT",HORIZONTAL_ALIGNMENT_CENTER,36,10,GOLD)
 	diamond(Vector2(92,97),4,GOLD)
 
 func _draw() -> void:
 	if game==null or not is_instance_valid(game.world): return
-	if compact and (region in D.HOSPITAL or D.patient(region) or region=="triage_er"):
+	if compact and D.hospital_interior(region):
 		ward_directory()
 		return
 	var wild=game.world.wild

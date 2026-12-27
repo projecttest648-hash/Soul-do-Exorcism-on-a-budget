@@ -9,6 +9,7 @@ var level=1
 var accent=""
 var ward=false
 var isolated=false
+const Props=preload("res://scripts/ward_props.gd")
 const Bed=preload("res://scripts/bedside.gd")
 
 static func furnish(b):
@@ -18,19 +19,19 @@ static func furnish(b):
 	a.ward=D.patient(b.id)
 	a.isolated=a.ward and b.id.ends_with("4")
 	a.level=int(b.id.right(3).left(1)) if a.ward else D.HOSPITAL.find(b.id)+1
-	if b.id=="triage_er":a.level=1
+	if b.id in ["triage_er","doctor_office"]:a.level=1
 	a.accent="a44946" if b.id=="triage_er" else COLORS[a.level-1]
 	a.z_index=-3
 	w.add_child(a)
 	var spot=Vector2(208,119)
 	if a.ward:
 		spot=Vector2(194,198)
-		Bed.install(w,Vector2(206,201),a.accent,D.look(b.id),a.isolated)
+		Bed.install(w,Vector2(206,201),a.accent,int(b.id.right(3)),a.isolated)
 		G.put(w,"monitor",140,189,22,12,"",.9)
 		G.put(w,"end",143,267,31,16,"",.86)
 		G.put(w,"seat",193,273,22,12,a.accent,.92)
 		w.solids.append(Rect2(292,106,12,99))
-		w.furnishing(w.INTERIOR,7,Vector2(555,147),Vector2(33,47),Vector2(23,15))
+		Props.put(w,"dispenser",563,156,22,14)
 		if a.isolated:
 			G.put(w,"locker",462,151,64,16,a.accent,.78)
 			K.piece(w,"files",474,224,"PPE",104,20).scale=Vector2(.84,.89)
@@ -42,7 +43,25 @@ static func furnish(b):
 			G.put(w,"end",533,183,30,16,"vase",.82)
 			K.piece(w,"desk",467,285,"office",92,22).scale=Vector2(.85,.88)
 			G.put(w,"seat",467,303,22,12,a.accent,.9)
-			b.pot(Vector2(551,302),true)
+			Props.put(w,"orchid",551,300,18,11,int(b.id.right(1)))
+			Props.put(w,"landscape",461,52,0,0,a.level+int(b.id.right(1)))
+	elif b.id=="doctor_office":
+		# Consultation desk at left, examination area at right.
+		spot=Vector2(205,151)
+		w.service_area=Rect2(153,177,132,39)
+		K.piece(w,"counter",220,177,"DRA. FLORES",137,21)
+		G.put(w,"seat",168,237,21,11,a.accent,.91)
+		G.put(w,"seat",265,237,21,11,a.accent,.91)
+		K.piece(w,"files",223,311,"RECORDS",108,18).scale=Vector2(.83,.81)
+		Props.put(w,"certificate",222,53)
+		Props.put(w,"lightbox",454,53)
+		Props.put(w,"exam",459,181,84,24)
+		G.put(w,"monitor",531,178,22,12,"",.91)
+		G.put(w,"screen",456,228,44,10)
+		G.put(w,"locker",503,307,72,18,a.accent,.89)
+		G.put(w,"end",412,305,32,14,"vase",.86)
+		Props.put(w,"orchid",124,150,18,11,2)
+		Props.put(w,"dispenser",123,305,22,14)
 	elif b.id=="triage_er":
 		K.piece(w,"counter",211,141,"TRIAGE",139,21)
 		Bed.install(w,Vector2(205,252),a.accent)
@@ -54,26 +73,25 @@ static func furnish(b):
 		K.piece(w,"lift",D.LIFT_DOOR.x,D.LIFT_DOOR.y,str(a.level)+"F",77,11)
 		if a.level==1:
 			K.piece(w,"counter",211,141,"RECEPTION",147,21)
-			w.furnishing(w.INTERIOR,7,Vector2(554,230),Vector2(38,49),Vector2(24,16))
-			b.pot(Vector2(124,150))
+			w.exits.doctor_office=D.DOCTOR_DOOR
+			Props.put(w,"orchid",124,150,18,11,2)
 		else:
 			spot=Vector2(195,239)
 			for i in 4:
 				var key="patient"+str(a.level*100+i+1)
 				w.exits[key]=D.ward_door(key)
 			K.piece(w,"counter",195,264,"NURSE",139,21)
-			w.furnishing(w.INTERIOR,7,Vector2(553,231),Vector2(38,49),Vector2(24,16))
+		Props.put(w,"dispenser",559,166,22,14)
 		if a.level==1:
-			G.put(w,"rack",410,143,51,15,"",.71)
 			G.put(w,"end",127,250,30,13,"vase")
 		for x in ([207,458] if a.level==1 else [458]):
 			for y in [224,289]:
 				w.furnishing(w.INTERIOR,4,Vector2(x,y),Vector2(89,57),Vector2(75,17))
-		for x in [125,560]:b.pot(Vector2(x,319),true)
-		for x in [122,280,403,548]:
+		for x in [125,560]:Props.put(w,"orchid",x,317,18,11,a.level+x%2)
+		for x in [122,280,403,542]:
 			for y in [180,252,320]:w.walk_points.append(Vector2(x,y))
 	w.npc_positions[b.id]=spot
-	w.host_path.assign([spot] if a.ward else [spot,spot+Vector2(11,0),spot-Vector2(9,0)])
+	w.host_path.assign([spot] if a.ward or b.id=="doctor_office" else [spot,spot+Vector2(11,0),spot-Vector2(9,0)])
 	G.put(w,"mat",344,332,0,0,a.accent,.74,-2)
 
 func r(x,y,width,height,c):
@@ -84,6 +102,7 @@ func board(x,y,width,s):
 	r(x,y,width,1,"aad9c8")
 	draw_string(ThemeDB.fallback_font,Vector2(x,y+11),s,HORIZONTAL_ALIGNMENT_CENTER,width,9,Color("fff7da"))
 func door(x,n):
+	var office=n==0
 	r(x-32,54,64,62,"1b3440")
 	r(x-30,56,60,59,"abbdbc")
 	r(x-27,59,54,55,"455964")
@@ -96,7 +115,12 @@ func door(x,n):
 	r(x+6,86,10,2,"f9dca4")
 	r(x-26,111,52,2,"7d9494")
 	r(x-29,115,58,2,"192e3955")
-	board(x-18,47,36,str(n))
+	if office:
+		board(x-31,47,62,"DOCTOR")
+		r(x-17,72,13,4,"e6f7ea")
+		r(x-13,68,5,12,"e6f7ea")
+		r(x-19,114,38,3,"a1bdb7")
+	else:board(x-18,47,36,str(n))
 	r(x+34,76,6,11,"35414a")
 	r(x+35,78,4,4,"9af6cc")
 
@@ -153,6 +177,12 @@ func _draw():
 	for x in [310,376]:
 		r(x,111,2,221,accent+"a7")
 		r(x+2,111,1,221,"fff9e485")
+	if site=="doctor_office":
+		board(272,60,144,"DRA. CELIA FLORES")
+		for x in [134,391]:
+			r(x,124,159,116,accent+"24")
+			r(x,240,159,2,accent)
+		return
 	if site=="triage_er":
 		board(278,60,132,"EMERGENCY   /   ER")
 		for x in [121,382]:
@@ -165,20 +195,10 @@ func _draw():
 		r(113,221,170,1,accent)
 		r(399,247,138,77,accent+"27")
 		bedhead()
-		# Keepsakes on the wall by the visitor's bench.
-		var room=int(site.right(1))
 		if isolated:
 			board(421,262,98,"PPE")
 			r(388,108,2,223,accent)
 			for j in 10:r(391,112+j*22,4,12,"fff2c5")
-		for j in range(0 if isolated else 1+room%3):
-			var x=424+j*19
-			r(x,110+j%2*3,16,19,"364450")
-			r(x+2,112+j%2*3,12,15,"f4e7bd")
-			r(x+3,113+j%2*3,10,8,COLORS[(j+room)%4])
-			r(x+6,114+j%2*3,4,4,"e2b087")
-			r(x+4,119+j%2*3,8,3,"b9d3c3")
-			r(x+4,124+j%2*3,7,1,"836859")
 		# Ceiling rail with folded privacy curtain along the side of the bed.
 		r(295,80,4,129,"1f404a")
 		for i in 11:
@@ -193,11 +213,11 @@ func _draw():
 		return
 	if level==1:
 		board(271,59,111,"SAN ISIDRO    /    1F")
-		for x in [147,386]:
-			r(x,54,54,38,"223645")
-			r(x+2,56,50,34,"94bec3")
-			for j in 6:r(x+3,57+j*5,48,3,"456774")
-			r(x+25,56,3,34,"b9c9b9")
+		door(D.DOCTOR_DOOR.x,0)
+		r(147,54,54,38,"223645")
+		r(149,56,50,34,"94bec3")
+		for j in 6:r(150,57+j*5,48,3,"456774")
+		r(172,56,3,34,"b9c9b9")
 		r(336,83,16,5,"ffe9c7")
 		r(342,78,5,15,"ffe9c7")
 		for x in [137,388]:

@@ -27,14 +27,16 @@ func populate(key: String, map, host_id: int) -> void:
   if not map.host_path.is_empty():
    var actor:int={"municipio":5,"kapehan":3,"civil":7,"treasury":4,"welfare":5,"permits":0,"engineering":2,"mayor":5}.get(key,look)
    if D.patient(key):actor=D.look(key)
+   elif key=="doctor_office":actor=HumanWalk.Look.NENA
    elif key in D.HOSPITAL or key=="triage_er":actor=5
    add_host(actor,map.host_path,data[2],data[3],"district_host",56.0)
+   if key=="doctor_office":preload("res://scripts/ward_props.gd").equip_doctor(people[0].sprite)
    if D.patient(key):
     people[0].sprite.hide()
     people[0].feet.get_child(0).hide()
     return
    dress(people[0].sprite,(index*7)%NEIGHBORS.size())
-   people[0].sprite.material.set_shader_parameter("shirt",Color("9ccccc" if D.patient(key) else ("f7ead6" if key!="kapehan" else "bc7654")))
+   people[0].sprite.material.set_shader_parameter("shirt",Color("e3faf6" if key=="doctor_office" else ("f7ead6" if key!="kapehan" else "bc7654")))
    return
   if key=="botika":
    var counter:Vector2=map.npc_positions.botika
@@ -71,7 +73,7 @@ func add_host(id: int, route: Array[Vector2], who: String, line: String, action:
  person.reach = reach
 
 func visitors(h:int) -> int:
- if D.patient(area) or area=="triage_er":return 0
+ if D.patient(area) or area in ["triage_er","doctor_office"]:return 0
  if area in D.HOSPITAL:
   if area=="hospital":return 2 if h>=7 and h<19 else 1
   return 1 if h>=9 and h<18 else 0
