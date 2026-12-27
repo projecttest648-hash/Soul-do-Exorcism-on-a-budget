@@ -657,7 +657,11 @@ func needs_remedy(id:String) -> bool:
 
 func buy_remedy(id:String):
 	if g.world.kind not in ["botika","med_rx"] or not trading() or id not in ITEMS.MEDICINE:return
-	if not g.expansion.iv.can_carry(id) or not g.ext.spend(price(id)):return
+	var actual=price(id)
+	if not g.expansion.iv.can_carry(id) or not g.ext.spend(actual):return
+	if g.world.kind=="med_rx":
+		var c=g.expansion.community
+		c.care.record(c,id,actual)
 	g.kit.inventory.add_pickup(id)
 	save()
 	open("shop")

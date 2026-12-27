@@ -23,6 +23,32 @@ const NOTES=[
 	["Tapos ko na ang libro. Naghihintay na lang ako ng sundo.","I finished the book. I’m just waiting for my ride."],
 	["Kanina pa may kumakatok sa labas ng 404.","Someone keeps knocking outside 404."],
 	["May dalawang pulseras. Tingnan mo ang petsa sa ilalim ng pangalan.","There are two wristbands. Look at the date under the name."]]
+const DAY_LINES=[
+	["Sa Lunes, unang biyahe ulit ako.","Monday, I’m taking the first boat out."],
+	["Sabi niya, may dala raw siyang mainit na pandesal.","She promised to bring warm bread."],
+	["Paborito ng apo ko ang pahinang iyon.","That’s my grandchild’s favorite page."],
+	["Salamat. Hindi na gaanong masakit ang ulo ko.","Thanks. My head feels a little better."],
+	["Pagbalik ng apo ko, ibabalik ko rin ito.","I’ll give it back when my grandchild visits."],
+	["Umaga lang malinaw ang balita rito.","The news only comes through in the morning."],
+	["Pakisabi sa kapatid ko, nandito ako.","Tell my sister I’m right here."],
+	["Inayos ko na naman. Sana manatili silang ganyan.","I put them back. Maybe they’ll stay that way."],
+	["Tingnan mo, magkapareho ang petsa sa tiket at litrato.","Look, the ticket and the photo have the same date."],
+	["Sabi ng sundo ko, sa ibaba na lang daw ako maghintay.","My ride wants me to wait downstairs."],
+	["May naghahanap ba sa batang iyon?","Is anyone looking for that child?"],
+	["Huwag mong iwawala ang pulseras, ha?","Keep that wristband safe, will you?"]]
+const NIGHT_LINES=[
+	["Naririnig mo rin ba ’yung busina ng bangka?","Can you hear the boat horn too?"],
+	["Dalawa lang kami noon. Kanino kaya ’yung anino?","There were only two of us. Whose shadow is that?"],
+	["May tumutulo sa libro. Tuyo naman ang kisame.","Something’s dripping on my book. But the ceiling’s dry."],
+	["Puno na naman ang baso. Ikaw ba ’yon?","My glass is full again. Was that you?"],
+	["Kanina, may tumatawa sa ilalim ng kama.","I heard laughter under the bed earlier."],
+	["Sandali. Parang tinatawag ako sa radyo.","Wait. I think I heard my name on the radio."],
+	["Nasa labas na naman ng bintana ’yung ilaw.","There’s that light outside the window again."],
+	["Hayan na. ’Yan ang kantang sinasabi ko.","There it is. That’s the song I told you about."],
+	["Huwag mo munang patayin ang ilaw. Babasahin ko ulit.","Leave the light on a bit. I want to read it again."],
+	["Wala na ang sundo ko. Bukas na lang siguro.","My ride’s gone. Maybe tomorrow."],
+	["Tatlong katok. Tapos, yabag ng bata.","Three knocks. Then a child’s footsteps."],
+	["Salamat sa ilaw. Akala ko mag-isa na naman ako.","Thanks for the light. I thought I was alone again."]]
 var w
 var g
 var id
@@ -71,6 +97,14 @@ func bind_game(game):
 	night.setup(self)
 	if attendants:attendants.game=g
 	if id=="med_roof":queue_redraw()
+	if id=="med_icu" and g.expansion.x.operation_day==g.life.state.day and g.expansion.x.ward_aid==g.expansion.community.care.gross():
+		var trolley=w.get_node_or_null("Stretcher")
+		if trolley:
+			trolley.room=preload("res://scripts/operating_theatre.gd").patient_profile(g,false)
+			trolley.profile=trolley.resting_profile()
+			trolley.patient=true
+			trolley.name="RecoveryBed"
+			trolley.queue_redraw()
 	for solid in w.solids:
 		if solid.size.x>=22 and solid.size.y>=10:
 			var p=Vector2(solid.get_center().x,solid.end.y)
@@ -103,6 +137,11 @@ func curtain_rect(amount):
 
 func tick(dt):
 	clock+=dt
+	if id=="med_icu" and g.expansion.x.operation_day!=g.life.state.day and w.has_node("RecoveryBed"):
+		var trolley=w.get_node("RecoveryBed")
+		trolley.patient=false
+		trolley.name="Stretcher"
+		trolley.queue_redraw()
 	if id=="med_roof" and last_sky!=int(g.game_minutes/60.):
 		last_sky=int(g.game_minutes/60.)
 		queue_redraw()
@@ -169,21 +208,28 @@ func converse(c):
 	var line=c.ward_chats.get(id,0)%3
 	c.ward_chats[id]=line+1
 	var reply=D.ward_line(id,c.t("tl","en")=="en")
-	if line==1:reply=c.h.pair(NOTES[n],0)
-	if line==2:
-		reply=c.t("Pinahina nila ang ilaw para makatulog ako.","They dimmed the lights so I could sleep.") if g.time_button.is_night else c.t("Salamat sa pagdalaw. Mas magaan ang umaga kapag may kausap.","Thanks for stopping by. Mornings are easier with someone to talk to.")
-	g.info(D.ROOMS[id][2],reply,g.close_modal,id if line==0 else "")
+	var cue=id
+	if line==1:
+		reply=c.h.pair(NOTES[n],0)
+		cue+="_note"
+	elif line==2:
+		reply=c.h.pair(NIGHT_LINES[n] if g.time_button.is_night else DAY_LINES[n],0)
+		cue+="_night" if g.time_button.is_night else "_day"
+	g.info(D.ROOMS[id][2],reply,g.close_modal,cue)
 
 func use(c):
 	var line=""
 	match id:
 		"med_rx":g.life.open("shop");return
 		"med_opd":c.clinic();return
-		"med_icu":line=c.t("Tahimik ang silid. Kumukurap ang berdeng ilaw.","The ward is quiet. A green light blinks.")
-		"med_bill":line=c.t("Libre ang konsulta. Pilay ₱20. Emergency ₱60.","Consultation is free. Sprain ₱20. Emergency ₱60.")+"\n"+c.t("Barya","Cash")+"   ₱"+str(g.coins)
+		"med_icu":
+			if c.x.operation_day==g.life.state.day:
+				c.care.review(c);return
+			line=c.t("Tahimik ang silid. Kumukurap ang berdeng ilaw.","The ward is quiet. A green light blinks.")
+		"med_bill":c.care.statement(c);return
 		"med_lab":line=c.vitals()
 		"med_xray":line=c.t("May marka ng pilay sa tala.","Sprain noted on file.") if c.x.injury else c.t("Walang bagong pinsala sa tala.","No new injuries on file.")
-		"med_or":line=c.t("Walang nakatakdang operasyon ngayon.","No operation is scheduled.")
+		"med_or":c.care.admit(c);return
 		"med_files":line=c.t("404   ·   Dalawang pulseras ang inilabas sa iisang petsa. Isa lang ang nasa tala.","404   ·   Two wristbands were issued on the same day. Only one is on file.")
 		"med_morgue":line=c.t("May tag na walang pangalan. Basa pa ang tali.","A nameless tag. Its string is still wet.")
 		"med_supply":c.dry();return
@@ -227,7 +273,7 @@ func department():
 	station=Vector2(211,192)
 	match id:
 		"med_rx","med_bill","med_opd":
-			service={"med_rx":["Bumili ng gamot","Buy medicine"],"med_bill":["Suriin ang singil","Check charges"],"med_opd":["Magpakonsulta","Consultation"]}[id]
+			service={"med_rx":["Bumili ng gamot","Buy medicine"],"med_bill":["Bayarin at resibo","Billing and receipts"],"med_opd":["Magpakonsulta","Consultation"]}[id]
 			K.piece(w,"counter",211,177,["PHARMACY","BILLING","OUTPATIENT"][[ "med_rx","med_bill","med_opd"].find(id)],152,23)
 			K.resident(w,184,151,5,"nurse",Vector2.DOWN)
 			if id=="med_rx":
@@ -242,7 +288,7 @@ func department():
 			for x in [183,456]:G.put(w,"pew",x,287,108,16,"39787a")
 			Props.put(w,"dispenser",551,301,22,14)
 		"med_lab","med_xray","med_or","med_icu":
-			service={"med_lab":["Tingnan ang kondisyon","Review vitals"],"med_xray":["Tingnan ang X-ray","Review X-ray"],"med_or":["Talaan ng operasyon","Surgery list"],"med_icu":["Suriin ang monitor","Inspect monitor"]}[id]
+			service={"med_lab":["Tingnan ang kondisyon","Review vitals"],"med_xray":["Tingnan ang X-ray","Review X-ray"],"med_or":["Silid-operahan","Operating theatre"],"med_icu":["Suriin ang monitor","Inspect monitor"]}[id]
 			if id=="med_lab":
 				for x in [208,459]:art(w,"lab",x,175,94,23)
 			elif id=="med_xray":
@@ -255,7 +301,8 @@ func department():
 					art(w,"lamp",211,140)
 					art(w,"lab",460,176,98,23)
 				else:
-					Bed.install(w,Vector2(463,177),"39787a")
+					var second=Bed.install(w,Vector2(463,177),"39787a")
+					second.name="Stretcher2"
 					G.put(w,"monitor",410,171,24,12)
 					G.put(w,"monitor",154,171,24,12)
 					scope=art(w,"scope",154,172)

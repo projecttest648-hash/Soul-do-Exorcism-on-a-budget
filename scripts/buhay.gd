@@ -9,6 +9,7 @@ var fx
 var pulse=0.
 var previous=-1
 var ward_chats={}
+var care=preload("res://scripts/hospital_account.gd").new()
 const CELIA={
 	"hello":["Kumusta ang pakiramdam mo?","How are you feeling?"],
 	"injury":["Tingnan natin ang pilay mo. Puwede kitang bendahan dito.","Let’s look at that sprain. I can bandage it here."],
@@ -23,8 +24,9 @@ func defaults():
 	ward_chats.clear()
 	pulse=0
 	previous=-1
-	return {"last_shift":0,"chapter":0,"phase":0,"fate":-1,"wallets":{},"receipts":{},"wetness":0,"ill":false,"pet":"","fed":0,"film":false,"tickets":0,"report":0,"arcade_day":0,"call_day":0,"answered":false,"cleanup":0}
+	return {"operation_day":-1,"ward_aid":0,"ward_paid":0,"ward_serial":0,"ward_history":[],"last_shift":0,"chapter":0,"phase":0,"fate":-1,"wallets":{},"receipts":{},"wetness":0,"ill":false,"pet":"","fed":0,"film":false,"tickets":0,"report":0,"arcade_day":0,"call_day":0,"answered":false,"cleanup":0}
 func valid(data):
+	if not care.valid(g,data):return false
 	var limits={"last_shift":99999999,"tickets":15,"chapter":10,"phase":2,"wetness":100,"fed":99999999,"report":7,"arcade_day":99999999,"call_day":99999999,"cleanup":60}
 	for key in limits:
 		if not g.saves.whole(data.get(key,0),0,limits[key]):return false
@@ -271,6 +273,8 @@ func clinic():
 		g.text(v,h.pair(CELIA[key],0),18)
 		h.note(v,t("Lakas  ","Energy  ")+str(int(g.life.state.energy))+" / "+str(g.life.cap()))
 	h.note(v,vitals())
+	if (x.ill or x.injury) and x.operation_day!=g.life.state.day:
+		h.note(v,t("Para sa nakatakdang operasyon, pumunta sa 3F at piliin ang Silid-operahan sa SERVICES.","Scheduled surgery is on 3F. Pick Operating room at the SERVICES door."),16)
 	if x.injury:h.btn(v,t("Lunasan ang pilay   ₱20","Treat sprain   ₱20"),h.iv.bandage,false,g.coins<20)
 	h.btn(v,t("Konsulta at tuyong damit   ·   Libre","Consultation and dry clothes   ·   Free"),treat.bind(false))
 	if not doctor and g.world.kind!="med_opd":h.btn(v,t("Emergency   ·   ₱60    Buong lakas at tubig","Emergency   ·   ₱60    Full energy and hydration"),treat.bind(true),true,g.coins<60)
@@ -286,6 +290,7 @@ func treat(emergency):
 		g.city.s.thirst=100.
 		g.life.tiredness(999)
 		g.life.fright(-25)
+	care.record(self,"er" if emergency else "consult",60 if emergency else 0)
 	g.life.save()
 	clinic()
 func records(selected=-1):

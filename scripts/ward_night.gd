@@ -100,7 +100,7 @@ func begin(key):
 			actor.modulate=Color(.65,.94,.93,0)
 			g.mission.sounds.play("appear")
 		"sleeper":
-			var trolley=unit.w.get_node_or_null("Stretcher")
+			var trolley=unit.w.get_node_or_null("Stretcher2" if unit.w.has_node("RecoveryBed") else "Stretcher")
 			if not trolley:return
 			trolley.room=404
 			trolley.profile=trolley.resting_profile()
@@ -119,7 +119,7 @@ func restore():
 		actor.queue_free()
 		actor=null
 	if effect=="sleeper":
-		var trolley=unit.w.get_node_or_null("Stretcher")
+		var trolley=unit.w.get_node_or_null("Stretcher2" if unit.w.has_node("RecoveryBed") else "Stretcher")
 		if trolley:
 			trolley.patient=false
 			trolley.queue_redraw()
