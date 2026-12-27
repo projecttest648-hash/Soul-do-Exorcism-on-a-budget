@@ -34,12 +34,6 @@ static func established(w):
 			G.put(w,"timbang",424,320,78,16,"",.92)
 		"hall":
 			G.put(w,"rack",463,143,63,15,"",.88)
-		"hospital":
-			for x in [134,551]:
-				for y in [217,285]:G.put(w,"monitor",x,y,21,12,"",.91)
-			for x in [114,393]:
-				for y in [176,244]:
-					w.box(Rect2(x,y,180,2),Color("60898591"),-4)
 		"police":
 			for x in [205,486]:G.put(w,"seat",x,234,22,10,"435665")
 			Art.put(w,"flag",281,149,"",Vector2(16,8))
@@ -51,7 +45,7 @@ static func established(w):
 				for y in [129,210,283]:
 					w.box(Rect2(x-37,y,74,44),Color("1836488d"),-9)
 					w.box(Rect2(x-34,y+42,68,1),Color("64c0c289"),-8)
-	if site in ["terminal","store","hardware","junk","police","hospital","tower","wing_tower","net"]:
+	if site in ["terminal","store","hardware","junk","police","tower","wing_tower","net"]:
 		G.put(w,"mat",344,331,0,0,"2e5657" if site not in ["hardware","junk"] else "794c38",.75,-3)
 	if site in ["hardware","junk"]:
 		for x in [191,492]:
@@ -69,7 +63,7 @@ static func established(w):
 		else:
 			var badge={"store":"ALING NENA","hardware":"EDDIE","junk":"BOY"}
 			Art.put(w,"plaque",344,70,badge[site])
-	if site in ["hospital","police","terminal","tower","wing_tower","net"]:
+	if site in ["police","terminal","tower","wing_tower","net"]:
 		for x in [118,406]:
 			for y in [174,247]:
 				if site in ["terminal","net"]:continue

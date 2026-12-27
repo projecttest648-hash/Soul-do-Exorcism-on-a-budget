@@ -18,6 +18,10 @@ func route():
 	if x.chapter>=10:return Vector2.INF
 	var here=g.world.kind
 	var dest=case_row()[0]
+	if x.chapter==1:
+		if here=="patient404":return Vector2(344,261)
+		if here=="ward4":return D.ward_door("patient404")
+		if here in D.HOSPITAL and (here!="hospital" or x.phase==0):return D.LIFT_STOP
 	if here==dest:return Vector2(422,175) if here=="palengke" else Vector2(344,261)
 	if here=="old" and dest=="wing_old":return Vector2(344,138)
 	if here in D.LUNTIAN and dest in D.LUNTIAN:return D.LIFT_STOP
@@ -29,7 +33,10 @@ func route():
 	if here not in D.ROUTE:return g.world.exits.get("exit",Vector2.INF)
 	return g.city.edge(region)
 func active():
-	return h.complete() and x.chapter<10 and g.world.kind==case_row()[0] and (g.pos*S).distance_to(route())<=26
+	return h.complete() and x.chapter<10 and at_memory_site() and (g.pos*S).distance_to(route())<=26
+func at_memory_site():
+	if x.chapter==1:return g.world.kind=="patient404" or (x.phase>0 and g.world.kind=="hospital" and (g.pos*S).distance_to(Vector2(344,261))<=26)
+	return g.world.kind==case_row()[0]
 func case_page():
 	if not h.complete():return
 	if x.chapter==10:
@@ -52,6 +59,7 @@ func case_page():
 		if row[0]=="rivera":h.note(v,t("Sa hanay ng mga bahay, kaliwa sa itaas.","In the residential district, upper left."))
 		if row[0]=="hall":zone="hub"
 		if row[0]!="palengke":h.note(v,g.district.label(zone)+"   ·   "+g.district.label(row[0]))
+		if x.chapter==1:h.note(v,t("Sa ospital, gamitin ang elevator sa kanan. Sa 4F, pasukin ang Silid 404 at lumapit sa gitna.","Use the lift on the right in the hospital. Enter Room 404 on 4F and approach the center."))
 		if x.chapter==7:h.note(v,t("Sumakay sa elevator ng Luntian sa Distrito Central.","Take the lift in Luntian, Central District."))
 		if row[0]=="wing_old":
 			if g.world.kind!="old":

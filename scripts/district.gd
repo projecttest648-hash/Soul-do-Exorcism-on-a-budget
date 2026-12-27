@@ -158,6 +158,8 @@ func label(id:String) -> String:
 	if id in D.SCREENS:return say("Sine ","Cinema ")+id.right(1)+"   ·   "+game.life.pair(D.FILMS[D.SCREENS.find(id)],0)
 	if id in Wild.NAMES:return say(Wild.NAMES[id][0],Wild.NAMES[id][1])
 	if id in D.PORTS:return game.expansion.location(id)
+	if D.patient(id):return say("Silid ","Room ")+id.right(3)
+	if id in D.HOSPITAL and id!="hospital":return say("Ospital ","Hospital ")+id.right(1)+"F"
 	if id in D.NEW:return game.life.pair(D.NEW[id],0)
 	if id in game.NAMES:return tr(game.NAMES[id])
 	if D.hall(id):
@@ -324,7 +326,9 @@ func interact(action:String) -> bool:
 	if action in D.DAY_STALLS and game.time_button.is_night:
 		game.info(label(action),say("Babalik ang tindera o tindero ng alas-sais ng umaga.","The vendor will return at 6 AM."),game.close_modal)
 	elif action=="exit":
-		if id in D.DEPARTMENTS:arrive("municipio",D.DEPARTMENTS[id]+Vector2(0,34))
+		if D.patient(id):arrive(D.parent(id),D.ward_door(id)+Vector2(0,36))
+		elif id in D.HOSPITAL and id!="hospital":arrive("hospital",D.LIFT_LANDING)
+		elif id in D.DEPARTMENTS:arrive("municipio",D.DEPARTMENTS[id]+Vector2(0,34))
 		elif id.begins_with("wing_"):arrive(id.substr(5),Vector2(344,180))
 		elif D.hall(id): arrive("campus",Vector2(344,179))
 		elif D.school_room(id): arrive(D.parent(id),D.floor_door(int(id.right(1)))+Vector2(0,36))

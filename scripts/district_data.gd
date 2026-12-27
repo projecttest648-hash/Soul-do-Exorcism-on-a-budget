@@ -114,7 +114,22 @@ const ROOMS := {
  "agbay":["Bahay Agbay","keys","Mang Oca",""],
  "lim":["Bahay Lim","film","Aling Cely",""],
  "marin":["Bahay Marin","radio","Mang Selo",""],
- "dizon":["Bahay Dizon","kitchen","Aling Belen",""]
+ "dizon":["Bahay Dizon","kitchen","Aling Belen",""],
+ "ward2":["2F","ward","Nars Mila",""],
+ "ward3":["3F","ward","Nars Nena",""],
+ "ward4":["4F","ward","Nars Pia",""],
+ "patient201":["201","patient","Tomas",""],
+ "patient202":["202","patient","Cora",""],
+ "patient203":["203","patient","Belen",""],
+ "patient204":["204","patient","Ipe",""],
+ "patient301":["301","patient","Luning",""],
+ "patient302":["302","patient","Dante",""],
+ "patient303":["303","patient","Vina",""],
+ "patient304":["304","patient","Mando",""],
+ "patient401":["401","patient","Berto",""],
+ "patient402":["402","patient","Pia",""],
+ "patient403":["403","patient","Lito",""],
+ "patient404":["404","patient","A. Reyes",""]
 }
 const SCREENS := ["ligaya_1","ligaya_2","ligaya_3","ligaya_4"]
 const FILMS := [
@@ -128,6 +143,28 @@ const DAY_STALLS := ["fish","fruit","rice","flowers"]
 const MARKET_SHED_X := 221
 const VENDORS := {"fish":"Mang Bert","fruit":"Aling Rosa","books":"Aling Mila","bakery":"Ate Tin","rice":"Mang Domeng","flowers":"Ate Daisy"}
 const FLOORS := ["","Serbisyo","Pag-aaral","Agham at sining","Kabuhayan","Komunikasyon"]
+const HOSPITAL := ["hospital","ward2","ward3","ward4"]
+static func patient(id:String) -> bool:
+ return id.begins_with("patient") and ROOMS.has(id)
+static func ward_door(id:String) -> Vector2:
+ return Vector2(148+83*(int(id.right(1))-1),143)
+static func ward_line(id:String,english:bool) -> String:
+ if not patient(id):return "The lift is on the right. Reception is on 1F." if english else "Nasa kanan ang elevator. Sa unang palapag ang resepsiyon."
+ var lines=[
+  ["Babalik na raw ako sa pantalan sa Lunes.","They say I can go back to the pier on Monday."],
+  ["Amoy ko pa rin ang pandesal sa tapat ng bahay.","I can almost smell the bread across from home."],
+  ["Galing sa apo ko ang mga bulaklak.","My grandchild brought me the flowers."],
+  ["Pakiusap, hinaan mo ang boses mo. Masakit pa ang ulo ko.","Please speak softly. My head still hurts."],
+  ["Kanina pa ako nakikinig sa ulan. Maaraw pala.","I keep hearing rain, but the sun is out."],
+  ["Narinig mo ba ang radyo sa pasilyo?","Did you hear the radio in the hall?"],
+  ["Hinahanap ako ng kapatid ko sa ibaba.","My sister is looking for me downstairs."],
+  ["Tuwing madaling-araw, may umaawit sa tabi ng elevator.","Someone sings by the lift before dawn."],
+  ["May nag-iwan ng tiket sa unan ko.","Someone left a ticket on my pillow."],
+  ["Gising pa ba ang nasa 404?","Is the patient in 404 still awake?"],
+  ["May batang dumaan. Dalawa ang pulseras niya.","A child walked past wearing two wristbands."],
+  ["Puwede bang iwan mong bukas ang ilaw?","Could you leave the light on?"]]
+ return lines[(int(id.right(3).left(1))-2)*4+int(id.right(1))-1][int(english)]
+
 const LUNTIAN := ["tower","wing_tower","floor3a","floor4a","floor5a"]
 const LIFT_DOOR := Vector2(491,110)
 const LIFT_STOP := LIFT_DOOR + Vector2(0,23)
@@ -145,6 +182,8 @@ static func extra(id: String) -> bool:
  return DOORS.has(id) or hall(id) or ROOMS.has(id)
 
 static func parent(id: String) -> String:
+ if patient(id):return "ward"+id.right(3).left(1)
+ if id in HOSPITAL and id!="hospital":return "hospital"
  if id=="campo_lane":return "rosario"
  if id in SCREENS:return "ligaya_2f"
  if id=="ligaya_2f":return "cinema"
@@ -161,6 +200,7 @@ static func parent(id: String) -> String:
  return id
 
 static func district(id: String) -> String:
+ if patient(id):return "central"
  if id in SCREENS:return "avenida"
  return parent(parent(id))
 

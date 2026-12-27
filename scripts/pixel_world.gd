@@ -191,6 +191,7 @@ func is_indoor() -> bool:
 func adult_height() -> float:
 	if wild: return MANOR_HEIGHT if wild.in_manor() else 32.0
 	if not is_indoor(): return ADULT_HEIGHT
+	if D.patient(kind) or kind in D.HOSPITAL:return HOME_HEIGHT
 	if kind in ["apartment","maya_home","albularyo_home","driver_home","nico_home","rivera","santos","reyes","navarro","dizon","flores","marin","agbay","lim","hall","store","hardware","junk","hospital"]:
 		return HOME_HEIGHT
 	# These sites use distant scenery or vehicles instead of the room furniture set.
@@ -437,6 +438,10 @@ func room(which: String, shell_only:=false) -> void:
 		get_node("Bahay").hide()
 		get_node("Silaw").material.set_shader_parameter("half_width",310.)
 		room_bounds=Rect2(40,141,608,204)
+		exits.exit=Vector2(344,338)
+		place_names.exit="Lumabas"
+		return
+	if kind in D.HOSPITAL:
 		exits.exit=Vector2(344,338)
 		place_names.exit="Lumabas"
 		return

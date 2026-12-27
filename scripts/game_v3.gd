@@ -966,6 +966,8 @@ func resident_dialogue() -> Array:
 			if interior_name in D.PORTS:
 				var id=D.PORTS.keys().find(interior_name)
 				return [life.pair(expansion.Data.FILES[id],6),"line90_%d_0"%id] if expansion.at_case() else [nearby_resident.greeting,""]
+			if D.patient(interior_name) or (interior_name in D.HOSPITAL and interior_name!="hospital"):
+				return [D.ward_line(interior_name,life.t("tl","en")=="en"),""]
 			if D.LUNTIAN.find(interior_name)>=2:
 				return [life.t("Nasa kanan ang elevator, sa tabi ng orasan.","The elevator is on the right, by the clock."),""]
 			if interior_name.begins_with("wing_"):

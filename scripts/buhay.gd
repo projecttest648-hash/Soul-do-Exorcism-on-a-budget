@@ -100,6 +100,7 @@ func near(p):
 	if active() and id!="palengke" and p.distance_to(route())<=26:return prompt("case101",title())
 	if Ligaya.near(self,p):return true
 	if id!="cinema" and id in COUNTERS and p.distance_to(COUNTERS[id])<27:return prompt("local101",h.pair(NAMES[id],0))
+	if id in D.HOSPITAL and D.LIFT_ZONE.has_point(p):return prompt("ward_lift","Elevator   1F – 4F")
 	if id in FLOORS and D.LIFT_ZONE.has_point(p):return prompt("lift101","Elevator   1F – 5F")
 	if w.downpour and g.nearby in D.VENDORS:return prompt("storm101",t("Sarado dahil sa bagyo","Closed for the storm"))
 	return false
@@ -110,6 +111,7 @@ func interact(action):
 	if Ligaya.interact(self,action):return true
 	if action=="case101":case_page();return true
 	if action=="local101":local();return true
+	if action=="ward_lift" and id in D.HOSPITAL:ward_lift();return true
 	if action=="lift101":lift();return true
 	if action=="relative101":family(id,true);return true
 	if action in HOMES and id=="apartment_map":go(action);return true
@@ -124,7 +126,16 @@ func go(id,at=Vector2(344,301)):
 	g.close_modal()
 	g.district.arrive(id,at)
 	g.life.save()
+func ward_lift():
+	var v=h.card(t("Ospital ng San Isidro","San Isidro Hospital"))
+	for i in 4:
+		var label=t("Resepsiyon at gamutan","Reception and treatment") if i==0 else t("Mga silid ","Rooms ")+"%d01 – %d04"%[i+1,i+1]
+		h.btn(v,"%dF    ·    "%(i+1)+label,go.bind(D.HOSPITAL[i],D.LIFT_LANDING),false,g.world.kind==D.HOSPITAL[i])
+	h.btn(v,t("Isara","Close"),g.close_modal)
 func contact(id):
+	if D.patient(id) or (id in D.HOSPITAL and id!="hospital"):
+		g.info(D.ROOMS[id][2],D.ward_line(id,t("tl","en")=="en"),g.close_modal)
+		return true
 	if id in HOMES:family(id);return true
 	if id in FLOORS.slice(2):lift();return true
 	return false

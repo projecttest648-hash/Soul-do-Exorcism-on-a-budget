@@ -13,7 +13,7 @@ const GOLD="ffcb61"
 const TEAL="267e7a"
 const BLUE="355582"
 const OAK="815039"
-const ROOMS=["terminal","net","hospital","tower","police","wing_tower"]
+const ROOMS=["terminal","net","tower","police","wing_tower"]
 var kind=""
 var detail=""
 var time=0.0
@@ -63,7 +63,7 @@ static func resident(w,x,y,look,role="",toward=Vector2.DOWN):
 		actor.add_child(cap)
 	return actor
 static func facade(w,id,at):
-	if id not in ROOMS:return
+	if id not in ROOMS and id!="hospital":return
 	var panel=piece(w,"front",at.x,at.y+1,id)
 	panel.shade=1 if id in ["net","hospital"] else 0
 	if id=="hospital":
@@ -86,7 +86,7 @@ static func market(w,id,door,i):
 static func interior(builder):
 	var w=builder.w
 	var id=w.kind
-	var tint={"hospital":"d3eed52b","net":"0c1439b0","terminal":"25344066","cinema":"3313249b","tower":"32313f69","police":"36578044","wing_tower":"31455658"}
+	var tint={"net":"0c1439b0","terminal":"25344066","cinema":"3313249b","tower":"32313f69","police":"36578044","wing_tower":"31455658"}
 	w.box(Rect2(100,98,488,247),Color(tint[id]),-19)
 	w.box(Rect2(309,99,70,244),Color("792d3b" if id=="cinema" else "1e303128"),-18)
 	for x in [312,374]:w.box(Rect2(x,100,2,241),Color("ebc07597" if id=="cinema" else "f6e9b551"),-17)
@@ -95,15 +95,6 @@ static func interior(builder):
 		for y in [162,245,280]:w.walk_points.append(Vector2(x,y))
 	for x in [126,561]:builder.pot(Vector2(x,325),x==126)
 	match id:
-		"hospital":
-			piece(w,"counter",211,141,"EMERGENCY",147,21)
-			resident(w,212,120,5,"nurse")
-			for y in [222,290]:
-				piece(w,"bed",201,y,"",94,29).scale=Vector2(.90,.94)
-				piece(w,"bed",485,y,"",94,29).scale=Vector2(.90,.94)
-			resident(w,271,216,0,"nurse",Vector2.LEFT)
-			resident(w,418,288,5,"nurse",Vector2.RIGHT)
-			piece(w,"files",496,136,"RX",123,22)
 		"police":
 			piece(w,"counter",207,144,"BLOTTER",149,22)
 			piece(w,"files",486,144,"EVIDENCE",146,23)

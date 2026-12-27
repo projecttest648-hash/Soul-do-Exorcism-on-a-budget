@@ -26,9 +26,11 @@ func populate(key: String, map, host_id: int) -> void:
    return
   if not map.host_path.is_empty():
    var actor:int={"municipio":5,"kapehan":3,"civil":7,"treasury":4,"welfare":5,"permits":0,"engineering":2,"mayor":5}.get(key,look)
+   if D.patient(key):actor=(int(key.right(3))+int(key.right(3).left(1)))%8
+   elif key in D.HOSPITAL:actor=5
    add_host(actor,map.host_path,data[2],data[3],"district_host",56.0)
    dress(people[0].sprite,(index*7)%NEIGHBORS.size())
-   people[0].sprite.material.set_shader_parameter("shirt",Color("f7ead6" if key!="kapehan" else "bc7654"))
+   people[0].sprite.material.set_shader_parameter("shirt",Color("9ccccc" if D.patient(key) else ("f7ead6" if key!="kapehan" else "bc7654")))
    return
   if key=="botika":
    var counter:Vector2=map.npc_positions.botika
@@ -64,9 +66,17 @@ func add_host(id: int, route: Array[Vector2], who: String, line: String, action:
  person.action = action
  person.reach = reach
 
+func visitors(h:int) -> int:
+ if D.patient(area):return 0
+ if area in D.HOSPITAL:
+  if area=="hospital":return 2 if h>=7 and h<19 else 1
+  return 1 if h>=9 and h<18 else 0
+ return super.visitors(h)
+
 func at_clear_spot(p: Vector2, passing:=false) -> bool:
  if area in ["church","wing_church"] and absf(p.x-344)<44:return false
  if area in ["cemetery","wing_cemetery"] and absf(p.x-344)<41:return false
+ if area in D.HOSPITAL and (p.y<168 or absf(p.x-344)<35):return false
  if area in D.LUNTIAN and D.LIFT_ZONE.grow(12).has_point(p):return false
  return super.at_clear_spot(p,passing)
 

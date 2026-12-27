@@ -2,7 +2,7 @@ extends Node2D
 ## Set dressing sits below actors and keeps the original paths and doors.
 const D=preload("res://scripts/district_data.gd")
 const INK=Color("101928")
-const CLINIC=["hospital","wing_hospital","police","wing_police","tower","wing_tower","floor3a","floor4a","floor5a","botika"]
+const CLINIC=["hospital","ward2","ward3","ward4","wing_hospital","police","wing_police","tower","wing_tower","floor3a","floor4a","floor5a","botika"]
 const NEON=["net","cinema","wing_net","wing_cinema","center7","garage90"]
 const HOMES=preload("res://scripts/apartment.gd").HOMES
 var id=""
@@ -141,7 +141,7 @@ func wall():
 	for x in range(324,364,6):r(x,345,5,5,"ad8158")
 	r(323,346,42,1,"ecc386")
 func tiles():
-	if id in CLINIC or corridor or id=="hall" or id=="terminal":
+	if id in CLINIC or D.patient(id) or corridor or id=="hall" or id=="terminal":
 		for x in range(100,588,27):
 			r(x,99,1,246,"21365130")
 			r(x+1,99,1,246,"fffade2a")
@@ -169,7 +169,7 @@ func tiles():
 		if id=="cinema":
 			for y in range(131,335,30):
 				for x in [315,372]:diamond(x,y,2,"ffd682")
-	if id in ["hospital","wing_hospital"]:
+	if id=="wing_hospital":
 		for x in [201,485]:
 			for y in [224,291]:
 				r(x-65,y-3,121,4,"204d5244")
