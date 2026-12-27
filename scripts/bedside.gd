@@ -12,6 +12,30 @@ var attending=false
 var masked=false
 var patient=true
 
+const PROFILE=[
+	"..............kk.......",
+	"......kkkkkkkkskk......",
+	"....kkhlhhhktsstkk.....",
+	"...khhlllhdtssttbtkk...",
+	"..khllhhdktetttttettk..",
+	".khhlhhdktettetttttstk.",
+	".khhhhhhktettettbttttk.",
+	"khlllhhdktettetbbttttk.",
+	"khlhhhhdktttettbttttak.",
+	"khhhhhdhhkttttttttaak..",
+	"khhhdhhhdtttttttaakk...",
+	"kdhhhdhhktaktttaak.....",
+	".kdhhhdktatktaaakk.....",
+	".kddhhdktatkaakk.......",
+	"..kddhddktakkk.........",
+	"...kdddddkddk..........",
+	"....kkdddddk...........",
+	"......kkkkk............"
+]
+const HAIR=["433242","302935","938578","573932","302c37","443949","38292a","272737"]
+const SKIN=["edb581","e2a46b","e7ac7a","eeaf74","c38a65","d19c75","cf8b5e","c8906f"]
+var profile:Texture2D
+
 static func install(w,at,style,look=-1,isolation=false):
 	var bed=new()
 	bed.position=at
@@ -27,6 +51,8 @@ static func install(w,at,style,look=-1,isolation=false):
 	w.solids.append(Rect2(at-Vector2(42,32),Vector2(84,33)))
 	bed.set_process(not bed.portable)
 	if not bed.portable:
+		bed.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		bed.profile=bed.resting_profile()
 		bed.nurse=Walk.new(5,w.adult_height())
 		bed.nurse.name="DutyNurse"
 		w.add_child(bed.nurse)
@@ -81,6 +107,76 @@ func panel(x,y,b,h,c):
 	r(x-1,y-1,b+2,h+2,INK)
 	r(x,y,b,h,c)
 
+func resting_profile() -> Texture2D:
+	var hair=Color(HAIR[face_id])
+	var skin=Color(SKIN[face_id])
+	var ink={"k":Color("211a27"),"h":hair,"d":hair.darkened(.28),"l":hair.lightened(.15),
+		"t":skin,"s":skin.lightened(.25),"a":skin.darkened(.22),"e":Color("452836"),"b":skin.lerp(Color("d45f50"),.42)}
+	var img=Image.create(23,18,false,Image.FORMAT_RGBA8)
+	for row in PROFILE.size():
+		for col in PROFILE[row].length():
+			var c=PROFILE[row][col]
+			if c!=".":img.set_pixel(col,row,ink[c])
+	return ImageTexture.create_from_image(img)
+
+# A fixed pillow and cheek contact. Only the chest and the tucked sheet move.
+func draw_resting_patient():
+	var skin=SKIN[face_id]
+	var lift=roundi(sin(age*TAU/3.9))
+	var chest=-42-lift
+	var shade=Color(accent).darkened(.25)
+	var edge=Color(accent).lightened(.30)
+	# Pillow, creased under the head.
+	panel(-36,-37,24,9,"c0ceca")
+	r(-35,-39,22,8,"fff8e5")
+	r(-36,-38,2,6,"dedfce")
+	r(-34,-32,20,2,"95aaa9")
+	r(-34,-33,3,1,"e8e6d4")
+	# Neck and hospital gown.
+	panel(-18,-39,11,7,skin)
+	panel(-12,chest,15,-29-chest,"a7cec8")
+	r(-11,chest,3,3,"ebf3e3")
+	r(-12,-34,11,4,"649196")
+	if face_id in [0,5,7]:
+		panel(-36,-40,8,7,"292530")
+		r(-35,-41,5,1,"292530")
+		r(-35,-40,5,2,HAIR[face_id])
+	draw_texture(profile,Vector2(-34,-50))
+	# Shape the blanket around the chest, knees and feet.
+	panel(-4,-37,38,16,shade)
+	r(-4,chest-1,11,6,INK)
+	r(7,chest+1,4,4,INK)
+	r(10,-40,12,4,INK)
+	r(21,-38,3,3,INK)
+	r(23,-40,6,4,INK)
+	r(-4,chest,11,-31-chest,accent)
+	r(7,chest+2,4,-31-chest,accent)
+	r(11,-39,10,6,accent)
+	r(22,-37,2,2,shade)
+	r(24,-39,4,5,accent)
+	r(-4,-36,38,10,accent)
+	r(11,-39,9,1,edge)
+	r(24,-39,4,1,edge)
+	r(0,chest,6,1,edge)
+	r(7,chest+2,3,1,edge)
+	r(-5,chest,4,-27-chest,"e9eee1")
+	r(-2,chest,1,-27-chest,"a2c2c2")
+	r(21,-35,2,6,shade)
+	r(19,-31,2,3,shade)
+	r(28,-35,2,9,shade)
+	r(27,-34,1,5,edge)
+	# A resting forearm and a white patient wristband above the rail.
+	panel(-11,-35,9,6,"a7cec8")
+	r(-10,-35,7,1,"e8f4e5")
+	r(-11,-30,9,1,"679698")
+	panel(-2,-34,12,5,skin)
+	r(10,-33,2,3,skin)
+	r(0,-30,10,1,"a06750")
+	r(9,-32,3,1,"ac7358")
+	r(6,-35,3,2,skin)
+	r(3,-34,2,5,"f8f5dc")
+	r(3,-33,2,1,"589da9")
+
 func _draw():
 	for x in [-30,29]:
 		r(x-2,-14,5,11,"58677a")
@@ -92,28 +188,16 @@ func _draw():
 	panel(-38,-21,76,5,"92a8a9")
 	panel(-38,-32,76,12,"d4dfd6")
 	r(-37,-31,74,3,"fffae6")
-	panel(-35,-36,20,12,"fff9e7")
-	r(-34,-26,18,2,"bebfb5")
 	if patient:
-		# Head settles onto the pillow, then lifts periodically as the patient wakes.
-		var sit=1.-smoothstep(0.,2.3,minf(fposmod(age,22.),22.-fposmod(age,22.)))
-		var rise=roundf(sit*12.)
-		var x=-26+roundf(sit*8.)
-		var y=-33-rise
-		draw_line(Vector2(x,y),Vector2(0,-29),Color(INK),12)
-		draw_line(Vector2(x,y),Vector2(0,-29),Color("a2cfc2"),9)
-		var src=Rect2(64,face_id*256+3,64,29)
-		draw_texture_rect_region(Walk.SHEET,Rect2(x-28,y-17,56,25),src)
-		if sit<.2:
-			for eye in [-4,3]:
-				r(x+eye-1,y,4,2,"d49974")
-				r(x+eye-1,y+1,4,1,"402e33")
-	var breath=roundf(sin(age*2.5)) if patient else 0.
-	panel(-13,-37+breath,48,16-breath,accent)
-	r(-12,-36+breath,46,2,"c5e1d6")
-	r(-12,-26,46,4,"25384955")
-	r(-11,-35+breath,4,12,"ddeee3")
-	r(24,-34,2,10,"fcf5dc66")
+		draw_resting_patient()
+	else:
+		panel(-35,-36,20,12,"fff9e7")
+		r(-34,-26,18,2,"bebfb5")
+		panel(-13,-37,48,16,accent)
+		r(-12,-36,46,2,"c5e1d6")
+		r(-12,-26,46,4,"25384955")
+		r(-11,-35,4,12,"ddeee3")
+		r(24,-34,2,10,"fcf5dc66")
 	for x in [-40,37]:panel(x,-36,3,20,"b9d2cf")
 	for x in [-23,22]:r(x,-24,2,8,INK)
 	panel(-25,-25,50,2,"d1deda")
