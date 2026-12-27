@@ -99,6 +99,55 @@ func door(x,n):
 	board(x-18,47,36,str(n))
 	r(x+34,76,6,11,"35414a")
 	r(x+35,78,4,4,"9af6cc")
+
+# One wall-mounted bedhead unit, clear of the patient and IV stand.
+func bedhead():
+	var ink="263d46"
+	var metal="8fa7ab"
+	var enamel="e2e5d9"
+	r(155,90,104,20,"142b3559")
+	r(153,87,104,20,ink)
+	r(154,88,102,17,metal)
+	r(155,89,100,14,enamel)
+	r(155,89,100,1,"fff9e8")
+	r(154,104,102,2,"546e75")
+	for x in [155,253]:
+		r(x,90,2,12,accent)
+		r(x,92,2,1,"c2dbd9")
+		r(x,100,2,1,"c2dbd9")
+	# O₂ plate, flow control and translucent bottle.
+	r(159,91,20,11,"305752")
+	r(160,92,18,9,"387866")
+	draw_string(ThemeDB.fallback_font,Vector2(161,99),"O",HORIZONTAL_ALIGNMENT_LEFT,7,8,Color.WHITE)
+	draw_string(ThemeDB.fallback_font,Vector2(167,100),"2",HORIZONTAL_ALIGNMENT_LEFT,4,6,Color.WHITE)
+	draw_circle(Vector2(174,96),4,Color(ink))
+	draw_circle(Vector2(174,96),3,Color("d8c28b"))
+	r(173,95,2,13,ink)
+	r(174,96,1,12,"f2d296")
+	r(169,107,10,3,ink)
+	r(170,107,8,2,accent)
+	r(170,110,8,10,ink)
+	r(171,110,6,9,"cce0dc")
+	r(171,115,6,4,"6cb1bc")
+	r(172,111,1,7,"f2f8eb")
+	for y in [112,114,116]:r(175,y,2,1,"528691")
+	# Recessed reading lamp and a soft pool of light below the rail.
+	r(181,91,47,12,ink)
+	r(182,92,45,10,"62797a")
+	r(184,94,41,7,"bdad7b")
+	r(185,95,39,5,"ffe59e")
+	r(186,97,37,3,"fffce0")
+	for j in 12:
+		r(183-j,107+j*3,43+2*j,3,Color(1.,.89,.55,.18*(1.-j/12.)))
+	# Paired grounded sockets on a shared faceplate.
+	r(230,91,21,11,"748890")
+	r(231,92,19,9,"f9f6e8")
+	r(240,92,1,9,"b1b8b5")
+	for x in [233,243]:
+		r(x,94,1,3,ink)
+		r(x+4,94,1,3,ink)
+		r(x+2,98,1,1,ink)
+
 func _draw():
 	r(100,99,488,246,"d1ece331")
 	for x in [310,376]:
@@ -115,18 +164,7 @@ func _draw():
 		r(110,115,174,113,accent+"25")
 		r(113,221,170,1,accent)
 		r(399,247,138,77,accent+"27")
-		# Oxygen outlets and reading light above the bed.
-		r(157,102,82,6,"3c5960")
-		r(159,103,78,3,"fff5c3")
-		for j in 5:r(153-j*3,108+j*8,90+j*6,8,"ffef9a12")
-		for j in 3:
-			r(168+j*19,134,11,10,"435c63")
-			r(169+j*19,135,9,8,"e7e3cc")
-			r(172+j*19,137,4,4,["539d86","bd6756","e8ba58"][j])
-		r(115,123,160,4,accent)
-		for i in 4:
-			r(162+i*23,115,15,9,"f6f2db")
-			r(166+i*23,117,6,4,"748f94")
+		bedhead()
 		# Keepsakes on the wall by the visitor's bench.
 		var room=int(site.right(1))
 		if isolated:
