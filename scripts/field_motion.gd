@@ -22,11 +22,39 @@ var distance=0.
 var splash=0.
 var wet=0.
 var lead=1
+var steps_left:=0.
+var ascent:=true
+func stairs(up):
+	steps_left=.56
+	ascent=up
+
+var coast=0.
+var pivot=0.
+var heading=Vector2.ZERO
+var startled=0.
+var avoid=1.
+var drip=0.
+func flinch(direction):
+	if startled>0.:return
+	startled=1.45
+	avoid=direction
+
+func stride_pose(dt):
+	coast=maxf(0.,coast-dt)
+	pivot=maxf(0.,pivot-dt)
+	startled=maxf(0.,startled-dt)
+	var sky=game.ext.view
+	if is_instance_valid(sky) and not sky.roof and sky.level>0 and game.expansion.x.gear==0 and not is_instance_valid(game.modal):
+		wet=3.2
+	drip=fposmod(time*1.7,1.)
 func travel(step,fast):
 	if step.length_squared()<.000001:return
 	var speed=1. if fast else .36
 	var goal=step.normalized()*speed
 	if momentum.dot(goal)<-.08:easing=.14
+	if heading!=Vector2.ZERO and heading.dot(goal.normalized())<.6:pivot=.17
+	heading=goal.normalized()
+	coast=.22
 	momentum=momentum.lerp(goal,.32)
 	distance+=step.length()
 	var sky=game.ext.view
@@ -210,6 +238,9 @@ func _process(dt):
 	var fight=is_instance_valid(game.modal) and game.modal.name=="EresaHunt"
 	if fight and game.modal.frozen:return
 	update_phone(dt)
+	stride_pose(dt)
+	if is_instance_valid(game.modal) or game.mission.locked:steps_left=0.
+	steps_left=maxf(0.,steps_left-dt)
 	var tired=state.energy<18
 	fear=state.fear>70
 	var hit=game.world.wild and game.world.wild.watch and game.world.wild.watch.blink>0.
@@ -217,10 +248,11 @@ func _process(dt):
 	if not fight:
 		easing=maxf(0.,easing-dt)
 		momentum=momentum.move_toward(Vector2.ZERO,dt*3.3)
-		game.avatar.rotation=.058*momentum.x
+		var recoil=sin(PI*clampf((1.45-startled)/.42,0.,1.))
+		game.avatar.rotation=.058*momentum.x+.055*heading.x*sin(pivot*PI/.17)+avoid*.11*recoil
 		splash=maxf(0.,splash-dt)
 		wet=maxf(0.,wet-dt)
-	var should=phone_lift>0. or tired or fear or left>0 or hit or wet>0 or splash>0 or easing>0 or momentum.length_squared()>.002
+	var should=steps_left>0 or coast>0 or pivot>0 or startled>0 or phone_lift>0. or tired or fear or left>0 or hit or wet>0 or splash>0 or easing>0 or momentum.length_squared()>.002
 	if active or should:
 		active=should
 		pant=tired
@@ -229,12 +261,31 @@ func _process(dt):
 			game.avatar.position=Vector2(roundf(sin(time*36.)*2) if hit else 0.,roundf(1.+breath*2.) if tired else 0.)
 			if left>0 and motion=="talk":game.avatar.position.y+=roundf(2*sin(left*15.))
 			if easing>0.:game.avatar.position.y+=2.
+			if phone_lift==0.:
+				var settle=sin(clampf(coast/.18,0.,1.)*PI)
+				game.avatar.position+=Vector2(roundf(heading.x*settle*2.),roundf(settle*1.6))
+				if (game.nearby in ["stairs","downstairs","ligaya_up"] or game.nearby.begins_with("floor")) and coast>.13:
+					game.avatar.position.y-=roundf(4.*absf(sin(time*13.)))
+				if startled>1.:game.avatar.position.y-=roundf(3.*sin(PI*(startled-1.)/.45))
+			if steps_left>0:
+				var u=steps_left/.56
+				var step=absf(sin(3.*PI*u))
+				game.avatar.position.y+=roundf((12 if ascent else -12)*u-4.*step)
+				game.avatar.rotation+=.045*sin(3.*PI*u)
 			game.avatar.modulate=Color("ffab96") if hit else Color.WHITE.lerp(Color("aad3f4"),.48*minf(1.,wet))
 		queue_redraw()
 
 func _draw():
 	if not game or not active:return
 	var side=-1 if game.facing==1 else 1
+	if wet>0 and phone_lift==0.:
+		var sheen=Color(.58,.82,.94,.58*minf(wet,1.))
+		for p in [Vector2(-5,-45),Vector2(-3,-46),Vector2(5,-44),Vector2(-6,-23),Vector2(5,-18)]:
+			draw_rect(Rect2(p,Vector2(2,1)),sheen)
+		draw_rect(Rect2(7,-36+roundf(drip*drip*31),1,2),sheen)
+	if startled>1.08:
+		for i in [-1,0,1]:
+			draw_line(Vector2(-avoid*10,-38+i*3),Vector2(-avoid*14,-38+i*5),Color("fcd994"),1)
 	if splash>0.:
 		var phase=1.-splash/.31
 		var color=Color(.72,.89,1.,.72*(1.-phase))

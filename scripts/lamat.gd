@@ -88,6 +88,12 @@ func stain(label):
 		a.tween_property(label,"modulate:a",.36,.5)
 		a.tween_property(label,"modulate:a",1.,1.)
 func expression(container,npc,scene,i):
+	if npc.get_script()==preload("res://scripts/human_walk.gd"):
+		npc.speaking=true
+		npc.worried=scene in ["rumor","reveal","twist","secret","evidence"] or g.life.state.fear>=60
+		var pulse=container.create_tween().set_loops()
+		pulse.tween_interval(.09)
+		pulse.tween_callback(npc.rest.bind(.09,true))
 	if scene in ["rumor","reveal","twist","secret","evidence"] or g.life.state.fear>=60:
 		npc.rotation=.055 if i%2==0 else -.05
 		npc.modulate=Color("ccdbea")

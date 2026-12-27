@@ -304,7 +304,8 @@ func board():
 	var seat=Vector2(248,185) if jeep else Vector2(116,210)
 	var foot=boarding_from.lerp(entry,smoothstep(0,.52,t))
 	foot=foot.lerp(seat,smoothstep(.48,1,t))
-	foot.y-=sin(smoothstep(.16,.8,t)*PI)*9
+	# A short step onto the running board, then lift into the cabin.
+	foot.y-=sin(smoothstep(.14,.5,t)*PI)*11+sin(smoothstep(.53,.94,t)*PI)*8
 	if jeep:
 		# Jeepney rear entrance, non-slip step and vertical grab bar.
 		bar(279,135,17,83,"221f27")

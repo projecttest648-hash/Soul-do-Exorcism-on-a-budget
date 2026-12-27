@@ -58,13 +58,16 @@ func tick(dt):
 	x.cool=maxf(0,x.cool-dt)
 	if is_instance_valid(view):view.elapsed+=dt
 	if not g.world.wild and g.world.is_indoor() and g.time_button.is_night and g.quest_step>=g.Step.DONE and not g.quiet_night() and not g.city.cases.hunting and not g.expansion.at_case():
-		next_event-=dt
+		var midnight=g.game_minutes<180
+		next_event-=dt*(1.42 if midnight else .83)
+		if next_event<1.25:g.audio.hush=.48
 		if next_event<=0:
 			next_event=randf_range(105,180)
 			x.indoor+=1
 			g.mission.sounds.play("wind")
 			if is_instance_valid(view):view.haunted=3.3
-			if randf()<.4:begin_chase("wall")
+			if is_instance_valid(g.population):g.population.alarm=2.55
+			if randf()<(.48 if midnight else .24):begin_chase("wall")
 			else:
 				say("tell")
 				l.toast(line("tell"))

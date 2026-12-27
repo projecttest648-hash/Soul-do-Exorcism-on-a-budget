@@ -426,9 +426,11 @@ func interact(g, id:String):
 		"stairs":
 			g.facing=3
 			g.district.arrive("eresa_landing",Vector2(344,280))
+			g.gesture.stairs(true)
 		"downstairs":
 			g.facing=0
 			g.district.arrive("eresa_hall",Vector2(344,141))
+			g.gesture.stairs(false)
 		"corridor":
 			g.facing=0
 			g.district.arrive("eresa_landing",DOORS[area]+Vector2(0,39))

@@ -412,3 +412,9 @@ func _draw():
 	if not file:return
 	draw_set_transform(Vector2.ZERO,0,Vector2(2,2))
 	art.render(self)
+	if boss() and stage==1 and age<1.25:
+		var fade_in=sin(PI*age/1.25)
+		var band=roundf(41*fade_in)/2.
+		for y in [0.,768./2.-band]:
+			draw_rect(Rect2(0,y,1376./2.,band),Color("06121cee"))
+		draw_string(ThemeDB.fallback_font,Vector2(0,738./2.),"RAMON   /   LAOT",HORIZONTAL_ALIGNMENT_CENTER,1376./2.,12,Color(1.,.82,.51,fade_in))

@@ -437,6 +437,10 @@ func drive(i:int,dt:float,player:Vector2):
 					a[4]=true
 					bus_visits+=1
 	var speed=CRUISE[i]*(.72 if q.level>=2 else 1.0)
+	if rush and not clearing and i!=5:
+		speed*=.82 if gap>90. else .67
+	if not driving and a[2]>49 and dx>radius and dx<radius+32 and absf(player.y-road_center-side*18)<24 and is_instance_valid(g.gesture):
+		g.gesture.flinch(dir)
 	if works and side==1 and x>25 and x<218:speed*=.59
 	if traffic_mode==2:speed*=.68
 	if clearing or (i==5 and a[5].special==1):speed*=1.22

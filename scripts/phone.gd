@@ -119,9 +119,45 @@ func open():
 	g.Silay.glyph(g.button(v,t("Mga kakilala","Contacts"),g.life.contacts),"person")
 	g.Silay.glyph(g.button(v,t("Mga pakiusap   [J]","Favors   [J]"),g.city.favors),"heart")
 	if g.ext.x.q3>=10:g.Silay.glyph(g.button(v,g.city.cases.heading(),g.city.cases.page),"case")
+	g.button(v,t("Kamera","Camera"),camera)
 	g.Silay.glyph(g.button(v,t("Garahe   [K]","Garage   [K]"),g.city.road.garage),"car")
 	g.Silay.glyph(g.button(v,t("Buhay sa barangay   [N]","Daily life   [N]"),g.city.daily.open),"time")
 	g.Silay.glyph(g.button(v,t("Isara","Close"),g.close_modal),"x")
+func camera():
+	var prior=g.modal
+	if not is_instance_valid(prior):return
+	var hud=g.ui
+	hud.hide()
+	await RenderingServer.frame_post_draw
+	if is_instance_valid(hud):hud.show()
+	if not is_instance_valid(g) or g.closing or not is_instance_valid(prior) or g.modal!=prior:return
+	var shot=g.get_viewport().get_texture().get_image()
+	if shot==null or shot.is_empty():return
+	shot.resize(516,288,Image.INTERPOLATE_NEAREST)
+	var panel=phone_card(t("Kamera","Camera"),568)
+	var frame=TextureRect.new()
+	frame.texture=ImageTexture.create_from_image(shot)
+	frame.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	frame.custom_minimum_size.y=288
+	frame.clip_contents=true
+	panel.add_child(frame)
+	var midnight=g.game_minutes<180
+	var active=is_instance_valid(g.ext.view) and g.ext.view.haunted>0.
+	var seen=g.quest_step>=g.Step.STORE and (active or (g.time_button.is_night and (midnight or g.quiet_night() or g.world.wild!=null)))
+	if seen:
+		var figure=preload("res://scripts/apparition.gd").new()
+		figure.variant=2 if midnight else 1
+		figure.position=Vector2(139 if g.pos.x>50 else 362,167)
+		figure.modulate.a=0.
+		frame.add_child(figure)
+		var fade=figure.create_tween()
+		fade.tween_property(figure,"modulate:a",.8,.55)
+		fade.tween_interval(1.65)
+		fade.tween_property(figure,"modulate:a",.18,1.2)
+	g.text(panel,t("May tao ba sa likod ko?","Is someone behind me?") if seen else t("Tahimik ang paligid.","All quiet."),17,g.MINT)
+	g.button(panel,t("Bumalik","Back"),open,true)
+	g.button(panel,t("Isara","Close"),g.close_modal)
+
 func miss(person):
 	log_event(person,"missed")
 	g.close_modal()

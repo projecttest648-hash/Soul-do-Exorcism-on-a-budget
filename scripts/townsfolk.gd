@@ -373,10 +373,23 @@ func rain_stops(storm:bool,shed:Vector2) -> void:
    person.cover=point
   if not person.cover.is_finite():person.try_again=40
 
+var alarm:=0.
 func update_people(delta: float, player: Vector2) -> void:
+ alarm=maxf(0.,alarm-delta)
  for person in people:
   var current := person.feet.position
   if person.feet.has_meta("taken101"):continue
+  if person.feet.has_meta("startled"):
+   person.sprite.worried=false
+   person.sprite.rotation=0.
+   person.feet.remove_meta("startled")
+  if alarm>0 and not person.feet.has_meta("dining"):
+   person.feet.set_meta("startled",true)
+   person.sprite.worried=true
+   person.sprite.face(Vector2(300,150)-current if alarm>1.15 else player-current)
+   person.sprite.rotation=.065*sin(alarm*22.)*alarm/2.55
+   person.sprite.rest(delta,true)
+   continue
   # Approach the two stools from the clear tile behind the dining set.
   # Retrace exactly this short path before normal collision checks resume.
   if person.feet.has_meta("at_home"):

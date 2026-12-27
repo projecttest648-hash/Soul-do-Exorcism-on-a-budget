@@ -335,8 +335,8 @@ func _process(delta: float) -> void:
 		resident.sprite.position = resident.home+Vector2(gesture*0.35,-absf(gesture)*0.45)*resident.movement
 		resident.sprite.rotation = gesture*0.025*resident.movement
 	for i in range(swaying.size()):
-		swaying[i].rotation = sin(clock*1.4+i*0.6)*0.012+sin(clock*0.54)*0.007
-	var gust := 0.72+0.42*sin(clock*0.6)
+		swaying[i].rotation = (sin(clock*1.4+i*0.6)*0.012+sin(clock*0.54)*0.007)*world.gust_strength
+	var gust := (0.72+0.42*sin(clock*0.6))*float(world.gust_strength)
 	for leaf in leaves:
 		leaf.center.x += delta*leaf.speed*gust
 		if leaf.center.x > 708.0:

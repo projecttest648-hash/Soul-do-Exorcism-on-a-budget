@@ -53,6 +53,90 @@ func road_info(unit,kind,braking):
 	if unit is Sprite2D:
 		direction=(-1. if kind in [3,15] else 1.)*(-1. if unit.flip_h else 1.)
 	return Vector4(direction,kind,float(braking),0.)
+var shade:Node2D
+var shutters={}
+func street_detail():
+	shade=Node2D.new()
+	shade.name="SunShadows"
+	shade.z_index=-1
+	g.world.add_child(shade)
+	shade.draw.connect(paint_shade)
+	for id in g.expansion.HOURS:
+		if not g.world.exits.has(id):continue
+		var p=g.world.exits[id]
+		var gate=Node2D.new()
+		gate.position=p-Vector2(0,7)
+		gate.z_index=int(p.y)-6
+		g.world.add_child(gate)
+		var worker=preload("res://scripts/human_walk.gd").new(1,24)
+		gate.add_child(worker)
+		shutters[id]=[gate,worker,float(g.expansion.closed(id))]
+		gate.draw.connect(paint_gate.bind(id))
+
+func paint_gate(id):
+	var gate=shutters[id][0]
+	var height=roundi(shutters[id][2]*25)
+	if height<1:return
+	gate.draw_rect(Rect2(-10,-26,20,height),Color("41454a"))
+	for j in range(0,height,3):gate.draw_rect(Rect2(-10,j-26,20,1),Color("737979"))
+	gate.draw_rect(Rect2(-3,height-28,6,2),Color("bb9d68"))
+
+func paint_shade():
+	if not is_instance_valid(g.time_button):return
+	var sun=g.time_button.daylight
+	var dx=clampf((720.-g.game_minutes)/355.,-1.,1.)
+	var ink=Color(.06,.07,.16,(.045+.16*sun)*(1.-.19*level))
+	for tree in g.world.swaying_trees:
+		if not is_instance_valid(tree) or not tree.visible:continue
+		var offset=Vector2(dx*23+tree.rotation*30,7)
+		shade.draw_line(tree.position,tree.position+offset,ink,5)
+		shade.draw_set_transform(tree.position+offset,0,Vector2(1.,.33))
+		shade.draw_circle(Vector2.ZERO,20,ink)
+		shade.draw_set_transform(Vector2.ZERO)
+	for e in g.world.eaves:
+		var edge=Vector2(e.x-e.z,e.y)
+		var far=edge+Vector2(e.z*2,0)
+		var cast=Vector2(dx*16,4+absf(dx)*6)
+		shade.draw_colored_polygon(PackedVector2Array([edge,far,far+cast,edge+cast]),ink)
+
+func weather_detail(dt):
+	var w=g.world
+	w.gust_strength=(.8+.4*level)*(.92+.28*sin(elapsed*1.8))
+	if not is_instance_valid(shade):return
+	for id in shutters:
+		var row=shutters[id]
+		var stop=float(g.expansion.closed(id))
+		var worker=row[1]
+		worker.visible=row[2]!=stop
+		if not worker.visible:continue
+		row[2]=move_toward(row[2],stop,dt*.42)
+		var progress=row[2] if stop==1. else 1.-row[2]
+		worker.position=Vector2(-10-16*absf(progress*2-1),3)
+		worker.walk(Vector2(1. if progress<.5 else -1.,0))
+		row[0].queue_redraw()
+	shade.queue_redraw()
+
+func verge():
+	if not is_instance_valid(shade):return
+	for tree in g.world.swaying_trees:
+		if not is_instance_valid(tree) or not tree.visible:continue
+		var p=tree.position
+		if absf(p.y-g.world.street_y(p.x))<36:continue
+		for n in 7:
+			var x=roundf(p.x+n*3-9)
+			var y=roundf(p.y+4+sin(n*7)*2)
+			var lean=roundf(g.world.gust_strength*(1.2+sin(elapsed*3+x*.09)))
+			draw_line(Vector2(x,y),Vector2(x+lean,y-3-n%3),Color("718448ab"),1.)
+	if level==0:return
+	for e in g.world.eaves:
+		for j in 2:
+			var u=fposmod(elapsed*(1.23+level*.27)+e.x*.27+j*.57,1.)
+			var end=Vector2(e.x+e.z*(-1 if j==0 else 1),e.y)
+			if u<.8:
+				var p=end-Vector2(0,roundf(36*(1.-u*u/.64)))
+				draw_rect(Rect2(p,Vector2(1,3)),Color("bcdff1ae"))
+			else:draw_line(end-Vector2(3,0),end+Vector2(3,0),Color("a8dcf28c"))
+
 func setup_layer():
 	overlay=ColorRect.new()
 	overlay.name="StreetWeather"
@@ -97,6 +181,7 @@ func setup_layer():
 
 func update_layer(dt):
 	weather_clock+=dt
+	if street:weather_detail(dt)
 	var ghost_night=g.quiet_night()
 	var fog=1.0 if not roof else (.46 if g.world.kind in ["hall","store"] else 0.0)
 	mist=move_toward(mist,fog if ghost_night else 0.0,dt*.44)
@@ -153,6 +238,7 @@ func setup(host):
 	if street:
 		service=preload("res://scripts/street_service.gd").new()
 		service.setup(self)
+		street_detail()
 	if not roof:
 		rain=AudioStreamPlayer.new()
 		rain.stream=load("res://assets/monsoon60.wav")
@@ -255,6 +341,7 @@ func _draw():
 			draw_rect(Rect2(0,0,688,384),Color(.03,.01,.07,.52+.15*sin(haunted*5)))
 			for x in [287,298]:box(x,147+sin(haunted*3)*2,4,2,"f0da95")
 		return
+	verge()
 	if summer():draw_rect(Rect2(0,0,688,384),Color(1,.63,.19,.065))
 	if street:
 		if h.x.ride>0:

@@ -291,6 +291,12 @@ func pursue(dt,at):
 
 func _draw():
 	if done or not g:return
+	if boss and elapsed<1.25:
+		var fade_in=sin(PI*elapsed/1.25)
+		var band=roundf(41*fade_in)/1.
+		for y in [0.,768./1.-band]:
+			draw_rect(Rect2(0,y,1376./1.,band),Color("06121cee"))
+		draw_string(ThemeDB.fallback_font,Vector2(0,738./1.),book.t("ANG MANININGIL","THE COLLECTOR"),HORIZONTAL_ALIGNMENT_CENTER,1376./1.,24,Color(1.,.82,.51,fade_in))
 	var half=280 if boss and not frozen else 425
 	draw_rect(Rect2(688-half,659,half*2,33),Color("091723f6"))
 	draw_rect(Rect2(688-half,659,half*2,2),Color("9d8556"))

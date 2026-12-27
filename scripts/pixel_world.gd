@@ -64,6 +64,8 @@ var window_lights:=PackedVector4Array()
 var night_lights := PackedVector4Array()
 var foreground_poles: Array[Sprite2D] = []
 var baskets: Array[BasketballCourt] = []
+var gust_strength:=1.0
+var eaves:Array[Vector3]=[]
 var swaying_trees: Array[Sprite2D] = []
 var sundials:Array[Node2D]=[]
 var sun_key:=-1
@@ -149,6 +151,7 @@ func object(file: String, id: int, feet: Vector2, dimensions := Vector2(64,64)) 
 	add_child(sprite)
 	if file in [FLORA,BUILDINGS,HOMES] and kind!="title":
 		Yard.grade(self,sprite,file,id,feet,dimensions)
+		if file!=FLORA:eaves.append(Vector3(feet.x,feet.y,dimensions.x*.36))
 	return sprite
 
 func baseline(file: String, id: int) -> int:

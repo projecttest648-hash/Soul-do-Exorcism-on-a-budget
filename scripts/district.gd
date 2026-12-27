@@ -333,6 +333,7 @@ func interact(action:String) -> bool:
 	elif D.hall(action):
 		var up:=int(action.right(1))>int(id.right(1))
 		arrive(action,Vector2(194 if up else 495,265))
+		game.gesture.stairs(up)
 	elif action=="old" and not game.life.cases.school_open():
 		game.info(label("old"),say("Kailangan ang susi mula sa gusaling abandonado sa Kaso 002.","Find the key in the abandoned block during Case 002."),game.close_modal)
 	elif action in D.ROOMS: arrive(action,Vector2(344,298))

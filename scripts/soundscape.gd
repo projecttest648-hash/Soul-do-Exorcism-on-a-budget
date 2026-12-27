@@ -74,6 +74,8 @@ var location:=""
 var screen:=""
 var voice_gain:=1.0
 var mood_gain:=1.0
+var hush:=0.
+var ambient_gain:=1.
 var voice_hold:=0.0
 var hover_cooldown:=0.0
 var stride:=0.0
@@ -285,5 +287,7 @@ func _process(delta:float) -> void:
 		music.fade(delta,0.)
 		air.fade(delta,0.)
 		return
-	music.fade(delta,music_percent*.009*mood_gain*voice_gain)
-	air.fade(delta,fx_percent*.0027*lerpf(.53,1.0,voice_gain))
+	hush=maxf(0.,hush-delta)
+	ambient_gain=move_toward(ambient_gain,0. if hush>0. else 1.,delta*(8. if hush>0. else .9))
+	music.fade(delta,music_percent*.009*mood_gain*voice_gain*ambient_gain)
+	air.fade(delta,fx_percent*.0027*ambient_gain*lerpf(.53,1.0,voice_gain))

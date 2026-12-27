@@ -61,9 +61,12 @@ func update_trip(v):
 	if not rail:sprite.roll(shift,.025,g.time_button.is_night,absf(shift)<.05)
 	var alight=smoothstep(.77,1.56,v)
 	rider.visible=v>.76 and v<1.78
-	rider.position=door.lerp(Vector2(685,212),alight)
+	var curb=door+Vector2(24,212-door.y)
+	rider.position=door.lerp(curb,smoothstep(.77,1.02,v)).lerp(Vector2(685,212),smoothstep(1.02,1.72,v))
+	rider.position.y-=sin(PI*smoothstep(.77,1.02,v))*4+absf(sin(alight*PI*4))*2
 	rider.scale=Vector2.ONE*lerpf(.36,1.20,smoothstep(.75,1.03,v))
-	rider.walk(Vector2(1.9,0))
+	if v<1.02:rider.face(Vector2.DOWN)
+	else:rider.walk(Vector2(1.9,0))
 	rider.modulate.a=1-smoothstep(1.45,1.78,v)
 	var entering=smoothstep(1.52,2.65,v)
 	var exit_bus=smoothstep(4.18,5.3,v)

@@ -41,12 +41,15 @@ static func interact(c,key):
 		match key:
 			"ligaya_box":booth(c)
 			"ligaya_food":concessions(c)
-			"ligaya_up":c.go("ligaya_2f")
+			"ligaya_up":
+				c.go("ligaya_2f")
+				c.g.gesture.stairs(true)
 			_:return false
 		return true
 	if id=="ligaya_2f":
 		if key=="exit":
 			c.go("cinema",Vector2(344,202))
+			c.g.gesture.stairs(false)
 			return true
 		if key in D.SCREENS:
 			var index=D.SCREENS.find(key)

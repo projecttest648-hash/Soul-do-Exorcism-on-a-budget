@@ -24,12 +24,27 @@ func rest(delta: float, talking: bool) -> void:
  tilt=maxf(0.,tilt-delta)
  scale.y=scale.x*(1.+.012*sin(rhythm*2.9)-.035*sin(tilt*PI/.42))
  var shut := fposmod(rhythm,4.65)>4.49 and frame==first_frame+1
+ if responding or speaking or was_talking:
+  was_talking=responding or speaking
+  queue_redraw()
  if shut!=blink:
   blink=shut
   queue_redraw()
 
+var speaking=false
+var worried=false
+var was_talking=false
 func _draw() -> void:
- if not blink or frame!=first_frame+1 or has_node("Payong"):return
+ if frame!=first_frame+1 or has_node("Payong"):return
+ if first_frame<0 or first_frame>=EYES.size()*16:return
+ if speaking or responding:
+  var eyes:Vector3i=EYES[floori(first_frame/16.)]
+  for side in [-1,1]:
+   var brow=Vector2(eyes.x if side<0 else eyes.y+2,eyes.z-2)
+   draw_line(brow,brow+Vector2(-side*3,-1 if worried else 1),Color("432b31"),1)
+  var mouth=Vector2(0,eyes.z+7)
+  draw_rect(Rect2(mouth-Vector2(2,0),Vector2(4,2 if sin(rhythm*18.)>.15 else 1)),Color("693f39"))
+ if not blink:return
  var slot := floori(first_frame/16.)
  var at:Vector3i=EYES[slot]
  for x in [at.x,at.y]:
