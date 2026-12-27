@@ -441,7 +441,7 @@ func room(which: String, shell_only:=false) -> void:
 		exits.exit=Vector2(344,338)
 		place_names.exit="Lumabas"
 		return
-	if kind in D.HOSPITAL:
+	if kind=="triage_er" or kind in D.HOSPITAL:
 		exits.exit=Vector2(344,338)
 		place_names.exit="Lumabas"
 		return

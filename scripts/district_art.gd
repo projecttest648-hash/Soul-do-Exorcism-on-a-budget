@@ -818,13 +818,15 @@ func landmark():
 		b(0,-32,2,29,INK)
 		return
 	var rows:=3 if style=="tower" else (1 if style in ["terminal","net"] else 2)
-	var height:=rows*30+36
+	if style=="hospital":rows=4
+	var height:=137 if style=="hospital" else rows*30+36
 	frame(-74,-height,148,height,stone)
 	stucco(-74,-height,148,height)
 	for i in range(1,rows):
+		var pitch=23 if style=="hospital" else 29
 		for x in [-61,-33,-5,23,51]:
-			pane(x,-height+7+(i-1)*29,14,16,(x+i)%3!=0 and style not in ["old","tower"])
-		cornice(-76,-height+27+(i-1)*29,152,tint)
+			pane(x,-height+4+(i-1)*pitch if style=="hospital" else -height+7+(i-1)*pitch,14,14 if style=="hospital" else 16,(x+i)%3!=0 and style not in ["old","tower"])
+		cornice(-76,-height+(19 if style=="hospital" else 27)+(i-1)*pitch,152,tint)
 	skyline(height,stone,tint)
 	for x in [-69,63]:
 		frame(x,-height,6,height,stone.darkened(.26))
@@ -852,9 +854,9 @@ func landmark():
 			pane(x-7,-117,14,23,true)
 			for y in 20:b(x-16+y*.8,-125-y,32-y*1.6,1,BRICK)
 	if style=="hospital":
-		frame(-17,-height-25,34,29,WHITE)
-		b(-4,-height-22,8,21,RED)
-		b(-11,-height-15,22,7,RED)
+		frame(-63,-37,24,24,WHITE)
+		b(-54,-34,6,18,RED)
+		b(-60,-28,18,6,RED)
 	if style=="net":
 		canopy(-65,-42,130,TEAL)
 		for x in [-51,31]:frame(x,-32,21,14,Color("#70c6b9"))

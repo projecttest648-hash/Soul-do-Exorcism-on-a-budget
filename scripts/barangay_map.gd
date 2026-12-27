@@ -329,8 +329,40 @@ func place_icon(key: String) -> void:
 	draw_string(font,origin+Vector2(8,15),label,HORIZONTAL_ALIGNMENT_LEFT,-1,13,GOLD if selected==key else (Color("#a0b5ab") if closed else Color("#f2f1df")))
 	hits[key]=rect.merge(Rect2(origin,Vector2(w,21)))
 
+func ward_directory():
+	draw_rect(Rect2(Vector2.ZERO,size),INK)
+	var er=region=="triage_er"
+	var room=D.patient(region)
+	var floor_id=int(region.right(3).left(1)) if room else maxi(1,D.HOSPITAL.find(region)+1)
+	var font=ThemeDB.fallback_font
+	var title=game.life.t("OSPITAL","HOSPITAL")
+	if er:title+="    ER"
+	else:title+="    %dF"%floor_id
+	draw_string(font,Vector2(9,19),title,HORIZONTAL_ALIGNMENT_LEFT,143,14,GOLD)
+	var line=game.life.t("Pagtanggap","Reception") if floor_id==1 else str(floor_id)+"01 – "+str(floor_id)+"04"
+	var here=game.life.t("Silid ","Room ")+region.right(3) if room else line
+	draw_string(font,Vector2(9,37),"Emergency" if er else here,HORIZONTAL_ALIGNMENT_LEFT,147,13,MINT)
+	if floor_id>1:
+		for i in 4:
+			var num=str(floor_id*100+i+1)
+			var active=region=="patient"+num
+			var goal=target==D.ward_door("patient"+num)
+			var x=8+39*i
+			draw_rect(Rect2(x,45,36,18),GOLD if goal else (MINT if active else Color("32505d")))
+			draw_string(font,Vector2(x,59),num,HORIZONTAL_ALIGNMENT_CENTER,36,12,INK if active or goal else Color.WHITE)
+	else:
+		draw_string(font,Vector2(8,59),"1F   ER     2F – 4F",HORIZONTAL_ALIGNMENT_LEFT,144,13,Color.WHITE)
+	draw_rect(Rect2(9,69,166,29),Color("25434a"))
+	var dot=Vector2(9+(player.x-100)*.34,69+(player.y-99)*.11)
+	if player.is_finite():draw_circle(dot,4,MINT)
+	if not room and not er:draw_string(font,Vector2(132,83),"LIFT",HORIZONTAL_ALIGNMENT_CENTER,36,10,GOLD)
+	diamond(Vector2(92,97),4,GOLD)
+
 func _draw() -> void:
 	if game==null or not is_instance_valid(game.world): return
+	if compact and (region in D.HOSPITAL or D.patient(region) or region=="triage_er"):
+		ward_directory()
+		return
 	var wild=game.world.wild
 	if wild and region==game.world.kind:
 		if compact:

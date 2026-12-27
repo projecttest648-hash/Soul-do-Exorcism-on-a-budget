@@ -250,6 +250,11 @@ func return_to_lane() -> void:
 	game.update_sprite(false)
 
 func nearby(at:Vector2) -> void:
+	if game.world.kind=="central" and at.distance_to(Vector2(158,164))<20:
+		game.nearby="triage_er"
+		game.nearby_resident=null
+		game.world.place_names.triage_er="Emergency"
+		return
 	var w=game.world
 	var id:String=w.kind
 	if id=="campo_lane":
@@ -326,7 +331,8 @@ func interact(action:String) -> bool:
 	if action in D.DAY_STALLS and game.time_button.is_night:
 		game.info(label(action),say("Babalik ang tindera o tindero ng alas-sais ng umaga.","The vendor will return at 6 AM."),game.close_modal)
 	elif action=="exit":
-		if D.patient(id):arrive(D.parent(id),D.ward_door(id)+Vector2(0,36))
+		if id=="triage_er":arrive("central",Vector2(158,176))
+		elif D.patient(id):arrive(D.parent(id),D.ward_door(id)+Vector2(0,36))
 		elif id in D.HOSPITAL and id!="hospital":arrive("hospital",D.LIFT_LANDING)
 		elif id in D.DEPARTMENTS:arrive("municipio",D.DEPARTMENTS[id]+Vector2(0,34))
 		elif id.begins_with("wing_"):arrive(id.substr(5),Vector2(344,180))

@@ -68,7 +68,7 @@ static func facade(w,id,at):
 	panel.shade=1 if id in ["net","hospital"] else 0
 	if id=="hospital":
 		piece(w,"rescue",56,161,"ambulance",76,13)
-		resident(w,146,158,5,"nurse")
+		resident(w,134,158,5,"nurse")
 	if id=="police":
 		piece(w,"rescue",292,161,"patrol",70,12)
 		piece(w,"gate",393,164,"",44,5)
@@ -356,10 +356,13 @@ func _draw():
 			doors(14,37)
 			match detail:
 				"hospital":
-					signboard("EMERGENCY",-33,-42,66,RED,8)
-					for x in [-32,30]:b(x,-28,2,26,"eadacc")
-					f(34,-36,17,19,PAPER)
-					plus(42,-26)
+					signboard("LOBBY",-19,-42,38,TEAL,8)
+					f(29,-33,31,32,"454855")
+					for x in [31,45]:
+						f(x,-31,13,30,"a94f49")
+						glass(x+2,-28,9,14)
+						b(x,-12,12,2,PAPER)
+					signboard("ER",26,-44,36,RED,9)
 				"police":
 					for x in [-52,35]:
 						f(x,-37,16,24,BLUE)

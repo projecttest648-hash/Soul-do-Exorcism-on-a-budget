@@ -129,7 +129,8 @@ const ROOMS := {
  "patient401":["401","patient","Berto",""],
  "patient402":["402","patient","Pia",""],
  "patient403":["403","patient","Lito",""],
- "patient404":["404","patient","A. Reyes",""]
+ "patient404":["404","patient","A. Reyes",""],
+ "triage_er":["Emergency","clinic","Nars Rosa",""]
 }
 const SCREENS := ["ligaya_1","ligaya_2","ligaya_3","ligaya_4"]
 const FILMS := [
@@ -148,6 +149,8 @@ static func patient(id:String) -> bool:
  return id.begins_with("patient") and ROOMS.has(id)
 static func ward_door(id:String) -> Vector2:
  return Vector2(148+83*(int(id.right(1))-1),143)
+static func look(id:String) -> int:
+ return [1,0,5,3,0,2,5,7,4,0,6,5][(int(id.right(3).left(1))-2)*4+int(id.right(1))-1]
 static func ward_line(id:String,english:bool) -> String:
  if not patient(id):return "The lift is on the right. Reception is on 1F." if english else "Nasa kanan ang elevator. Sa unang palapag ang resepsiyon."
  var lines=[
@@ -182,6 +185,7 @@ static func extra(id: String) -> bool:
  return DOORS.has(id) or hall(id) or ROOMS.has(id)
 
 static func parent(id: String) -> String:
+ if id=="triage_er":return "central"
  if patient(id):return "ward"+id.right(3).left(1)
  if id in HOSPITAL and id!="hospital":return "hospital"
  if id=="campo_lane":return "rosario"

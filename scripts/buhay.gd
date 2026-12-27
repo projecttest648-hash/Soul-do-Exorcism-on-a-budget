@@ -101,6 +101,7 @@ func near(p):
 	if Ligaya.near(self,p):return true
 	if id!="cinema" and id in COUNTERS and p.distance_to(COUNTERS[id])<27:return prompt("local101",h.pair(NAMES[id],0))
 	if id in D.HOSPITAL and D.LIFT_ZONE.has_point(p):return prompt("ward_lift","Elevator   1F – 4F")
+	if id=="triage_er" and p.distance_to(Vector2(210,157))<34:return prompt("er_care","Emergency")
 	if id in FLOORS and D.LIFT_ZONE.has_point(p):return prompt("lift101","Elevator   1F – 5F")
 	if w.downpour and g.nearby in D.VENDORS:return prompt("storm101",t("Sarado dahil sa bagyo","Closed for the storm"))
 	return false
@@ -109,6 +110,7 @@ func weather_closure(action):
 func interact(action):
 	var id=g.world.kind
 	if Ligaya.interact(self,action):return true
+	if action=="er_care" and id=="triage_er":clinic();return true
 	if action=="case101":case_page();return true
 	if action=="local101":local();return true
 	if action=="ward_lift" and id in D.HOSPITAL:ward_lift();return true
@@ -133,8 +135,9 @@ func ward_lift():
 		h.btn(v,"%dF    ·    "%(i+1)+label,go.bind(D.HOSPITAL[i],D.LIFT_LANDING),false,g.world.kind==D.HOSPITAL[i])
 	h.btn(v,t("Isara","Close"),g.close_modal)
 func contact(id):
+	if id=="triage_er":clinic();return true
 	if D.patient(id) or (id in D.HOSPITAL and id!="hospital"):
-		g.info(D.ROOMS[id][2],D.ward_line(id,t("tl","en")=="en"),g.close_modal)
+		g.info(D.ROOMS[id][2],D.ward_line(id,t("tl","en")=="en"),g.close_modal,id if D.patient(id) else "")
 		return true
 	if id in HOMES:family(id);return true
 	if id in FLOORS.slice(2):lift();return true
@@ -234,7 +237,7 @@ func clinic():
 	h.btn(v,t("Emergency   ·   ₱60    Buong lakas at tubig","Emergency   ·   ₱60    Full energy and hydration"),treat.bind(true),true,g.coins<60)
 	h.btn(v,t("Isara","Close"),g.close_modal)
 func treat(emergency):
-	if g.world.kind!="hospital" or (emergency and not g.ext.spend(60)):return
+	if g.world.kind not in ["hospital","triage_er"] or (emergency and not g.ext.spend(60)):return
 	x.ill=false
 	x.heat=false
 	x.wetness=0

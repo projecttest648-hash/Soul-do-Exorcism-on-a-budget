@@ -240,7 +240,7 @@ func furnished_room() -> void:
 		courtyard()
 		return
 	var shell="apartment" if id=="kapehan" else ("hall" if theme in ["department","civic"] else ["hall","store","hardware","junk","maya_home","nico_home"][seed_id%6])
-	if id in D.HOSPITAL or D.patient(id):shell="hall"
+	if id=="triage_er" or id in D.HOSPITAL or D.patient(id):shell="hall"
 	w.room({"rivera":"apartment","santos":"nico_home","reyes":"albularyo_home","navarro":"driver_home","dizon":"maya_home","flores":"maya_home","marin":"driver_home","agbay":"driver_home","lim":"nico_home"}.get(id,shell),true)
 	if w.home_plan: return
 	if theme in ["civic","department"] or id=="kapehan":
@@ -249,7 +249,7 @@ func furnished_room() -> void:
 	if theme=="pharmacy":
 		preload("res://scripts/pharmacy.gd").furnish(self)
 		return
-	if id in D.HOSPITAL or D.patient(id):
+	if id=="triage_er" or id in D.HOSPITAL or D.patient(id):
 		preload("res://scripts/wards.gd").furnish(self)
 		return
 	if id in D.LUNTIAN:
@@ -295,7 +295,7 @@ func extension():
 		for x in [310,344,389]:w.tree(Vector2(x,142))
 	for key in D.DOORS[id]:
 		var at:Vector2=D.DOORS[id][key]-Vector2(0,13)
-		var h:=41 if key in ["bank","cemetery"] else (130 if key=="tower" else 95)
+		var h:=41 if key in ["bank","cemetery"] else (130 if key in ["tower","hospital"] else 95)
 		prop("landmark",at,key,0,Vector2(147,h))
 		Details.facade(w,key,at)
 		w.add_night_light(at+Vector2(0,-25),72,.46 if key in ["old","tower"] else .99)

@@ -8,34 +8,48 @@ var site=""
 var level=1
 var accent=""
 var ward=false
+var isolated=false
+const Bed=preload("res://scripts/bedside.gd")
 
 static func furnish(b):
 	var w=b.w
 	var a=new()
 	a.site=b.id
 	a.ward=D.patient(b.id)
+	a.isolated=a.ward and b.id.ends_with("4")
 	a.level=int(b.id.right(3).left(1)) if a.ward else D.HOSPITAL.find(b.id)+1
-	a.accent=COLORS[a.level-1]
+	if b.id=="triage_er":a.level=1
+	a.accent="a44946" if b.id=="triage_er" else COLORS[a.level-1]
 	a.z_index=-3
 	w.add_child(a)
 	var spot=Vector2(208,119)
 	if a.ward:
-		spot=Vector2(271,212)
-		K.piece(w,"bed",203,207,"",109,36)
-		G.put(w,"monitor",134,188,24,14)
-		G.put(w,"end",150,268,36,19,"vase")
-		G.put(w,"seat",207,278,24,13,a.accent)
-		G.put(w,"rug",216,301,0,0,a.accent,.76,-2)
-		G.put(w,"end",540,206,32,16,"vase")
-		if int(b.id.right(1))%2==0:b.pot(Vector2(123,131),true)
-		else:G.put(w,"rack",139,135,48,14,"",.69)
-		G.put(w,"locker",530,149,74,17,a.accent,.9)
-		K.piece(w,"desk",458,292,"office",109,26)
-		G.put(w,"seat",456,312,24,12,a.accent)
-		G.put(w,"pew",464,196,96,16,a.accent,.91)
-		b.pot(Vector2(554,306),true)
-		w.furnishing(w.INTERIOR,7,Vector2(403,139),Vector2(38,49),Vector2(24,16))
-		w.solids.append(Rect2(292,106,12,103))
+		spot=Vector2(194,198)
+		Bed.install(w,Vector2(206,201),a.accent,D.look(b.id),a.isolated)
+		G.put(w,"monitor",140,189,22,12,"",.9)
+		G.put(w,"end",143,267,31,16,"",.86)
+		G.put(w,"seat",193,273,22,12,a.accent,.92)
+		w.solids.append(Rect2(292,106,12,99))
+		w.furnishing(w.INTERIOR,7,Vector2(555,147),Vector2(33,47),Vector2(23,15))
+		if a.isolated:
+			G.put(w,"locker",462,151,64,16,a.accent,.78)
+			K.piece(w,"files",474,224,"PPE",104,20).scale=Vector2(.84,.89)
+			G.put(w,"mat",470,283,0,0,a.accent,1.25,-2)
+			G.put(w,"monitor",262,288,20,12,"",.8)
+		else:
+			G.put(w,"rug",209,295,0,0,a.accent,.75,-2)
+			G.put(w,"pew",459,181,88,15,a.accent,.82)
+			G.put(w,"end",533,183,30,16,"vase",.82)
+			K.piece(w,"desk",467,285,"office",92,22).scale=Vector2(.85,.88)
+			G.put(w,"seat",467,303,22,12,a.accent,.9)
+			b.pot(Vector2(551,302),true)
+	elif b.id=="triage_er":
+		K.piece(w,"counter",211,141,"TRIAGE",139,21)
+		Bed.install(w,Vector2(205,252),a.accent)
+		Bed.install(w,Vector2(466,172),a.accent)
+		for p in [Vector2(143,240),Vector2(407,163)]:G.put(w,"monitor",p.x,p.y,22,14,"",.9)
+		G.put(w,"locker",491,281,71,18,a.accent,.83)
+		K.resident(w,528,190,5,"nurse",Vector2.LEFT)
 	else:
 		K.piece(w,"lift",D.LIFT_DOOR.x,D.LIFT_DOOR.y,str(a.level)+"F",77,11)
 		if a.level==1:
@@ -54,12 +68,12 @@ static func furnish(b):
 			G.put(w,"end",127,250,30,13,"vase")
 		for x in ([207,458] if a.level==1 else [458]):
 			for y in [224,289]:
-				w.furnishing(w.INTERIOR,4,Vector2(x,y),Vector2(105,66),Vector2(88,20))
+				w.furnishing(w.INTERIOR,4,Vector2(x,y),Vector2(89,57),Vector2(75,17))
 		for x in [125,560]:b.pot(Vector2(x,319),true)
 		for x in [122,280,403,548]:
 			for y in [180,252,320]:w.walk_points.append(Vector2(x,y))
 	w.npc_positions[b.id]=spot
-	w.host_path.assign([spot,spot+Vector2(11,0),spot-Vector2(9,0)])
+	w.host_path.assign([spot] if a.ward else [spot,spot+Vector2(11,0),spot-Vector2(9,0)])
 	G.put(w,"mat",344,332,0,0,a.accent,.74,-2)
 
 func r(x,y,width,height,c):
@@ -90,8 +104,14 @@ func _draw():
 	for x in [310,376]:
 		r(x,111,2,221,accent+"a7")
 		r(x+2,111,1,221,"fff9e485")
+	if site=="triage_er":
+		board(278,60,132,"EMERGENCY   /   ER")
+		for x in [121,382]:
+			r(x,111 if x>300 else 191,160,72,"97443c23")
+			r(x,182 if x>300 else 262,160,2,accent)
+		return
 	if ward:
-		board(270,62,148,"SAN ISIDRO    /    "+site.right(3))
+		board(270,62,148,("ISOLATION" if isolated else "RECOVERY")+"   /   "+site.right(3))
 		r(110,115,174,113,accent+"25")
 		r(113,221,170,1,accent)
 		r(399,247,138,77,accent+"27")
@@ -109,7 +129,11 @@ func _draw():
 			r(166+i*23,117,6,4,"748f94")
 		# Keepsakes on the wall by the visitor's bench.
 		var room=int(site.right(1))
-		for j in range(1+room%3):
+		if isolated:
+			board(421,262,98,"PPE")
+			r(388,108,2,223,accent)
+			for j in 10:r(391,112+j*22,4,12,"fff2c5")
+		for j in range(0 if isolated else 1+room%3):
 			var x=424+j*19
 			r(x,110+j%2*3,16,19,"364450")
 			r(x+2,112+j%2*3,12,15,"f4e7bd")
