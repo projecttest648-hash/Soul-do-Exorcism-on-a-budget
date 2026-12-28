@@ -3,16 +3,54 @@ var variant=0
 var timer=0.0
 const DARK=Color("#131326")
 const LIT=Color("#bfede1")
+const Himay=preload("res://scripts/himay.gd")
+var mist
+var progress:=0.
+var instant:=false
+var leaving:=false
+var initial:=1.
+var duration:=Himay.FALL
+
+func _ready():
+	if variant<6:
+		mist=Himay.new()
+		add_child(mist)
+		mist.configure(variant+6,48)
+		visibility_changed.connect(restart)
+		restart()
+
+func restart():
+	if not visible or not mist:return
+	timer=0.
+	progress=1. if instant else 0.
+	leaving=false
+	mist.pose(0.,progress,false)
+
+func vanish(seconds:=Himay.FALL):
+	if not visible or leaving:return
+	duration=seconds
+	initial=progress
+	timer=0.
+	leaving=true
+
 func _process(dt):
 	if not visible:return
 	var frame=int(timer*24)
 	timer+=dt
+	if mist:
+		if leaving:
+			progress=initial*(1.-smoothstep(0.,duration,timer))
+			if timer>=duration:hide()
+		else:progress=1. if instant else smoothstep(0.,Himay.RISE,timer)
+		mist.pose(mist.age+dt,progress,leaving)
+		return
 	if int(timer*24)!=frame:queue_redraw()
 func b(x,y,w,h,c):draw_rect(Rect2(round(x),round(y),w,h),c)
 func _draw():
 	if variant>=7:
 		memory(variant-7)
 		return
+	if variant<6:return
 	var wave=round(sin(timer*3)*2)
 	for i in 9:draw_circle(Vector2(0,-17),43-i*4,Color(.2,.97,.82,.042) if variant==6 else Color(.32,.78,.91,.052))
 	if variant==6:
@@ -28,37 +66,6 @@ func _draw():
 		b(-9,-2,18,1,LIT)
 		b(-4,-19,8,2,LIT)
 		return
-	draw_set_transform(Vector2(0,wave),0,Vector2.ONE*[1.0,1.06,.72,1.13,1.23,1.0][variant])
-	if variant==1:
-		for side in [-1,1]:
-			for i in range(10,42,2):
-				var dy=round(-32-(i-10)*(.35+.28*sin(6*timer)))
-				b(side*i,dy,3,20-abs(i%10-5)-i*.25,Color("#392942"))
-				b(side*i,dy,3,2,Color("#95536e"))
-	if variant==4:
-		b(-18,-33,36,31,Color("#211f26"))
-		for i in 10:b(-19+i*4,-36,2,27,Color("#423231"))
-	for i in 14:
-		var w=6+i*.4
-		var shift=sin(i*.28+timer*2)*i*.45
-		b(-w+shift,-28+i*2,2*w,3,LIT.darkened(i*.036) if variant==0 else DARK)
-		b(-w+shift,-28+i*2,2,3,Color("#527279"))
-	for side in [-1,1]:
-		for i in 8:b(side*(8+i*.86),-28+i*2+wave,3,4,Color("#598088"))
-		if variant==3:
-			b(side*6,-50,3,12,DARK)
-			b(side*7,-51,2,6,Color("#c09d74"))
-	b(-9,-43,18,17,DARK)
-	b(-12,-40,24,11,DARK)
-	if variant==0:
-		for i in range(-11,12,3):b(i,-39,3,25+int(sin(timer+i)*4),DARK)
-	b(-7,-38,14,11,Color("#cae3ce") if variant in [0,2] else Color("#342735"))
-	b(-4,-29,8,4,Color("#6b4349"))
-	if variant==3:b(-5,-33,10,11,Color("#634348"))
-	for side in [-1,1]:
-		b(side*4-2,-36,5,4,DARK)
-		b(side*4,-35,2,2,Color("#fcac69") if variant!=0 else Color("#82edff"))
-	b(-2,-29,4,3,DARK)
 # Wide pixel-art vignettes for the statements that open a case.
 func memory(chapter):
 	var sea=Color("#1d4d5c")

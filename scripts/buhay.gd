@@ -127,9 +127,9 @@ func near(p):
 	if w.unit and w.unit.near(self,p):return true
 	if Ligaya.near(self,p):return true
 	if id!="cinema" and id in COUNTERS and p.distance_to(COUNTERS[id])<27:return prompt("local101",h.pair(NAMES[id],0))
-	if id in D.HOSPITAL and D.LIFT_ZONE.has_point(p):return prompt("ward_lift","Elevator   B1 – RF")
+	if id in D.HOSPITAL and (D.LIFT_ZONE.has_point(p) or (id=="hospital" and p.distance_to(D.LOBBY_LIFT)<46)):return prompt("ward_lift","Elevator   B1 – RF")
 	if id=="triage_er" and p.distance_to(Vector2(210,157))<34:return prompt("er_care","Emergency")
-	if id in FLOORS and D.LIFT_ZONE.has_point(p):return prompt("lift101","Elevator   1F – 5F")
+	if id in FLOORS and (D.LIFT_ZONE.has_point(p) or (id=="tower" and (p.distance_to(Vector2(148,132))<44 or p.distance_to(Vector2(536,132))<44))):return prompt("lift101","Elevator   1F – 5F")
 	if is_instance_valid(details) and details.near(p):return true
 	if w.downpour and g.nearby in D.VENDORS:return prompt("storm101",t("Sarado dahil sa bagyo","Closed for the storm"))
 	return false
@@ -171,7 +171,7 @@ func ward_lift():
 func take_lift(dest):
 	if not g.world.unit:return
 	var stop=g.world.unit.night.lift_stop(dest)
-	go(stop,D.LIFT_LANDING)
+	go(stop,D.LOBBY_LIFT+Vector2(0,17) if stop=="hospital" else D.LIFT_LANDING)
 	if dest!=stop:
 		g.info(t("Sumabit ang elevator","The lift shudders"),t("Hindi ito ang pinili mong palapag. May huminga sa likod mo. Pindutin ulit ang elevator.","Wrong floor. A breath behind you. Call the lift again."),g.close_modal)
 func contact(id):

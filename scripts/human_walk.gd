@@ -7,6 +7,50 @@ const SPEED := 34.56
 const HEIGHT := 56.0
 enum Look { NENA, DADO, EDDIE, BOY, BEN, LITA, PEDESTRIAN, COMMUTER }
 
+# Rows stay compatible with the four direction / four pose controller.
+# Rebuild only the selected resident's 16 cells, then share that atlas.
+const RESIDENTS=preload("res://assets/isidro/people.png")
+const STUDY=preload("res://assets/isidro/study.png")
+const PROFILES=[15,1,2,3,4,5,6,7,8,9,10,11,12,13,14,17,16,20,18,19,22,21,26,23]
+static var looks:Dictionary={}
+static var locals:Image
+static var portraits:Image
+static var backs:Image
+var new_face:=-1
+static func resident_cell(id:int,k:int)->AtlasTexture:
+ var pic=AtlasTexture.new()
+ pic.atlas=RESIDENTS
+ pic.region=Rect2(k*96,id*92,96,92)
+ return pic
+
+func style_for(profile:int,portrait_id:=-1):
+ var id:int=profile%30
+ var row:=floori(first_frame/16.)
+ var key:=Vector3i(id,row,portrait_id)
+ new_face=portrait_id
+ if not looks.has(key):
+  if not locals:
+   locals=RESIDENTS.get_image()
+   portraits=STUDY.get_image()
+   backs=SHEET.get_image()
+  var atlas:=Image.create(256,256,false,Image.FORMAT_RGBA8)
+  for j in 4:
+   var front:=locals.get_region(Rect2i(16,id*92+26,64,64))
+   if portrait_id>=0:front=portraits.get_region(Rect2i(portrait_id*64,4+68*j,64,64))
+   var gait:=int(j==0 or j==2)
+   atlas.blit_rect(front,Rect2i(0,0,64,64),Vector2i(j*64,-gait))
+   var right:=locals.get_region(Rect2i(16+96*(1+2*j),id*92+26,64,64))
+   atlas.blit_rect(right,Rect2i(0,0,64,64),Vector2i(j*64,128))
+   right.flip_x()
+   atlas.blit_rect(right,Rect2i(0,0,64,64),Vector2i(j*64,64))
+   atlas.blit_rect(backs,Rect2i(j*64,row*256+192,64,64),Vector2i(j*64,192))
+  var sheet:=AtlasTexture.new()
+  sheet.atlas=ImageTexture.create_from_image(atlas)
+  sheet.region=Rect2(0,0,256,256)
+  sheet.margin=Rect2(0,row*256,0,1792)
+  looks[key]=sheet
+ texture=looks[key]
+
 var first_frame: int
 var travel_time := 0.0
 var rhythm := 0.0
@@ -44,7 +88,7 @@ func _draw() -> void:
    draw_line(brow,brow+Vector2(-side*3,-1 if worried else 1),Color("432b31"),1)
   var mouth=Vector2(0,eyes.z+7)
   draw_rect(Rect2(mouth-Vector2(2,0),Vector2(4,2 if sin(rhythm*18.)>.15 else 1)),Color("693f39"))
- if not blink:return
+ if not blink or new_face>=0:return
  var slot := floori(first_frame/16.)
  var at:Vector3i=EYES[slot]
  for x in [at.x,at.y]:
@@ -70,6 +114,7 @@ func _init(look: int, height: float) -> void:
  scale = Vector2.ONE*base_y
  offset.y = -27
  face(Vector2.DOWN)
+ style_for([4,25,9,5,1,15,7,2][look],[0,1,2,-1,-1,3,-1,-1][look])
 
 # Keep the resident's own head, shirt and sleeve. Fold the legs at the stool.
 var sitting:=0.

@@ -1,7 +1,7 @@
 extends Node2D
 ## Pixel scenery in native map coordinates. The world positions each prop by its feet.
 # Native 136 x 100 cells. The two lower rows are closed shopfronts.
-const MARKET_ATLAS=preload("res://assets/palengke91.png")
+var market_front:Texture2D
 const MARKET_INDEX={"fish":0,"fruit":1,"books":2,"bakery":3,"rice":4,"flowers":5}
 const Ball=preload("res://scripts/basketball.gd")
 const INK:=Color("#242333")
@@ -28,6 +28,7 @@ var storm_closed:=false
 func _init(id: String, variant:="",index:=0) -> void:
 	kind=id
 	style=variant
+	if kind=="stall" and style in MARKET_INDEX:market_front=load("res://assets/isidro/"+style+".png")
 	k=index
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	if kind=="ball":
@@ -501,44 +502,16 @@ func shop() -> void:
 	plaque({"botika":"BOTIKA","fair":"PERYA","tickets":"TIKET"}.get(style,"KAPEHAN"),-34,-67,68,15,DARK,10)
 
 # Draw only the moving highlights. The map thumbnails use the static atlas.
-func market_detail() -> void:
-	var tick:=int(t*8)
-	if style=="bakery":
-		var heat:=0.13+0.04*sin(t*5.5)
-		draw_circle(Vector2(-1,-47),10,Color(1.0,0.47,0.10,heat))
-		for i in 7:
-			var h:=2+roundi(1.3*sin(tick*0.85+i*2.4)+1.2*cos(tick*0.42-i))
-			var x:=i*2-7
-			b(x,-43-h,2,h+2,Color("#e65b23"))
-			b(x,-43-h,1,h+1,Color("#ffab35"))
-			b(x+1,-43,1,2,Color("#ffe684"))
-		var rise:=tick%9
-		if rise<7: b((tick%3)-1,-48-rise,1,1,Color("#ffd05d"))
-	elif style=="fish":
-		var glint:=tick%24
-		if glint>3: return
-		var spots:=[Vector2(-48,-38),Vector2(12,-30),Vector2(44,-36),Vector2(-24,-29)]
-		var at:Vector2=spots[int(t/3.0)%spots.size()]
-		b(at.x,at.y,1,1,Color("#f0ffff"))
-		if glint in [1,2]:
-			b(at.x-1,at.y,3,1,Color("#ebffff"))
-			b(at.x,at.y-1,1,3,Color("#ebffff"))
-
 func stall() -> void:
-	if MARKET_INDEX.has(style):
-		var cell:int=MARKET_INDEX[style]
-		var row:int=(1 if cell>=3 else 0)+(2 if closed else 0)
-		var source:=Rect2((cell%3)*136,row*100,136,100)
-		var dest:=Rect2(-68,-102 if cell<4 else -96,136,100)
-		draw_texture_rect_region(MARKET_ATLAS,dest,source)
-		if storm_closed:
-			var cy:=(-36 if cell<4 else -31)
-			frame(-22,cy-8,44,16,Color("#23364a"))
-			b(-21,cy-7,42,1,CREAM)
-			for j in 3:
-				b(-17+j*3,cy-2+j%2,2,3,Color("#97dfeb"))
-			txt("BAGYO" if not TranslationServer.get_locale().begins_with("en") else "STORM",-8,cy+3,27,7)
-		if is_processing() and not closed: market_detail()
+	if market_front:
+		var fresh:=style in ["fish","fruit"]
+		draw_texture_rect_region(market_front,Rect2(-70,-80,140,80),Rect2(72,20,544,228) if fresh else Rect2(96,16,496,230))
+		if closed:
+			frame(-63,-55,126,54,DARK)
+			for y in range(-54,-1,5):b(-62,y,124,3,MID)
+			frame(-27,-41,54,16,INK)
+			var english:=TranslationServer.get_locale().begins_with("en")
+			txt(("STORM" if english else "BAGYO") if storm_closed else ("CLOSED" if english else "SARADO"),-27,-30,54,8)
 		return
 	var col:Color=[BLUE,TEAL,BRICK,Color("#ae772c"),Color("#816343"),Color("#a24c69")][k]
 	var names:=["ISDA","PRUTAS","AKLAT","PAN DE SAL","BIGAS","BULAKLAK"]

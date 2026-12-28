@@ -221,6 +221,7 @@ func sync_hour(h: int, player: Vector2, day:=1) -> void:
    person.feet.create_tween().tween_property(person.feet,"modulate:a",1.0,0.45)
 
 static func dress(sprite: HumanWalk, id: int) -> void:
+ sprite.style_for(HumanWalk.PROFILES[id%HumanWalk.PROFILES.size()],3 if id==0 else -1)
  var outfit := ShaderMaterial.new()
  outfit.shader = CLOTHES
  outfit.set_shader_parameter("shirt",Color(NEIGHBORS[id][2]))

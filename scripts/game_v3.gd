@@ -316,7 +316,7 @@ func show_menu() -> void:
 	Silay.attach(ui,"stage")
 	var card := Panel.new()
 	card.name = "MenuCard"
-	var card_size := Vector2(472,594)
+	var card_size := Vector2(472,650)
 	place(card,Rect2((ui.size-card_size)/2,card_size))
 	var frame := style(Color("#0d192bfc"),Color("#947d57"),0)
 	frame.set_corner_radius_all(8)
@@ -343,13 +343,14 @@ func show_menu() -> void:
 	for x in [50,328]:
 		menu_rule(card,Rect2(x,298,94,1),Color("#796a47"))
 	var actions := column(card,12)
-	place(actions,Rect2(50,327,372,236))
+	place(actions,Rect2(50,327,372,298))
 	var start := button(actions,"BAGONG LARO",saves.show.bind("new"),true)
 	var resume := button(actions,"MAGPATULOY",saves.show.bind("load"))
 	resume.disabled = not saves.any_save()
 	var controls := button(actions,"CONTROLS",vigil.controls)
 	var back := button(actions,"BALIK SA TITLE",show_title)
-	for b: Button in [start,resume,controls,back]:
+	var leave := button(actions,life.t("ISARA ANG LARO","EXIT GAME"),_notification.bind(NOTIFICATION_WM_CLOSE_REQUEST))
+	for b: Button in [start,resume,controls,back,leave]:
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.add_theme_font_size_override("font_size",17)
 		b.custom_minimum_size.y = 50
@@ -457,10 +458,10 @@ func advance_story() -> void:
 	if story_index == origin().opening.size(): pos = doorstep(); show_world(false)
 	else: show_story()
 
-func build_world(which: String) -> void:
+func build_world(which: String,view:="") -> void:
 	world = World.new()
 	art.add_child(world)
-	world.build(which)
+	world.build(which,view)
 	if world.unit:world.unit.bind_game(self)
 	if world.wild:world.wild.estate=vigil.estate
 	if which == "hub" and current_screen == "hub" and quest_step == Step.HALL and not mission.heard:
@@ -479,6 +480,12 @@ func build_world(which: String) -> void:
 		var darkness: ColorRect = world.night_layer()
 		night_material = darkness.material as ShaderMaterial
 		night_material.set_shader_parameter("haunted",haunted)
+		# The flood reads the street before traffic. Refresh the screen again for dusk.
+		if which in D.ROUTE:
+			var copy:=BackBufferCopy.new()
+			copy.copy_mode=BackBufferCopy.COPY_MODE_VIEWPORT
+			copy.z_index=579
+			art.add_child(copy)
 		art.add_child(darkness)
 	if (haunted and which=="court") or (quest_step==Step.DONE and which in ["hub","store"] and not mission.teaser_pending):
 		haunting = Haunting.new()
@@ -923,6 +930,7 @@ func update_world() -> void:
 		nearby = evidence
 		nearby_resident = null
 	expansion.near(local_pos)
+	if world.design:world.design.near(self,local_pos)
 	if world.wild:
 		nearby=world.wild.action_at(local_pos)
 		if nearby!="":
@@ -1021,6 +1029,7 @@ func interact() -> void:
 			update_sprite(false)
 			nearby_resident.sprite.face(-offset)
 			gesture.perform("talk")
+	if world.design and world.design.interact(self,nearby):return
 	if expansion.interact(nearby):return
 	if life.interact(nearby): return
 	if nearby == "guest" and nearby_resident != null:
@@ -1048,10 +1057,10 @@ func interact() -> void:
 	elif current_screen == "court":
 		if nearby == "exit": show_world(true)
 
-func open_interior(key: String,entry:=Vector2(50,78)) -> void:
+func open_interior(key: String,entry:=Vector2(50,78),view:="") -> void:
 	interior_name = key
 	screen("interior")
-	build_world(key)
+	build_world(key,view)
 	pos = entry if world.free_at(entry) else Vector2(50,78)
 	hud(district.label(key) if D.extra(key) else NAMES.get(key,origin().home))
 	resident_message = PanelContainer.new()
@@ -1147,6 +1156,11 @@ func pause_menu() -> void:
 	Silay.glyph(button(v,"MAIN MENU",show_menu),"home")
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F11:
+		var win:=get_window()
+		win.mode=Window.MODE_WINDOWED if win.mode==Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(modal) and modal.name=="Prologue":
 		if event is InputEventKey and event.pressed and event.keycode in [KEY_E,KEY_ESCAPE,KEY_ENTER,KEY_SPACE]:
 			get_viewport().set_input_as_handled()

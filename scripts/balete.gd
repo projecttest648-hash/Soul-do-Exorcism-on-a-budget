@@ -2,10 +2,9 @@ extends Node2D
 ## The two trails loop back to the street the player came from.
 const Haunting = preload("res://scripts/pagparamdam.gd")
 var haunting:Haunting
-const Walker = preload("res://scripts/human_walk.gd")
+const Himay=preload("res://scripts/himay.gd")
 const Light = preload("res://scripts/balete_light.gdshader")
 const TrailLight = preload("res://scripts/landas.gdshader")
-const Mist = preload("res://scripts/balete_spirit.gdshader")
 # Locations on the upstairs back wall, measured in the same 688 x 384 space as feet.
 const DOORS = {
 	"eresa_suite":Vector2(109,148), "eresa_nursery":Vector2(257,148),
@@ -42,16 +41,6 @@ const NAMES = {
 	"eresa_nursery":["Kuwarto ng Bata", "Nursery"],
 	"eresa_library":["Aklatan ng Eresa", "Eresa Library"],
 	"eresa_chapel":["Kapilya ng Pamilya", "Family Chapel"]
-}
-const ART = {
-	"uwakan":"res://assets/uwakan-149.png",
-	"eresa":"res://assets/eresa-149.png",
-	"eresa_hall":"res://assets/ereza-hall.png",
-	"eresa_landing":"res://assets/eresa-landing.png",
-	"eresa_suite":"res://assets/eresa-suite.png",
-	"eresa_nursery":"res://assets/eresa-nursery.png",
-	"eresa_library":"res://assets/eresa-library.png",
-	"eresa_chapel":"res://assets/eresa-chapel.png"
 }
 const SIZE := Vector2(688,384)
 const GATES = {
@@ -229,7 +218,8 @@ var tracks:Array = []
 var perches:Array = []
 var points:Dictionary = {}
 var echoes:Array
-var spirit:Sprite2D
+var spirit:Himay
+var release_strength:=1.
 var phase := 0.0
 var elapsed := 0.0
 var cooldown := 1.8
@@ -251,7 +241,7 @@ func setup(world, key:String):
 	scenery.centered = false
 	light = ShaderMaterial.new()
 	light.shader = Light if in_manor() else TrailLight
-	scenery.texture = load(ART[key])
+	scenery.texture = load("res://assets/isidro/"+key+".png")
 	if in_manor():
 		scenery.region_enabled=true
 		scenery.region_rect=Rect2(Vector2.ZERO,SIZE)
@@ -302,9 +292,7 @@ func setup(world, key:String):
 		crow_frames.assign([crow_frame(false),crow_frame(true)])
 		for lift in [-14,-8,0,12]:crow_frames.append(flying_frame(lift))
 	world.exits.exit = Vector2(344 if in_manor() else GATES[key][1],364)
-	spirit = Walker.new(5,world.adult_height())
-	spirit.material = ShaderMaterial.new()
-	spirit.material.shader = Mist
+	spirit=Himay.new()
 	spirit.hide()
 	add_child(spirit)
 	z_index = 1
@@ -339,7 +327,7 @@ func manor_fittings():
 		layer.centered=false
 		layer.position=Vector2(rect.position.x-2,bottom-tall)
 		layer.region_enabled=true
-		layer.region_rect=Rect2(layer.position+Vector2(0,SIZE.y),Vector2(rect.size.x+4,tall+1))
+		layer.region_rect=Rect2(layer.position,Vector2(rect.size.x+4,tall+1))
 		layer.material=light
 		layer.z_index=bottom-1
 		get_parent().add_child(layer)
@@ -440,7 +428,17 @@ func interact(g, id:String):
 			if id in CLUES:
 				if g.vigil.estate.inspect(self,id):return
 				var line:Array = CLUES[id]
-				g.info(g.district.label(area),g.life.t(line[2],line[3]),g.close_modal)
+				if id in ["hut","bell","book"] and area in ["uwakan","eresa"]:
+					var v=g.mission.card(g.district.label(area),746)
+					var room=TextureRect.new()
+					room.texture=preload("res://assets/isidro/ruin.png")
+					room.custom_minimum_size.y=362
+					room.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+					room.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					v.add_child(room)
+					g.text(v,g.life.t(line[2],line[3]),18)
+					g.button(v,g.life.t("Bumalik","Back"),g.close_modal,true)
+				else:g.info(g.district.label(area),g.life.t(line[2],line[3]),g.close_modal)
 
 func follow(feet:Vector2, facing:int):
 	var dir:Vector2 = [Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT,Vector2.UP][facing]
@@ -456,6 +454,9 @@ func follow(feet:Vector2, facing:int):
 	if haunting:
 		var t:=global_transform
 		light.set_shader_parameter("room_bounds",Vector4(t.origin.x,t.origin.y,t.x.x,t.y.y))
+
+func world_height()->float:
+	return get_parent().adult_height()
 
 func tick(dt:float, feet:Vector2, sounds):
 	elapsed += dt
@@ -488,7 +489,8 @@ func tick(dt:float, feet:Vector2, sounds):
 		apparition=""
 		if estate and estate.open() and in_manor():
 			apparition="Luz" if area=="eresa_nursery" or (area!="eresa_suite" and index%2==0) else "Isabel"
-		spirit.frame = [5,2,0,4,7,1][index]*16+1
+		var identity:int=14 if apparition=="Luz" else (13 if apparition=="Isabel" else [0,2,5,3,11,1][index])
+		spirit.configure(identity,43. if identity==14 else world_height())
 		spirit.show()
 		if haunting:haunting.begin(echoes[index])
 		phase=0
@@ -505,12 +507,12 @@ func tick(dt:float, feet:Vector2, sounds):
 			spirit.position=base+path*minf(48.,phase*18.)+Vector2(8*sin(phase*2.3),-3*absf(sin(phase*4)))
 		else:spirit.position=base+Vector2(sin(phase*1.5)*3,-3+sin(phase*2)*1.6)
 	if not fading and (feet.distance_to(spirit.position)<(52 if in_manor() else 43) or phase>7):
+		release_strength=spirit.strength
 		fading=true
 		phase=0
-	var fade := smoothstep(0,0.48,phase) if fading else 1.0-smoothstep(0,0.11,phase)
+	var fade:=1.-release_strength*(1.-smoothstep(0.,Himay.FALL,phase)) if fading else 1.-smoothstep(0.,Himay.RISE,phase)
 	dissolve=fade
-	spirit.material.set_shader_parameter("fade",fade if apparition=="" else 1.2)
-	spirit.material.set_shader_parameter("seconds",elapsed)
+	spirit.pose(elapsed,1.-fade,fading)
 	if haunting:haunting.move_objects(phase,fading,fade,sounds)
 	if fading and fade>=1:
 		spirit.hide()
@@ -526,12 +528,10 @@ func _draw():
 	if estate:estate.mark(self)
 	if spirit.visible:
 		if haunting:haunting.draw_dust(self,spirit.position+Vector2(0,-28))
-		var strength := 1.0-smoothstep(0,0.48,phase) if fading else smoothstep(0,0.11,phase)
+		var strength:float=1.-dissolve
 		for j in 10:
 			var glow_scale := 1.7 if in_manor() else 1.0
 			draw_circle(spirit.position+Vector2(0,-15*glow_scale),(6+j*2)*glow_scale,Color(.37,.94,.86,.029*strength))
-		if apparition!="" and estate:
-			estate.cast.paint(self,apparition,spirit.position,elapsed,43 if apparition=="Luz" else 56,dissolve,"idle",false,true)
 		for j in 13:
 			var u := fposmod(elapsed*.44+j*.381,1.0)
 			var p := spirit.position+Vector2(sin(j*9+u*3)*(7+u*9),-u*39)

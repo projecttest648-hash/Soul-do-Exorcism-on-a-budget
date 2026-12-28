@@ -67,10 +67,10 @@ func populate(area: String, map, trees: Array[Sprite2D]) -> void:
 	rng.randomize()
 	match area:
 		"hub":
-			walker(2,[Vector2(205,331),Vector2(256,336),Vector2(312,334),Vector2(350,350)])
+			walker(2,[Vector2(192,330),Vector2(207,351),Vector2(313,357),Vector2(350,350)])
 			walker(3,[Vector2(242,252),Vector2(263,232),Vector2(281,224),Vector2(303,224)])
 		"apartment_map":
-			walker(2,[Vector2(182,265),Vector2(172,282),Vector2(170,314)])
+			walker(2,[Vector2(209,257),Vector2(223,289),Vector2(236,313)])
 			walker(3,[Vector2(382,310),Vector2(398,340),Vector2(405,355)])
 		"court":
 			walker(3,[Vector2(169,343),Vector2(207,345),Vector2(259,342)])
@@ -109,11 +109,11 @@ func sync_hour(hour: int, speaker: int) -> void:
 		"hub":
 			sitter(hour%2,Vector2(461,303))
 			if hour%3!=0: sitter(1-hour%2,Vector2(479,303))
-			conversation([Vector2(298,174),Vector2(397,299),Vector2(523,172)][hour%3])
-			if hour<9 or hour>=15: play_ball_game(Vector2(465,332),Vector2(504,332))
+			conversation([Vector2(298,158),Vector2(397,299),Vector2(523,158)][hour%3])
+			if hour<9 or hour>=15: play_ball_game(Vector2(393,346),Vector2(441,346))
 		"apartment_map":
 			if hour%3!=0: sitter(hour%2,Vector2(462,245))
-			conversation([Vector2(512,170),Vector2(188,175),Vector2(359,258)][hour%3])
+			conversation([Vector2(512,157),Vector2(188,155),Vector2(359,258)][hour%3])
 			if hour<10 or hour>=14: play_ball_game(Vector2(351,347),Vector2(393,347))
 		"court":
 			if not Townsfolk.court_open(hour): return
@@ -140,8 +140,9 @@ func walker(kind: int, route: Array[Vector2]) -> void:
 		add_child(walker_state.sprite)
 		walker_state.speed = HumanWalk.SPEED
 	else:
-		walker_state.sprite = world.object(WALKERS,kind*4,start,dimensions)
-		walker_state.sprite.reparent(self,false)
+		walker_state.sprite=Sprite2D.new()
+		add_child(walker_state.sprite)
+		walker_state.sprite.scale=Vector2.ONE*(.6 if kind==2 else .48)
 		walker_state.speed = rng.randf_range(17.0,25.0)
 		if not world.is_indoor() and world.kind!="title":
 			# The end of the checked path is the dry side of a low scrap-tin lean-to.
@@ -153,8 +154,8 @@ func walker(kind: int, route: Array[Vector2]) -> void:
 			roof.draw.connect(draw_cover.bind(roof))
 			roof.hide()
 		for frame in range(4):
-			walker_state.frames.append(world.atlas(WALKERS,kind*4+frame))
-			walker_state.offsets.append(64.0-world.baseline(WALKERS,kind*4+frame))
+			walker_state.frames.append(HumanWalk.resident_cell(34+kind,1+frame*2))
+			walker_state.offsets.append(-39.0)
 	walker_state.sprite.name = "AmbientWalker"
 	walker_state.shadow = OvalShadow.new(dimensions.x*0.25,2.5)
 	add_child(walker_state.shadow)
@@ -286,12 +287,14 @@ func play_ball_game(left: Vector2, right: Vector2) -> void:
 	child_frames.clear()
 	child_offsets.clear()
 	for id in range(8):
-		child_frames.append(world.atlas(KIDS,id))
-		child_offsets.append(64.0-world.baseline(KIDS,id))
+		child_frames.append(HumanWalk.resident_cell(30+int(id>=4),1+(id%4)*2))
+		child_offsets.append(-39.0)
 	for i in range(2):
-		var child: Sprite2D = world.figure(KIDS,i*4,play_spots[i],18.5)
+		var child:=Sprite2D.new()
+		child.scale=Vector2.ONE*.49
+		child.flip_h=i==1
 		child.name = "ChildAtPlay"
-		child.reparent(self,false)
+		add_child(child)
 		children_playing.append(child)
 	play_ball = PlayBall.new()
 	play_ball.name = "StreetBall"

@@ -286,7 +286,7 @@ func nearby(at:Vector2) -> void:
 			game.nearby="district_host"
 			w.place_names.district_host=tr("Kausapin si %s")%D.ROOMS[id][2]
 		return
-	if id=="botika" and Pharmacy.SERVICE.has_point(at):
+	if id=="botika" and (Pharmacy.SERVICE.has_point(at) or Rect2(146,181,397,34).has_point(at)):
 		game.nearby="pharmacy"
 		game.nearby_resident=null
 		w.place_names.pharmacy=say("Bumili ng gamot","Buy medicine")
@@ -624,7 +624,14 @@ func talk(contact:String) -> void:
 		game.button(job_panel,tr("Isara"),game.close_modal)
 		return
 	var clip:="" if contact in D.DEPARTMENTS else ("v60_site_"+contact if contact in D.SITES else ("vendor_" if vendor else "room_")+contact)
-	var v=game.mission.card(who,602,clip)
+	var v=game.mission.card(who,738 if vendor else 602,clip)
+	if vendor:
+		var photo:=TextureRect.new()
+		photo.texture=load("res://assets/isidro/"+contact+".png")
+		photo.custom_minimum_size.y=310
+		photo.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		photo.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		v.add_child(photo)
 	game.text(v,vendor_lines[contact] if vendor else tr(D.ROOMS[contact][3]),20)
 	if vendor:game.button(v,say("Bumili o magbenta","Buy or sell"),game.expansion.market.shop.bind(contact))
 	elif contact=="kapehan":game.button(v,say("Tingnan ang menu","See menu"),game.life.open.bind("shop"),true)

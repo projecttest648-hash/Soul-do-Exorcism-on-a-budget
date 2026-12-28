@@ -31,6 +31,7 @@ var last_position:=Vector2.ZERO
 var wakes=[]
 var poles=[]
 var road_units=[]
+var grates
 func light_vehicles():
 	var day=g.time_button.daylight
 	var outage=g.expansion.scene.outage if is_instance_valid(g.expansion.scene) else 0.
@@ -54,7 +55,11 @@ func road_info(unit,kind,braking):
 	var direction=signf(unit.scale.x)
 	if unit is Sprite2D:
 		direction=(-1. if kind in [3,15] else 1.)*(-1. if unit.flip_h else 1.)
-	return Vector4(direction,kind,float(braking),0.)
+	var model:int={3:0,2:1,15:3,16:2}.get(kind,5)
+	if unit.get_script()==preload("res://scripts/city_traffic.gd"):
+		if unit.special>0:model=5+unit.special
+		elif kind==15 and unit.variant%2:model=4
+	return Vector4(direction,kind,float(braking),model)
 var shade:Node2D
 var shutters={}
 func street_detail():
@@ -151,6 +156,8 @@ func setup_layer():
 	overlay.material=mat
 	mat.set_shader_parameter("outdoors",not roof)
 	if street:
+		grates=preload("res://scripts/kanal.gd").new()
+		grates.install(g.world)
 		sheet=ColorRect.new()
 		sheet.name="WetAsphalt"
 		sheet.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -164,13 +171,14 @@ func setup_layer():
 		var road_data=Image.create(688,1,false,Image.FORMAT_RF)
 		for x in 688:road_data.set_pixel(x,0,Color(g.world.street_y(x)/384.0,0,0))
 		surface.set_shader_parameter("asphalt",ImageTexture.create_from_image(road_data))
-		surface.set_shader_parameter("fleet",g.world.texture(g.world.STREET_PROPS))
+		surface.set_shader_parameter("fleet",preload("res://scripts/pasada_art.gd").FLEET)
+		surface.set_shader_parameter("curb",28. if g.world.design else 23.)
 		for unit in g.world.get_children():
 			if unit.has_node("RunningGear") or unit.get_script()==preload("res://scripts/city_traffic.gd"):
 				road_units.append(unit)
 		var lights=PackedVector4Array()
 		for light in g.world.night_lights:
-			if light.z==69 and absf(light.y-201)<40:
+			if light.z in [69.,73.] and absf(light.y-201)<40:
 				poles.append(Vector2(light.x,light.y))
 				lights.append(Vector4(light.x,7 if light.y<201 else -7,0,0))
 		surface.set_shader_parameter("count",mini(14,lights.size()))
@@ -192,6 +200,7 @@ func update_layer(dt):
 	if street:
 		light_vehicles()
 		sheet.visible=wet>.001
+		grates.update(weather_clock,wet)
 	overlay.visible=mist>.001 or sky>0.0
 	var feet=g.pos*Vector2(6.88,3.84)
 	if not enabled:

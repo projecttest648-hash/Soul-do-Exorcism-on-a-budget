@@ -3,7 +3,7 @@ extends RefCounted
 const OPENING := [["DI-KILALANG NUMERO","Pumunta sa Barangay Hall at kausapin si Dado tungkol sa itim na sobre. Sa iyo lang ang mensaheng ito."],["IKAW","Sino ’to? Paano niya nakuha ang number ko?"]]
 const ORIGINS := {
  "Raketero": {
-  "room":"apartment", "home":"Apartment sa paupahan", "name":"Dan", "door":Vector2(240,178),
+  "room":"apartment", "home":"Apartment sa paupahan", "name":"Dan", "door":Vector2(340,147),
   "note":"Renta ₱3,500 sa loob ng 3 araw",
   "ending":"Kulang pa rin sa renta, pero may isang pangakong natupad ngayong gabi.",
   "intro":[
@@ -14,7 +14,7 @@ const ORIGINS := {
   "opening":OPENING,
  },
  "Albularyo": {
-  "room":"albularyo_home", "home":"Bahay ni Lola", "name":"Sela", "door":Vector2(184,80),
+  "room":"albularyo_home", "home":"Bahay ni Lola", "name":"Sela", "door":Vector2(103,147),
   "note":"Alamin kung kanino naghihintay ang babae sa court.",
   "ending":"Pag-uwi mo, ibinalik mo ang kuwaderno sa dating puwesto. May panibagong kuwento sa huling pahina.",
   "intro":[
@@ -25,7 +25,7 @@ const ORIGINS := {
   "opening":OPENING,
  },
  "Drayber": {
-  "room":"driver_home", "home":"Bahay na may garahe", "name":"Lito", "door":Vector2(450,338),
+  "room":"driver_home", "home":"Bahay na may garahe", "name":"Lito", "door":Vector2(559,328),
   "note":"Ibalik ang tiwala ng mga pasaherong umiiwas sa court.",
   "ending":"Bukas, may dahilan ka nang dumaan ulit sa court. May ilaw na at may ligtas na babaan.",
   "intro":[
@@ -36,7 +36,7 @@ const ORIGINS := {
   "opening":OPENING,
  },
  "Maya": {
-  "room":"maya_home", "home":"Bahay ng pamilya ni Maya", "name":"Maya", "door":Vector2(450,178),
+  "room":"maya_home", "home":"Bahay ng pamilya ni Maya", "name":"Maya", "door":Vector2(572,147),
   "note":"Tingnan ang report bilang barangay volunteer.",
   "ending":"Itinala mo sa log ang labindalawang nakauwi. Nag-iwan ka ng puwang para sa mga pangalang kulang.",
   "intro":[
@@ -47,7 +47,7 @@ const ORIGINS := {
   "opening":OPENING,
  },
  "Nico": {
-  "room":"nico_home", "home":"Bahay ni Nico sa eskinita", "name":"Nico", "door":Vector2(240,338),
+  "room":"nico_home", "home":"Bahay ni Nico sa eskinita", "name":"Nico", "door":Vector2(161,350),
   "note":"Alamin kung sino ang naghihintay sa address ng lumang court.",
   "ending":"Wala ka nang delivery na ihahabol ngayong gabi. Sa wakas, may mensaheng nakarating din.",
   "intro":[

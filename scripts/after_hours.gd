@@ -231,6 +231,7 @@ func start_hunt(random_event):
 	hazard=0.0
 	spirit.position=Vector2(350,148)
 	spirit.show()
+	spirit.restart()
 	var goal=Vector2.INF
 	# Both sides of the crossing stay on the bridge deck, clear of the river.
 	var candidates=[Vector2(266,278),Vector2(416,270),Vector2(344,298),Vector2(344,235)]
@@ -310,10 +311,15 @@ func tick(dt):
 				var second=Vector2(688-refuge.position.x,refuge.position.y)
 				if second!=refuge.position and g.free_at(second/S):refuge.position=second
 			if mode==4:
-				spirit.hide()
+				spirit.vanish()
 				if int(seconds/2)>int((seconds-dt)/2) and is_instance_valid(g.expansion.scene):
 					g.expansion.scene.effect("whisper",spirit.position,-8)
-			if mode==5:spirit.visible=fmod(seconds,3.4)<1.9
+			if mode==5:
+				var part=fmod(seconds,3.4)
+				if part<1.9:
+					if not spirit.visible:spirit.show()
+					if part>1.46:spirit.vanish(.43)
+				else:spirit.hide()
 			spirit.position=spirit.position.move_toward(target,dt*(25+6*g.ext.x.hard))
 
 	if hidden:spirit.position=spirit.position.move_toward(Vector2(340,76),dt*72)
@@ -329,7 +335,7 @@ func update_hint():
 	view.text=SPIRITS[spirit.variant]+"    ·    "+task+"    ·    "+t("Sapi ","Possession ")+"%d%%"%int(hazard)
 func finish(success):
 	g.actor.show()
-	spirit.hide()
+	spirit.vanish()
 	refuge.queue_free()
 	view.queue_free()
 	hunting=false
@@ -338,6 +344,7 @@ func finish(success):
 	if not success:
 		var echo=preload("res://scripts/apparition.gd").new()
 		echo.variant=spirit.variant
+		echo.instant=true
 		echo.position=Vector2(688,555)
 		echo.scale=Vector2(4,4)
 		echo.z_index=605

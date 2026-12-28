@@ -1,4 +1,5 @@
-Soul-do v232   /   Local playtest
+Soul-do v233   /   Local playtest
+San Isidro pixel art, spirit animation, floodwater, mall and fair update.
 First case tutorial, live quest distances and market food in Bag supplies.
 Avenida shelter and rain rendering update. Mouse and keyboard evidence filing for the radio cases.
 Hospital and district update, ICU transfer, local records, projection room and encounter effects.

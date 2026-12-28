@@ -38,7 +38,7 @@ var main_point:=Vector2.ZERO
 var direction:=1.
 var lighting:ShaderMaterial
 
-func setup(key:String,atlas:Texture2D,shader:ShaderMaterial):
+func setup(key:String,_atlas:Texture2D,shader:ShaderMaterial):
 	room=key
 	lighting=shader
 	arrangement=OBJECTS[key]
@@ -47,7 +47,7 @@ func setup(key:String,atlas:Texture2D,shader:ShaderMaterial):
 		var cut:Rect2=entry[1]
 		var pivot:Vector2=entry[2]
 		var piece:=Sprite2D.new()
-		piece.texture=atlas
+		piece.texture=load("res://assets/"+("ereza-hall" if key=="eresa_hall" else key.replace("_","-"))+".png")
 		piece.region_enabled=true
 		piece.region_rect=Rect2(cut.position+Vector2(0,384),cut.size)
 		piece.centered=false

@@ -21,7 +21,7 @@ func route():
 	if x.chapter==1:
 		if here=="patient404":return Vector2(344,261)
 		if here=="ward4":return D.ward_door("patient404")
-		if here in D.HOSPITAL:return D.LIFT_STOP
+		if here in D.HOSPITAL:return D.LOBBY_LIFT if here=="hospital" else D.LIFT_STOP
 	if here==dest:return Vector2(422,175) if here=="palengke" else Vector2(344,261)
 	if here=="old" and dest=="wing_old":return Vector2(344,138)
 	if here in D.LUNTIAN and dest in D.LUNTIAN:return D.LIFT_STOP

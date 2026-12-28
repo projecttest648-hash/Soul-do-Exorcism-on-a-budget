@@ -3,6 +3,8 @@ render_mode unshaded;
 uniform sampler2D asphalt: repeat_disable,filter_linear;
 uniform float t;
 uniform float wet;
+uniform float curb;
+uniform sampler2D mirrored : hint_screen_texture,repeat_disable,filter_nearest;
 uniform float daylight;
 uniform vec4 cars[11];
 uniform vec4 vehicle_info[11];
@@ -33,19 +35,34 @@ void fragment(){
  float axis=texture(asphalt,vec2(UV.x,.5)).r*384.0;
  float dy=p.y-axis;
  float flood=smoothstep(1.98,3.0,wet);
- // Even at peak noise, bank + the outside feather is at most 24.5 + 7*flood.
- // Skip the dry margins before evaluating ripples, vehicles and lamp reflections.
- if(abs(dy)>24.5+7.0*flood){discard;}
+ if(abs(dy)>curb+5.+6.*flood){discard;}
  float drift=t*.62;
  float n=noise(p*vec2(.054,.15)+vec2(-drift,.0));
  float eddy=noise(p*vec2(.109,.56)-vec2(drift*1.7,drift*.3));
- float bank=20.0+7.0*flood+(n-.5)*4.0+eddy;
+ float bank=curb+1.0+6.0*flood+(n-.5)*4.0+eddy;
  float inside=1.0-smoothstep(bank-.8,bank+1.5,abs(dy));
  float puddle=noise(p*vec2(.025,.084)+vec2(drift*.03,.0));
  float water=mix(.26*wet*smoothstep(.30,.82,puddle+.18*eddy+.14*abs(dy)/23.0),.70+.16*n,flood);
+ // Both gutters receive water first. When full, their flow reverses.
+ float to_edge=curb-abs(dy);
+ float grate_x=(p.x<160.?87.:(p.x<344.?233.:(p.x<528.?455.:601.)));
+ vec2 inlet=vec2((p.x-grate_x)*.51,to_edge);
+ float radius=length(inlet);
+ float ring=fract(radius*.126 + mix(1.45,-1.74,flood)*t + .34*eddy);
+ float current=(1.-smoothstep(3.,14.+11.*flood,radius))*smoothstep(.1,1.3,wet);
+ float swirl=(1.-smoothstep(.035,.19,abs(ring-.57)))*current;
+ float stream=(1.-smoothstep(0.,5.,abs(to_edge-1.)))*smoothstep(.1,1.8,wet);
+ water=max(water,.63*stream+.36*current);
  float ripple=ripples(p,1.12)+ripples(p+vec2(13,7),1.53);
  float distortion=(n-.5)*7.0+(eddy-.5)*9.0;
- vec3 pool=mix(vec3(.105,.215,.25),vec3(.27,.42,.47),puddle*.83+.17*eddy);
+ vec2 above=SCREEN_UV+vec2(distortion*.76,-2.*(dy+curb)-10.+(eddy-.5)*5.)*SCREEN_PIXEL_SIZE*2.;
+ vec3 reflection=textureLod(mirrored,above,0.).rgb;
+ vec3 pool=mix(vec3(.085,.155,.207),vec3(.25,.39,.42),puddle*.66+.34*eddy);
+ pool=mix(pool,reflection*vec3(.77,.94,1.),.14+.27*flood);
+ pool+=vec3(.42,.64,.68)*swirl*(.37+.38*flood);
+ pool+=vec3(.16,.26,.28)*stream*noise(vec2((p.x+sign(inlet.x)*t*25.)*.14,p.y*1.7));
+ float foam=(1.-smoothstep(0.,2.,abs(radius-4.-n*3.)))*flood;
+ pool+=vec3(.3,.48,.48)*foam*eddy;
  pool+=vec3(.17,.23,.24)*(ripple+smoothstep(.77,.96,eddy)*.58);
  pool+=vec3(.10,.19,.21)*smoothstep(bank-2.6,bank-.5,abs(dy))*(.25+n*.64);
  for(int i=0;i<14;i++){
@@ -59,6 +76,20 @@ void fragment(){
   if(j>=car_count)break;
   vec4 car=cars[j];
   vec2 d=p-car.xy;
+  float along=d.x*vehicle_info[j].x;
+  if(along<car.z+16. && along> -car.z-62. && abs(d.y)<29. && car.w>.01){
+   float aft=car.z*.68-along;
+   float aft2=-car.z*.65-along;
+   float trail=1.-smoothstep(0.,48.,max(0.,aft2));
+   float front=abs(length(vec2((aft+2.)*.9,d.y*1.5))-8.-eddy*2.);
+   float wake_line=abs(abs(d.y)-3.-.265*max(0.,aft)-1.75*n);
+   float rear=abs(abs(d.y)-1.-.31*max(0.,aft2)-eddy);
+   float crest=(1.-smoothstep(.35,2.9,wake_line))*step(-3.,aft);
+   crest+=(1.-smoothstep(.45,2.7,rear))*step(0.,aft2);
+   crest+=1.-smoothstep(.2,2.9,front);
+   float waves=cos(length(vec2(aft2*.64,d.y))*1.03-6.*t+1.6*n);
+   pool+=vec3(.50,.68,.67)*car.w*trail*(.22+.78*flood)*(crest*(.18+.62*eddy)+.1*waves);
+  }
   if(abs(d.x)<car.z*1.4&&abs(d.y)<24.){
    float side=(abs(d.x)-car.z*.74);
    float wake=abs(d.y+1.5*sin((d.x+t*18.0)*.37))+.22*abs(side);
@@ -71,15 +102,10 @@ void fragment(){
    float broken=.32+.68*eddy;
    float fade=smoothstep(0.,3.,depth)*(1.-smoothstep(6.,23.,depth))*broken;
    if(depth>0. && abs(lateral)<1. && depth<23.){
-    vec4 body=vec4(.20,.38,.46,1.);
-    if(info.y==3. || info.y==2. || info.y==15.){
-     float sx=info.y==2.?lateral:-lateral;
-     vec2 tile=vec2(mod(info.y,4.),floor(info.y/4.));
-     vec2 uv=vec2(.5+.48*sx,.91-depth*.036);
-     body=texture(fleet,(tile+uv)*.25);
-    }else if(depth>9.){
-     body.rgb=mix(vec3(.065,.11,.18),vec3(.56,.69,.74),step(.83,fract(lateral*6.)));
-    }
+    float model=info.w;
+    float span=model==0.?184.:(model==1.?120.:(model==2.?252.:(model==3.||model==4.?96.:(model==5.||model==8.?150.:194.))));
+    vec2 uv=vec2(144.+span*.5*lateral,125.-depth*3.+model*144.);
+    vec4 body=texture(fleet,uv/vec2(2304.,1296.));
     pool=mix(pool,body.rgb*.72,fade*body.a*.88);
     sheen=max(sheen,fade*body.a*.42);
    }

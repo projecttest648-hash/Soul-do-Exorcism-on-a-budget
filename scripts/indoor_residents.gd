@@ -4,6 +4,7 @@ const D=preload("res://scripts/district_data.gd")
 # Quest contacts stay available regardless of the hour, even on the night shift.
 func populate(key: String, map, host_id: int) -> void:
  setup(map)
+ if map.design and map.design.id!=key:return
  # The screening rooms have reserved seats and no roaming crowd.
  if key in D.UNITS or D.restroom(key):return
  if key in D.SCREENS or key in ["ligaya_2f","campo_lane"]:return
@@ -75,6 +76,7 @@ func add_host(id: int, route: Array[Vector2], who: String, line: String, action:
  person.reach = reach
 
 func visitors(h:int) -> int:
+ if world.design and (world.design.id!=area or area in ["center7","garage90","busport","pier","fair"]):return 0
  if D.patient(area) or D.restroom(area) or area in D.UNITS or area in ["triage_er","doctor_office"]:return 0
  if area in ["net","precinct"]:return 1 if 8<=h and h<20 else 0
  if area in D.HOSPITAL:

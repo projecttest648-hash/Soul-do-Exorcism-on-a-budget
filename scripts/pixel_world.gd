@@ -227,7 +227,10 @@ func building(id: int, feet: Vector2, key: String) -> void:
 	exits[key] = feet+Vector2(0,8)
 	place_names[key] = {"store":"Tindahan ni Aling Nena","hall":"Barangay Hall","hardware":"Hardware","junk":"Junk Shop","home":"Paupahan","apartment":"Apartment mo"}.get(key,key)
 
-func build(which: String) -> void:
+const Isidro=preload("res://scripts/isidro.gd")
+var design:Isidro
+
+func build(which: String,view:="") -> void:
 	kind = which
 	scale = Vector2(2,2)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -238,19 +241,18 @@ func build(which: String) -> void:
 		add_child(wild)
 		wild.setup(self,kind)
 		return
-	match kind:
-		"hub": hub()
-		"apartment_map": apartment_map()
-		"court": court()
-		"title": title_scene()
-		_:
-			if D.extra(kind): DistrictWorld.new().build(self,kind)
-			else: room(kind)
-	if kind=="hub": DistrictWorld.new().build(self,kind)
-	var fit=preload("res://scripts/room_fit.gd")
-	fit.established(self)
-	if kind in D.PORTS or kind in ["subdi","village","pier","bank","woods","drain"]:fit.grounds(self)
-	if not is_indoor() and kind!="title": preload("res://scripts/tahanan.gd").grounds(self)
+	if Isidro.serves(kind):
+		design=Isidro.new()
+		add_child(design)
+		design.install(self,view)
+		if kind=="hub":DistrictWorld.new().build(self,kind)
+	else:
+		if kind=="title":title_scene()
+		elif D.extra(kind):DistrictWorld.new().build(self,kind)
+		else:room(kind)
+		var fit=preload("res://scripts/room_fit.gd")
+		fit.established(self)
+		if not is_indoor() and kind!="title": preload("res://scripts/tahanan.gd").grounds(self)
 	# Room layouts and patrols use map pixels. Collision queries use percentages.
 	for i in range(walk_points.size()-1,-1,-1):
 		if not free_at(walk_points[i]*100./S):
@@ -263,149 +265,6 @@ func build(which: String) -> void:
 	activity.name = "BarangayActivity"
 	add_child(activity)
 	activity.populate(kind,self,swaying_trees)
-
-func hub() -> void:
-	meadow()
-	path([Vector2(22,283),Vector2(72,271),Vector2(118,273),Vector2(145,288)],34)
-	path([Vector2(345,411),Vector2(334,352),Vector2(280,319),Vector2(224,326),Vector2(172,311),Vector2(154,290)],35)
-	path([Vector2(336,346),Vector2(399,336),Vector2(440,310),Vector2(455,277),Vector2(430,249),Vector2(416,215)],43,false)
-	path([Vector2(210,-16),Vector2(210,70),Vector2(218,93),Vector2(242,105)],23)
-	path([Vector2(234,81),Vector2(249,112),Vector2(235,147),Vector2(244,187)],20)
-	path([Vector2(423,85),Vector2(441,111),Vector2(430,153),Vector2(411,188)],21)
-	path([Vector2(129,75),Vector2(179,79),Vector2(226,91)],13)
-	path([Vector2(306,56),Vector2(351,77),Vector2(391,81),Vector2(428,93)],13)
-	path([Vector2(482,88),Vector2(516,97),Vector2(553,78)],13)
-	path([Vector2(18,101),Vector2(39,124),Vector2(31,149),Vector2(49,177)],17)
-	path([Vector2(670,115),Vector2(670,144),Vector2(655,183)],17)
-	path([Vector2(-30,206),Vector2(145,195),Vector2(242,207),Vector2(344,202),Vector2(438,190),Vector2(553,198),Vector2(718,197)],42)
-	frontage(Rect2(150,152,31,18))
-	frontage(Rect2(328,153,32,24))
-	frontage(Rect2(537,151,30,19))
-	building(0,Vector2(168,160),"store")
-	building(1,Vector2(344,160),"hall")
-	building(2,Vector2(552,160),"hardware")
-	building(3,Vector2(168,294),"junk")
-	building(4,Vector2(344,294),"home")
-	BasketballCourt.new().install(self,Rect2(486,246,128,50))
-	exits.court = Vector2(558,305)
-	place_names.court = "Barangay Court"
-	hub_neighbors()
-	house_row([
-		[0,Vector2(98,73),Vector2(67,69)], [1,Vector2(166,66),Vector2(65,85)],
-		[3,Vector2(304,57),Vector2(69,79)], [5,Vector2(373,58),Vector2(62,72)],
-		[2,Vector2(488,80),Vector2(66,72)], [6,Vector2(550,63),Vector2(71,75)],
-		[7,Vector2(80,379),Vector2(80,78)], [4,Vector2(582,382),Vector2(79,78)]
-	])
-	street_prop(4,Vector2(459,275),Vector2(52,56),Rect2(445,259,28,16))
-	street_prop(6,Vector2(470,303),Vector2(40,31),Rect2(455,293,30,10))
-	canal_side()
-	# Stagger the two rows so the foreground crossarms clear the far poles.
-	pole_line([Vector2(18,168),Vector2(93,162),Vector2(268,173),Vector2(435,155),Vector2(489,158),Vector2(601,164),Vector2(672,164)])
-	pole_line([Vector2(47,243),Vector2(110,235),Vector2(228,245),Vector2(405,232),Vector2(462,231),Vector2(622,237),Vector2(652,237)],true)
-	add_night_light(Vector2(164,131),83,0.68)
-	add_night_light(Vector2(346,154),88,0.78)
-	add_night_light(Vector2(552,143),66,0.53)
-	add_night_light(Vector2(463,273),58,0.68)
-	add_night_light(Vector2(163,281),64,0.58)
-	add_night_light(Vector2(347,287),67,0.61)
-	add_night_light(Vector2(115,62),47,0.48)
-	add_night_light(Vector2(492,73),43,0.43)
-	street_prop(3,Vector2(59,283),Vector2(67,51),Rect2(31,267,56,16))
-	street_prop(13,Vector2(229,285),Vector2(26,25),Rect2(221,277,17,8))
-	street_prop(5,Vector2(291,285),Vector2(25,28),Rect2(282,278,18,7))
-	plant(11,Vector2(283,273),Vector2(34,42))
-	plant(11,Vector2(493,152),Vector2(33,41))
-	plant_border([Vector2(1,37),Vector2(27,28),Vector2(10,349),Vector2(43,382),Vector2(96,397),Vector2(508,385),Vector2(556,391),Vector2(605,378),Vector2(687,49)])
-	garden_details([Vector2(50,154),Vector2(196,150),Vector2(277,160),Vector2(396,158),Vector2(588,155),Vector2(636,165),Vector2(104,238),Vector2(263,286),Vector2(479,338),Vector2(582,350),Vector2(245,366),Vector2(491,87)])
-	storm_drain(Vector2(111,176))
-
-func apartment_map() -> void:
-	meadow()
-	path([Vector2(163,252),Vector2(207,242),Vector2(259,241),Vector2(272,265)],26)
-	path([Vector2(430,259),Vector2(463,250),Vector2(510,253)],28)
-	path([Vector2(-30,209),Vector2(142,201),Vector2(244,195),Vector2(345,205),Vector2(449,196),Vector2(554,207),Vector2(718,206)],38)
-	path([Vector2(344,410),Vector2(330,294),Vector2(346,232)],28)
-	path([Vector2(344,-30),Vector2(345,180)],28)
-	path([Vector2(36,127),Vector2(63,116),Vector2(103,80)],14)
-	path([Vector2(650,132),Vector2(630,109)],14)
-	path([Vector2(103,80),Vector2(155,88),Vector2(214,81),Vector2(279,69),Vector2(342,81)],15)
-	path([Vector2(343,81),Vector2(413,92),Vector2(484,78),Vector2(561,88),Vector2(630,109)],15)
-	frontage(Rect2(226,159,28,20))
-	frontage(Rect2(436,159,28,17))
-	path([Vector2(240,335),Vector2(267,315),Vector2(330,294)],28)
-	path([Vector2(450,335),Vector2(412,315),Vector2(330,294)],28)
-	building(4,Vector2(240,170),"apartment")
-	building(5,Vector2(450,170),"maya_home")
-	for q in [Vector2(36,108),Vector2(650,114),Vector2(35,345),Vector2(658,350)]: neighbor(q)
-	house_row([
-		[2,Vector2(111,76),Vector2(78,72)], [6,Vector2(184,72),Vector2(68,75)],
-		[5,Vector2(270,58),Vector2(63,73)], [0,Vector2(412,77),Vector2(72,74)],
-		[1,Vector2(491,65),Vector2(70,88)], [7,Vector2(560,78),Vector2(69,68)],
-		[3,Vector2(110,359),Vector2(75,87)], [4,Vector2(549,385),Vector2(77,79)],
-		[7,Vector2(240,330),Vector2(112,99)], [4,Vector2(450,330),Vector2(111,100)]
-	])
-	exits.albularyo_home = Vector2(184,80)
-	exits.driver_home = Vector2(450,338)
-	exits.nico_home = Vector2(240,338)
-	for key in ["albularyo_home","driver_home","maya_home","nico_home"]: place_names[key] = "Pumasok sa bahay"
-	tree(Vector2(87,160),true)
-	tree(Vector2(594,95),true)
-	pond(PackedVector2Array([Vector2(568,265),Vector2(613,250),Vector2(641,274),Vector2(634,320),Vector2(604,338),Vector2(569,321),Vector2(552,292)]))
-	street_prop(5,Vector2(178,252),Vector2(24,27),Rect2(171,245,14,7))
-	object(STREET_PROPS,1,Vector2(220,243),Vector2(76,30))
-	object(STREET_PROPS,9,Vector2(254,253),Vector2(18,23))
-	street_prop(7,Vector2(466,246),Vector2(43,30),Rect2(451,237,30,9))
-	street_prop(15,Vector2(500,255),Vector2(35,37),Rect2(489,245,22,10))
-	pole_line([Vector2(51,173),Vector2(135,169),Vector2(296,168),Vector2(382,169),Vector2(548,174),Vector2(673,174)])
-	pole_line([Vector2(28,243),Vector2(112,240),Vector2(273,237),Vector2(405,237),Vector2(565,244),Vector2(650,244)],true)
-	add_night_light(Vector2(242,158),79,0.71)
-	add_night_light(Vector2(437,151),61,0.55)
-	add_night_light(Vector2(223,327),58,0.53)
-	add_night_light(Vector2(183,69),46,0.5)
-	add_night_light(Vector2(501,64),51,0.5)
-	plant_border([Vector2(6,40),Vector2(18,321),Vector2(106,381),Vector2(596,374),Vector2(682,62)])
-	garden_details([Vector2(58,154),Vector2(112,163),Vector2(198,158),Vector2(284,171),Vector2(382,151),Vector2(517,159),Vector2(588,180),Vector2(276,281),Vector2(116,269),Vector2(549,264),Vector2(513,347)])
-
-
-func court() -> void:
-	meadow()
-	path([Vector2(95,120),Vector2(175,108),Vector2(344,112),Vector2(530,109),Vector2(595,124)],30)
-	path([Vector2(344,384),Vector2(343,340)],34)
-	BasketballCourt.new().install(self,Rect2(100,135,488,190))
-	path([Vector2(86,134),Vector2(88,223),Vector2(88,328),Vector2(184,342),Vector2(344,342),Vector2(505,342),Vector2(598,330),Vector2(600,235),Vector2(600,135)],22)
-	for q in [Vector2(28,144),Vector2(34,345),Vector2(660,141),Vector2(665,360)]: neighbor(q)
-	house_row([
-		[7,Vector2(84,81),Vector2(68,75)], [4,Vector2(210,72),Vector2(70,76)],
-		[1,Vector2(283,70),Vector2(71,83)], [5,Vector2(392,66),Vector2(69,74)],
-		[2,Vector2(468,75),Vector2(72,76)], [3,Vector2(606,83),Vector2(73,84)],
-		[6,Vector2(116,402),Vector2(82,85)], [0,Vector2(574,403),Vector2(83,82)]
-	])
-	tree(Vector2(56,230),true)
-	tree(Vector2(632,223),true)
-	object("pinoy-buildings-v5.png",0,Vector2(160,111),Vector2(96,96))
-	object("pinoy-buildings-v5.png",5,Vector2(536,111),Vector2(96,96))
-	for q in [Vector2(67,233),Vector2(620,233)]: street_prop(7,q,Vector2(40,30),Rect2(q-Vector2(15,10),Vector2(30,10)))
-	var left_corner := Vector2(72,130)
-	var right_corner := Vector2(618,130)
-	pole_line([left_corner,Vector2(246,94)])
-	pole_line([Vector2(443,94),right_corner])
-	var center_pole := Vector2(343,119)
-	utility_pole(center_pole,false)
-	cable(Vector2(246,94),center_pole,7)
-	cable(center_pole,Vector2(443,94),7)
-	var side_poles := [Vector2(73,338),Vector2(615,338)]
-	for feet in side_poles: utility_pole(feet)
-	cable(left_corner,side_poles[0],5)
-	cable(right_corner,side_poles[1],5)
-	add_night_light(Vector2(164,101),62,0.56)
-	add_night_light(Vector2(285,65),45,0.47)
-	add_night_light(Vector2(468,68),49,0.48)
-	pond(PackedVector2Array([Vector2(626,260),Vector2(670,250),Vector2(702,267),Vector2(704,349),Vector2(660,347),Vector2(622,325),Vector2(613,288)]))
-	plant_border([Vector2(7,72),Vector2(8,287),Vector2(51,386),Vector2(618,384),Vector2(682,65)])
-	garden_details([Vector2(51,239),Vector2(63,267),Vector2(175,125),Vector2(226,120),Vector2(476,121),Vector2(535,125),Vector2(624,248),Vector2(202,354),Vector2(471,355)])
-	exits.exit = Vector2(344,350)
-	place_names.exit = "Balik sa kanto"
-	solids.append(Rect2(0,0,688,125))
 
 func room(which: String, shell_only:=false) -> void:
 	var paint := {
@@ -571,8 +430,11 @@ func ground_tile(id: int) -> Texture2D:
 	return ground_cache[id]
 
 func meadow() -> void:
-	Yard.border(self)
-	field_polygon(PackedVector2Array([Vector2.ZERO,Vector2(S.x,0),S,Vector2(0,S.y)]),GRASS,-31)
+	var meadow_art:=Sprite2D.new()
+	meadow_art.centered=false
+	meadow_art.texture=preload("res://assets/isidro/grass.png")
+	meadow_art.z_index=-31
+	add_child(meadow_art)
 
 func field_polygon(points: PackedVector2Array, tile: int, depth: int, tint := Color.WHITE) -> void:
 	if depth<=-19:
@@ -653,13 +515,15 @@ func street_y(x:float)->float:
 
 # Keep feet and shadows on the concrete, following the bend of the actual road.
 func sidewalk(x: float, side: int, inset := 28.0) -> Vector2:
-	return Vector2(x,street_y(x)+side*inset)
+	return Vector2(x,street_y(x)+side*(inset+(6.0 if design else 0.0)))
 
 func in_traffic(at: Vector2) -> bool:
-	return asphalt_line != null and absf(at.y-street_y(at.x)) < 25.5
+	return asphalt_line != null and absf(at.y-street_y(at.x)) < (29.5 if design else 25.5)
 
 func road(curve: Curve2D, width: float) -> void:
-	if width==42 or (width<52 and asphalt_line==null):asphalt_line=curve
+	if width==42 or (width<52 and asphalt_line==null):
+		asphalt_line=curve
+		width=46.
 	var baked := curve.get_baked_points()
 	for walk in Geometry2D.offset_polyline(baked,width/2.0+13,Geometry2D.JOIN_ROUND,Geometry2D.END_ROUND):
 		field_polygon(walk,CONCRETE,-26,Color(0.70,0.72,0.62))

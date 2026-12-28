@@ -42,6 +42,7 @@ const TYRES={
 
 func setup(id:int,sprite:Sprite2D):
 	kind=id
+	sprite.self_modulate.a=0.
 	name="RunningGear"
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	position=Vector2(0,sprite.offset.y-64)
@@ -116,20 +117,6 @@ func roll(distance:float,dt:float,night:bool,brake:bool=false):
 func bar(x,y,w,h,color):
 	draw_rect(Rect2(round(x-156.75),round(y),w,h),Color(color))
 
-func wheel(x,y,rx,ry):
-	draw_set_transform(Vector2(x-156.75,y),0.0,Vector2(rx,ry))
-	draw_circle(Vector2.ZERO,1.0,Color("#171821"))
-	draw_circle(Vector2.ZERO,.77,Color("#373743"))
-	draw_circle(Vector2.ZERO,.65,Color("#b6a493"))
-	draw_circle(Vector2.ZERO,.52,Color("#343543"))
-	for j in 5:
-		var arm=Vector2.from_angle(angle+TAU*j/5.0)
-		draw_line(arm*.18,arm*.55,Color("#dce0cf") if j!=0 else Color("#f7aa4b"),.13)
-		draw_line(arm*.8,arm*.96,Color("#676570"),.12)
-	draw_circle(Vector2.ZERO,.24,Color("#928880"))
-	draw_circle(Vector2(-.06,-.05),.13,Color("#f1e3c7"))
-	draw_set_transform(Vector2.ZERO)
-
 # The actor on the pavement and the passenger inside share a walk sheet,
 # a hair style and a shirt. All coordinates here are in the vehicle's art cell.
 const Walk=preload("res://scripts/human_walk.gd")
@@ -191,27 +178,11 @@ func portrait(x,y,width,height,look,shirt,hero:Texture2D=null):
 		line(x-width*.12,y+height*.78,x+width*.05,y+height*.88,"ebbb86",2.4)
 
 var hitchhiker:=0.0
-func jeep_cabin():
-	# Split windshield, sun strip, chrome edge and a steering wheel.
-	bar(48,146,71,25,"19232c")
-	if not parked:
-		portrait(93,140,38,37,driver_look,Color("#437984"))
-		line(82,172,91,167,"141d29",4.0)
-		line(91,167,103,172,"141d29",4.0)
-	bar(49,148,69,23,"52959532")
-	bar(49,173,69,4,"b9ada0")
-	bar(66,147,3,24,"293b48")
-	line(51,161,61,149,"adcac968",4.0)
-	bar(45,138,75,8,"233139")
-	for n in range(48,117,9):bar(n,139,6,4,"ffd778")
-	# Narrow headliner above two recessed passenger windows.
-	pane(189,143,82,40,16,"191c29")
-	pane(192,145,76,33,15,"352d32" if not lit else "503835")
-	pane(192,165,76,10,15,"8b4934")
-	pane(192,146,76,3,15,"edaa60" if lit else "74524b")
+func haunted_seat(foot:float):
+	# The seat is aligned with the second window of the new, left-facing jeep.
 	if hitchhiker>0:
 		# Draw in the same centered cell coordinates as the other passengers.
-		var seat=Vector2(208-156.75,138+roundi(7*(1-hitchhiker)))
+		var seat=Vector2(213-156.75,foot-138+roundi(5*(1-hitchhiker)))
 		var gleam=Color(.32,1,.86,.16*hitchhiker)
 		draw_circle(seat+Vector2(0,18),17,gleam)
 		draw_texture_rect_region(Walk.SHEET,Rect2(seat-Vector2(17,0),Vector2(34,36)),Rect2(79,2,34,36),Color(.61,1,.96,hitchhiker))
@@ -222,48 +193,7 @@ func jeep_cabin():
 			draw_rect(Rect2(eye-Vector2(2,1),Vector2(4,2)),Color(.78,1,.95,hitchhiker))
 			draw_rect(Rect2(eye+Vector2(0,1),Vector2(1,5)),Color(.23,.83,.86,.71*hitchhiker))
 		for j in 3:draw_rect(Rect2(seat+Vector2(-10+j*3,30),Vector2(2,6)),Color(.64,1,.91,hitchhiker))
-	if load_count>=3:portrait(229,130,31,33,(passenger_look+2)%8,Color('43a3a2'))
-	if front_seat>=0:
-		portrait(208,137+sin(timer*2.6),36,38,front_seat,Color("#ca8043"))
-	if load_count>0:
-		var shift=2*settle+sin(timer*3)*.8
-		portrait(248,128+shift,38,38,passenger_look,passenger_color,passenger_sheet)
-	pane(189,180,82,7,16,"701f21")
-	pane(189,180,82,3,16,"eb774c")
-	pane(187,187,84,5,16,"bcb5a7")
-	pane(188,187,82,2,16,"f7dfbe")
-	if load_count>0 and settle<.4:
-		bar(235,168,9,4,"cf8e64")
-		bar(236,167,7,2,"f5bd82")
-	bar(226,136,6,41,"262431")
-	bar(227,136,3,41,"b4aa9b")
-	pane(187,140,84,4,16,"211f29")
-	pane(189,140,82,2,16,"e6b369")
 
-func sidecar():
-	bar(91,149,57,48,"151d2b")
-	bar(95,151,49,43,"273543" if not lit else "513e37")
-	bar(95,180,49,14,"694132")
-	if load_count>0:
-		portrait(120,149+settle*4+sin(timer*3.1),44,45,passenger_look,passenger_color,passenger_sheet)
-	bar(91,150,56,45,"6897a623")
-	line(94,170,107,151,"d6f8ef61",4.0)
-	line(96,178,111,155,"b5e1dc4a",2.0)
-	bar(90,194,59,4,"322538")
-	bar(90,198,59,4,"f5dfc1")
-	bar(90,148,59,3,"151e2c")
-	if not parked:
-		bar(176,129,37,48,"242534")
-		portrait(194,126,40,45,driver_look,Color("#426e75"))
-		bar(182,168,23,12,"315766")
-		line(182,162,176,166,"36616a",8.0)
-		line(208,161,216,168,"376776",8.0)
-		bar(212,165,8,6,"d9a06f")
-		bar(173,164,8,6,"e9b27b")
-		bar(186,170,19,4,"9ba7a4")
-
-# Hand reaches the rail, the leading knee comes up, then the rider ducks
-# behind the rear frame / sidecar canopy. No dissolve or second passenger.
 func boarding_pose(foot:Vector2,t:float,jeep:bool):
 	var dir=-1.0 if jeep else 1.0
 	var scale_body=boarding_size.lerp(Vector2.ONE*(1.12 if jeep else 1.34),smoothstep(.32,.91,t))
@@ -357,23 +287,20 @@ func lamp(x,y,right):
 		draw_circle(start,9+j*5,Color(1,.79,.44,.065))
 	draw_circle(start,9,Color("#fffac7"))
 
+const Paint=preload("res://scripts/pasada_art.gd")
 func _draw():
-	for tyre in TYRES[kind]:wheel(tyre.x,tyre.y-body_y/scale.y,tyre.z,tyre.w)
-	if kind==3:
-		jeep_cabin()
+	var foot:=float(get_parent().get_meta("ground"))/absf(scale.y)
+	var left:=kind!=2
+	draw_set_transform(Vector2(0,foot),0,Vector2(-1 if left else 1,1))
+	Paint.paint(self,{3:0,2:1,15:3}[kind],angle,296. if kind==3 else 260.,1.31 if kind==3 else 1.09)
+	draw_set_transform(Vector2.ZERO)
+	if kind in [2,3]:
+		if kind==3:
+			if front_seat>=0:portrait(182,foot-135,26,33,front_seat,Color("#ca8043"))
+			if load_count>0:portrait(244,foot-139+2*settle,29,34,passenger_look,passenger_color,passenger_sheet)
+			if hitchhiker>0:haunted_seat(foot)
+		elif load_count>0:portrait(117,foot-125+2*settle,39,39,passenger_look,passenger_color,passenger_sheet)
 		if boarding>=0:board()
-		bar(176,244,47,5,"a5aba5")
-		bar(181,250,34,4,"26212b")
-		bar(282,192,7,14,"ff6239" if braking else "a03728")
-		lamp(22,212,false)
-		lamp(106,216,false)
-	elif kind==2:
-		bar(104,204,52,16,"183a66")
-		bar(111,210,16,5,"ffe19b")
-		bar(132,210,14,5,"ffe19b")
-		sidecar()
-		if boarding>=0:board()
-		bar(67,205,6,13,"ff653d" if braking else "982f29")
-		lamp(211,194,true)
-	elif kind==15:
-		lamp(69,147,false)
+		if braking:bar(292 if kind==3 else 38,foot-52,9,10,"ff6239")
+		lamp(18 if left else 272,foot-52,not left)
+	else:lamp(61,foot-94,false)

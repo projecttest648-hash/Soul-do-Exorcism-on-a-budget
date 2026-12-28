@@ -1,9 +1,7 @@
 extends Node2D
 
 const Elena=preload("res://scripts/elena.gd")
-const SPIRIT_SHEET := "res://assets/barangay-spirits-v11.png"
-# Source regions exclude the transparent gutters of the four hand-positioned sprites.
-const SOURCE_CELLS := [Rect2i(132,238,290,240),Rect2i(697,217,236,306),Rect2i(1247,202,223,337),Rect2i(1769,146,247,431)]
+const Himay=preload("res://scripts/himay.gd")
 const SPIRIT_NAMES := {
 	"sari_lane":"Anino sa eskinita",
 	"road":"Multo sa kalsada",
@@ -13,7 +11,7 @@ const SPIRIT_NAMES := {
 	"store_wisp":"Multo sa loob ng tindahan",
 }
 const REACH := 36.0
-const ELENA_FADE_SECONDS := 1.0
+const ELENA_FADE_SECONDS := Himay.FALL
 const HUB_SPIRITS := [
 	["sari_lane",0,Vector2(229,174),Vector2(24,26)],
 	["road",0,Vector2(430,203),Vector2(27,29)],
@@ -28,6 +26,9 @@ class Spirit:
 	var phase := 0.0
 	var elena := false
 	var body:Elena
+	var mist:Himay
+	var presence:=0.
+	var at_release:=1.
 	var glow:Sprite2D
 	var release_time:=-1.0
 	var fade := -1.0
@@ -35,7 +36,6 @@ class Spirit:
 	var tint := Color.WHITE
 
 var spirits: Dictionary[String, Spirit] = {}
-static var sprites: Array[Texture2D] = []
 var halo: GradientTexture2D
 var clock := 0.0
 var actor_height:float
@@ -68,15 +68,6 @@ func populate(area: String, cleared: Array[String], show_elena: bool, height:flo
 		var high := Vector2(575,341) if area == "store" else Vector2(676,366)
 		motes.append(Vector3(rng.randf_range(low.x,high.x),rng.randf_range(low.y,high.y),rng.randf_range(0,TAU)))
 
-func sprite_frames() -> void:
-	var source: Texture2D = load(SPIRIT_SHEET)
-	var img := source.get_image()
-	for rect in SOURCE_CELLS:
-		var piece := img.get_region(rect)
-		var target := Vector2(piece.get_size())*(96.0/float(maxi(piece.get_width(),piece.get_height())))
-		piece.resize(roundi(target.x),roundi(target.y),Image.INTERPOLATE_NEAREST)
-		sprites.append(ImageTexture.create_from_image(piece))
-
 func add_elena(at:Vector2) -> Spirit:
 	return add_spirit("elena",3,at,Vector2(actor_height*0.82,actor_height))
 
@@ -85,13 +76,17 @@ func comfort_elena() -> void:
 	if not spirit or spirit.release_time>=0: return
 	spirit.release_time=0.0
 	spirit.body.change(Elena.Mood.PEACEFUL)
+	spirit.body.visible=true
+	spirit.body.material=ShaderMaterial.new()
+	spirit.body.material.shader=Himay.VEIL
+	spirit.body.material.set_shader_parameter("cell",Vector2(64,96))
+	spirit.mist.visible=false
 	spirit.tint=Color("#ffda89")
 	var t:=spirit.glow.create_tween()
 	t.tween_property(spirit.glow,"modulate",Color("#fff4bbec"),0.26)
 	t.tween_property(spirit.glow,"modulate",Color("#ffdc906e"),0.94)
 
 func add_spirit(key: String, shape: int, point: Vector2, size: Vector2) -> Spirit:
-	if sprites.is_empty(): sprite_frames()
 	var spirit := Spirit.new()
 	spirit.anchor = point
 	spirit.phase = float(spirits.size())*0.67
@@ -112,17 +107,19 @@ func add_spirit(key: String, shape: int, point: Vector2, size: Vector2) -> Spiri
 		spirit.elena=true
 		spirit.body=Elena.new()
 		spirit.body.fit_height(actor_height)
+		spirit.body.visible=false
+		spirit.mist=Himay.new()
+		spirit.mist.configure(12,actor_height)
+		spirit.holder.add_child(spirit.mist)
 		spirit.glow=shadow
 		spirit.holder.add_child(spirit.body)
 		spirits[key]=spirit
 		return spirit
-	var sprite := Sprite2D.new()
-	sprite.texture = sprites[shape]
-	var frame_size := sprite.texture.get_size()
-	var factor := minf(size.x/frame_size.x,size.y/frame_size.y)
-	sprite.scale = Vector2.ONE*factor
-	sprite.position.y = -frame_size.y*factor*0.5
-	spirit.holder.add_child(sprite)
+	var id:=SPIRIT_NAMES.keys().find(key)
+	spirit.mist=Himay.new()
+	spirit.mist.configure(id,actor_height)
+	spirit.holder.add_child(spirit.mist)
+	shadow.hide()
 	spirits[key] = spirit
 	return spirit
 
@@ -156,6 +153,7 @@ func dissipate(key: String) -> bool:
 	if not spirits.has(key) or spirits[key].fade >= 0.0: return false
 	var spirit := spirits[key]
 	spirit.fade = 0.0
+	spirit.at_release=spirit.presence
 	spirit.start_fade_at = spirit.holder.position
 	return true
 
@@ -164,7 +162,9 @@ func rest():
 	observer=Vector2.INF
 	approach=0.0
 	for s in spirits.values():
-		if not s.elena:s.holder.modulate.a=0
+		if not s.elena:
+			s.holder.modulate.a=0
+			s.presence=0.
 
 func _process(delta: float) -> void:
 	clock += delta
@@ -185,27 +185,36 @@ func _process(delta: float) -> void:
 		var spirit := spirits[key]
 		if spirit.fade >= 0.0:
 			spirit.fade += delta
-			var fade_seconds := ELENA_FADE_SECONDS if spirit.elena else 0.78
+			var fade_seconds := ELENA_FADE_SECONDS if spirit.elena else Himay.FALL
 			var t := minf(1.0,spirit.fade/fade_seconds)
-			spirit.holder.position = spirit.start_fade_at+Vector2(0,-23)*t
-			spirit.holder.modulate.a = 1.0-t
-			if not spirit.elena: spirit.holder.scale = Vector2.ONE*(1.0+t*0.14)
+			if spirit.elena:
+				spirit.holder.position=spirit.start_fade_at+Vector2(0,-9)*t
+				var fall:=smoothstep(0.,1.,t)
+				spirit.mist.pose(clock,1.-fall,true)
+				if spirit.body.visible:
+					spirit.body.material.set_shader_parameter("disperse",fall)
+				spirit.holder.modulate.a=1.-fall*fall
+			else:
+				spirit.mist.pose(clock,spirit.at_release*(1.-smoothstep(0.,1.,t)),true)
 			if t >= 1.0:
 				spirit.holder.queue_free()
 				spirits.erase(key)
 			continue
 		var wave := clock+spirit.phase
-		var drift := 1.25 if spirit.elena else 11.0
-		var rise := 0.9 if spirit.elena else 4.0
+		var drift := 1.25 if spirit.elena else 2.0
+		var rise := 0.9 if spirit.elena else 1.0
 		spirit.holder.position = spirit.anchor+Vector2(sin(wave*1.15)*drift,sin(wave*2.4)*rise)
-		spirit.holder.rotation = sin(wave*2.0)*(0.016 if spirit.elena else 0.055)
+		spirit.holder.rotation = sin(wave*2.0)*(0.016 if spirit.elena else 0.0)
 		if spirit.elena:
 			if spirit.release_time>=0: spirit.release_time+=delta
+			else:spirit.mist.pose(clock,smoothstep(0.,Himay.RISE,clock),false)
 			spirit.holder.modulate.a = 0.95+sin(wave*2.1)*0.04
 		else:
 			var showing:bool=key==focus and approach>1.45
-			var strength:=.84+sin(wave*3.4)*.1 if showing else 0.0
-			spirit.holder.modulate.a=move_toward(spirit.holder.modulate.a,strength,delta*1.3)
+			spirit.presence=move_toward(spirit.presence,1. if showing else 0.,delta/(Himay.RISE if showing else Himay.FALL))
+			var strength:=smoothstep(0.,1.,spirit.presence)
+			spirit.holder.modulate.a=smoothstep(0.,.32,strength)
+			if strength>0:spirit.mist.pose(wave,strength,not showing)
 	queue_redraw()
 
 func _draw() -> void:

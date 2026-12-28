@@ -9,7 +9,7 @@ const SITES:={"terminal":"avenida","cinema":"avenida","net":"avenida","hospital"
 # opposite halves of ROUTE, ordered from the nearest stop outwards.
 const AVENIDA_JEEPS := {"jeep_west":Vector2(129,305),"jeep_east":Vector2(552,305)}
 const BAYS := ["avenida","central"]
-const STOPS := {"central":Vector2(344,303),"hub":Vector2(102,286),"bayan":Vector2(98,286),"palengke":Vector2(92,288),"campus":Vector2(103,286),"avenida":Vector2(344,303)}
+const STOPS := {"central":Vector2(344,303),"hub":Vector2(47,281),"bayan":Vector2(98,286),"palengke":Vector2(92,288),"campus":Vector2(103,286),"avenida":Vector2(344,303)}
 const DRIVERS := {"central":"Mang Isko","hub":"Kuya Oca","bayan":"Mang Nestor","palengke":"Ate Vangie","campus":"Kuya Bal","avenida":"Ate Cora"}
 const DRIVER_LOOK := {"central":3,"hub":4,"bayan":3,"palengke":5,"campus":6,"avenida":0}
 
@@ -188,7 +188,7 @@ const FILMS := [
  ["Ilaw sa Laot","The Light Offshore"],
  ["Huling Ikot","One Last Ride"]
 ]
-const DEPARTMENTS := {"civil":Vector2(148,151),"treasury":Vector2(238,151),"permits":Vector2(328,151),"welfare":Vector2(418,151),"engineering":Vector2(508,151),"mayor":Vector2(598,151)}
+const DEPARTMENTS := {"civil":Vector2(101,136),"treasury":Vector2(181,136),"permits":Vector2(506,136),"welfare":Vector2(427,136),"engineering":Vector2(586,136),"mayor":Vector2(261,136)}
 const DAY_STALLS := ["fish","fruit","rice","flowers"]
 const MARKET_SHED_X := 221
 const VENDORS := {"fish":"Mang Bert","fruit":"Aling Rosa","books":"Aling Mila","bakery":"Ate Tin","rice":"Mang Domeng","flowers":"Ate Daisy"}
@@ -220,7 +220,8 @@ static func ward_line(id:String,english:bool) -> String:
  return lines[(int(id.right(3).left(1))-2)*4+int(id.right(1))-1][int(english)]
 
 const LUNTIAN := ["tower","wing_tower","floor3a","floor4a","floor5a"]
-const DOCTOR_DOOR := Vector2(410,143)
+const DOCTOR_DOOR := Vector2(240,132)
+const LOBBY_LIFT := Vector2(555,132)
 const LIFT_DOOR := Vector2(491,110)
 const LIFT_STOP := LIFT_DOOR + Vector2(0,23)
 const LIFT_LANDING := LIFT_DOOR + Vector2(0,44)
