@@ -77,6 +77,7 @@ func trade(id,i,buy):
 	h.x.market[key]=stock+(-1 if buy else 1)
 	h.x.purchases[key]=count+(1 if buy else -1)
 	if buy:h.g.kit.unread=true
+	if is_instance_valid(h.g.gesture):h.g.gesture.perform("pay")
 	h.g.life.save()
 	shop(id)
 func action(id):

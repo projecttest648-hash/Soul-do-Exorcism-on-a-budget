@@ -32,8 +32,8 @@ func reset():
 	x.merge(community.defaults())
 	x.merge(iv.defaults())
 	pattern.clear()
-func valid(data):
-	if not data is Dictionary or not community.valid(data) or not iv.valid(data):return false
+func valid(data,save_day=null):
+	if not data is Dictionary or not community.valid(data,save_day) or not iv.valid(data):return false
 	for key in {"case":10,"stage":2,"shoes":4,"stock":99,"income":99999999,"work":99999999,"motif":3,"safe_day":99999999,"fines":999999,"shift":999999}:
 		if not g.saves.whole(data.get(key,0),0,{"case":10,"stage":2,"shoes":4,"stock":99,"income":99999999,"work":99999999,"motif":3,"safe_day":99999999,"fines":999999,"shift":999999}[key]):return false
 	if not g.saves.whole(data.get("gear",0),0,2) or not g.saves.whole(data.get("stock_day",0),0,99999999):return false

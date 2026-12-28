@@ -293,7 +293,14 @@ func _draw():
 	if done or not g:return
 	if boss and elapsed<1.25:
 		var fade_in=sin(PI*elapsed/1.25)
-		var band=roundf(41*fade_in)/1.
+		var band=roundf(41*fade_in)
+		if not book.v.prefs.low:
+			for side in [-1,1]:
+				var reach=roundf(180.*fade_in)
+				var x=688+side*144
+				var end_x=x+side*reach
+				draw_line(Vector2(x,730),Vector2(end_x,730),Color("c29156",fade_in),2.)
+				draw_rect(Rect2(end_x-3,727,6,6),Color("ffe3ac",fade_in))
 		for y in [0.,768./1.-band]:
 			draw_rect(Rect2(0,y,1376./1.,band),Color("06121cee"))
 		draw_string(ThemeDB.fallback_font,Vector2(0,738./1.),book.t("ANG MANININGIL","THE COLLECTOR"),HORIZONTAL_ALIGNMENT_CENTER,1376./1.,24,Color(1.,.82,.51,fade_in))

@@ -168,6 +168,7 @@ func train():
 func bandage():
 	if g.world.kind not in ["hospital","triage_er","doctor_office","med_opd"] or not x.injury or not g.ext.spend(20):return
 	x.injury=0
+	if x.ward_rx=="wrap":x.ward_rx=""
 	h.community.care.record(h.community,"sprain",20)
 	g.life.save()
 	h.community.clinic()

@@ -1,4 +1,5 @@
-﻿Soul-do v221   /   Local playtest
+﻿Soul-do v230   /   Local playtest
+Hospital and district update, ICU transfer, local records, projection room and encounter effects.
 New operating theatre, recovery, billing and 72 offline follow-up clips for the 12 patients.
 Hospital rooms, evening encounters and new district details created for Soul-do.
 Patient and doctor dialogue is rendered offline using Piper Filipino (credited below)

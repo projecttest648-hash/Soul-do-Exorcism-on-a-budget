@@ -415,6 +415,15 @@ func _draw():
 	if boss() and stage==1 and age<1.25:
 		var fade_in=sin(PI*age/1.25)
 		var band=roundf(41*fade_in)/2.
+		if not g.vigil.prefs.low:
+			var u=age/1.25
+			# A broken wake spreads away from Ramon. Keep the arena and dodge cues visible.
+			for row in 3:
+				var radius=12.+(u+.14*row)*56.
+				for k in 20:
+					var angle=TAU*k/20.+row*.35
+					var wave=ghost+Vector2(cos(angle)*radius,sin(angle)*radius*.32)
+					draw_rect(Rect2(wave.round(),Vector2(3+(k+row)%6,1)),Color("80dcd7",fade_in*(.85-row*.23)))
 		for y in [0.,768./2.-band]:
 			draw_rect(Rect2(0,y,1376./2.,band),Color("06121cee"))
-		draw_string(ThemeDB.fallback_font,Vector2(0,738./2.),"RAMON   /   LAOT",HORIZONTAL_ALIGNMENT_CENTER,1376./2.,12,Color(1.,.82,.51,fade_in))
+		draw_string(ThemeDB.fallback_font,Vector2(0,738./2.),p("RAMON   /   MGA TINIG SA LAOT|RAMON   /   VOICES AT SEA"),HORIZONTAL_ALIGNMENT_CENTER,1376./2.,12,Color(1.,.82,.51,fade_in))

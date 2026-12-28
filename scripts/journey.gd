@@ -615,7 +615,8 @@ func trading() -> bool:
 
 func price(id:String) -> int:
 	var base:int=ITEMS.MEDICINE[id] if id in ITEMS.MEDICINE else GOODS[id][0]
-	return maxi(1,roundi(base*(.8 if 4 in state.skills else 1.)*(.9 if state.rep>=10 else 1.)))
+	var rx=.75 if is_instance_valid(g.world) and g.world.kind=="med_rx" and g.expansion.x.get("ward_rx","")==id else 1.
+	return maxi(1,roundi(base*rx*(.8 if 4 in state.skills else 1.)*(.9 if state.rep>=10 else 1.)))
 
 func pharmacy():
 	var supplies=g.kit.inventory
@@ -632,7 +633,7 @@ func pharmacy():
 		rule(y)
 		g.menu_rule(panel,Rect2(1,y+17,68,69),Color("#1f3d40"))
 		g.mission.item(panel,data[0],Vector2(35,y+51),1.62)
-		label(g.tr(data[1])+"    ×%d"%count,85,y+8,391,33,19,g.GOLD)
+		label(("Rx   " if g.world.kind=="med_rx" and g.expansion.x.ward_rx==id else "")+g.tr(data[1])+"    ×%d"%count,85,y+8,391,33,19,g.GOLD)
 		label(g.tr(data[2]),85,y+40,379,55,16,g.PAPER)
 		var buy=btn(t("Bili","Buy")+"   ₱%d"%cost,483,y+29,147,buy_remedy.bind(id),available and not full and g.coins>=cost,not available or full or g.coins<cost,46)
 		buy.name="Buy_"+id
@@ -662,6 +663,7 @@ func buy_remedy(id:String):
 	if g.world.kind=="med_rx":
 		var c=g.expansion.community
 		c.care.record(c,id,actual)
+		if c.x.ward_rx==id:c.x.ward_rx=""
 	g.kit.inventory.add_pickup(id)
 	save()
 	open("shop")
@@ -670,6 +672,7 @@ func buy_remedy(id:String):
 func use_remedy(id:String):
 	if not needs_remedy(id) or not remove_one(id):return
 	var x=g.expansion.x
+	if x.ward_rx==id:x.ward_rx=""
 	var status:String
 	match id:
 		"fever":

@@ -54,6 +54,13 @@ var g
 var id
 var floor_no
 var night
+const Detail=preload("res://scripts/ward_detail.gd")
+var screens=[]
+var display
+var chair
+var porter
+var feed
+var video
 var curtain
 var closed=true
 var cooler
@@ -95,6 +102,7 @@ func bind_game(game):
 	night=preload("res://scripts/ward_night.gd").new()
 	w.add_child(night)
 	night.setup(self)
+	outfit()
 	if attendants:attendants.game=g
 	if id=="med_roof":queue_redraw()
 	if id=="med_icu" and g.expansion.x.operation_day==g.life.state.day and g.expansion.x.ward_aid==g.expansion.community.care.gross():
@@ -137,6 +145,7 @@ func curtain_rect(amount):
 
 func tick(dt):
 	clock+=dt
+	shift(dt)
 	if id=="med_icu" and g.expansion.x.operation_day!=g.life.state.day and w.has_node("RecoveryBed"):
 		var trolley=w.get_node("RecoveryBed")
 		trolley.patient=false
@@ -171,6 +180,14 @@ func near(c,p):
 	if id in D.LEVELS:
 		if id not in D.HOSPITAL and D.LIFT_ZONE.has_point(p):return c.prompt("med:lift","Elevator   B1 – RF")
 		if id!="med_roof" and p.distance_to(SERVICE)<33:return c.prompt("med:dir",c.t("Mga departamento","Departments"))
+	if id=="med_icu":
+		for i in screens.size():
+			if p.distance_to(Vector2(270+252*i,192))<24:return c.prompt("med:rail"+str(i),c.t("Kurtina","Privacy curtain")+"   "+str(i+1))
+	if chair and p.distance_to(Vector2(130,278))<29:
+		return c.prompt("med:wheel",c.t("Ibalik ang wheelchair","Return wheelchair") if c.rolling else c.t("Gamitin ang wheelchair","Use wheelchair"))
+	if video and p.distance_to(Vector2(464,194))<34:return c.prompt("med:video",c.t("Rekord ng CCTV","CCTV playback"))
+	if D.patient(id) and p.distance_to(Vector2(258,269))<23:
+		return c.prompt("med:chart",c.t("Tala ng pagdalaw","Visit chart"))
 	if service[0]!="" and p.distance_to(station)<35:
 		return c.prompt("med:use",c.h.pair(service,0))
 	return false
@@ -178,6 +195,22 @@ func near(c,p):
 func interact(c,action):
 	if not action.begins_with("med:"):return false
 	match action:
+		"med:rail0","med:rail1":
+			var i=int(action.right(1))
+			if i<screens.size():
+				screens[i].active=not screens[i].active
+				g.mission.sounds.play("paper",-6)
+		"med:wheel":
+			c.rolling=not c.rolling
+			chair.visible=not c.rolling
+			g.gesture.queue_redraw()
+			g.life.toast(c.t("Ibabalik sa paglabas ng ospital.","Returned when you leave the hospital.") if c.rolling else c.t("Naibalik na.","Returned."))
+		"med:video":night.surveillance(c)
+		"med:chart":
+			var panel=c.h.card(D.ROOMS[id][2]+"    /    "+id.right(3))
+			c.h.note(panel,c.t("Huling pagdalaw   ·   ","Last visit   ·   ")+(c.t("Araw ","Day ")+str(int(c.x.chart[id])) if c.x.chart.has(id) else "—"))
+			g.text(panel,c.h.pair(NOTES[[201,202,203,204,301,302,303,304,401,402,403,404].find(bed.room)],0),18)
+			c.h.btn(panel,c.t("Isara","Close"),g.close_modal,true)
 		"med:round":g.info("Dra. Celia Flores",c.h.pair(c.CELIA.round,0),g.close_modal,"celia_round")
 		"med:drink":
 			g.city.s.thirst=100.
@@ -205,8 +238,9 @@ func directory(c):
 
 func converse(c):
 	var n=[201,202,203,204,301,302,303,304,401,402,403,404].find(bed.room)
-	var line=c.ward_chats.get(id,0)%3
+	var line=int(c.ward_chats.get(id,0))%3
 	c.ward_chats[id]=line+1
+	c.x.chart[id]=int(g.life.state.day)
 	var reply=D.ward_line(id,c.t("tl","en")=="en")
 	var cue=id
 	if line==1:
@@ -303,9 +337,9 @@ func department():
 				else:
 					var second=Bed.install(w,Vector2(463,177),"39787a")
 					second.name="Stretcher2"
-					G.put(w,"monitor",410,171,24,12)
-					G.put(w,"monitor",154,171,24,12)
-					scope=art(w,"scope",154,172)
+					G.put(w,"monitor",385,171,24,12)
+					G.put(w,"monitor",128,171,24,12)
+					scope=art(w,"scope",128,172)
 			art(w,"cabinet",142,283,58,17)
 			G.put(w,"locker",488,302,77,16,"638383")
 			K.piece(w,"desk",232,297,"office",100,22)
@@ -361,3 +395,80 @@ func _draw():
 			draw_rect(Rect2(x,186,170,2),Color("39767765"))
 	if service[0]!="":
 		draw_rect(Rect2(station.x-18,station.y,36,2),Color("cea65e"))
+
+func outfit():
+	match id:
+		"hospital":
+			display=Detail.put(w,"queue",174,69,73)
+			for i in 2:
+				var guest=Walk.new([Walk.Look.EDDIE,Walk.Look.NENA][i],w.adult_height())
+				guest.position=Vector2(188+i*32,220)
+				guest.z_index=221
+				w.add_child(guest)
+				guest.sit(1.,1 if i==0 else -1,true)
+		"triage_er":
+			chair=art(w,"wheel",130,272)
+			chair.visible=not g.expansion.community.rolling
+			Detail.put(w,"oxygen",172,234,232)
+			Detail.put(w,"oxygen",429,156,150)
+			porter=Walk.new(Walk.Look.EDDIE,w.adult_height())
+			w.add_child(porter)
+			Props.equip_doctor(porter)
+			porter.position=Vector2(386,202)
+			porter.z_index=202
+		"med_icu","med_or":
+			var icu=id=="med_icu"
+			for x in ([211,463] if icu else [211]):
+				Detail.put(w,"oxygen",x-33,139,137)
+				Detail.put(w,"chart",x+38,129,129)
+				if icu:screens.append(Detail.put(w,"rail",x,91,183))
+			feed=Detail.put(w,"monitor",140 if not icu else 353,119,133)
+			if not icu:
+				Detail.put(w,"tray",462,165,178)
+				var doctor=Walk.new(Walk.Look.NENA,w.adult_height())
+				w.add_child(doctor)
+				doctor.position=Vector2(509,207)
+				doctor.z_index=207
+				doctor.face(Vector2.DOWN)
+				doctor.draw.connect(func():
+					doctor.draw_rect(Rect2(-10,-49,20,6),Color("449497"))
+					doctor.draw_rect(Rect2(-7,-36,14,7),Color("d0f1e4"))
+					doctor.draw_rect(Rect2(-7,-29,14,16),Color("378a8e"))
+					doctor.draw_rect(Rect2(-3,-24,7,3),Color("83c5bd")))
+		"med_files":
+			video=Detail.put(w,"cctv",473,78,86)
+		"med_lab":
+			Detail.put(w,"microscope",494,146,178)
+			Detail.put(w,"chart",140,134,139)
+			Detail.put(w,"tray",249,271,305)
+		"med_xray":
+			var film=Detail.put(w,"xray",487,75,110)
+			film.active=g.expansion.x.injury>0
+			Detail.put(w,"monitor",396,145,166)
+	if D.patient(id):
+		Detail.put(w,"chart",271,273,293)
+
+func shift(dt):
+	if feed and int(clock*12)!=int((clock-dt)*12):
+		feed.clock=clock
+		feed.queue_redraw()
+	if display:
+		var state=g.expansion.x
+		var token=state.ward_queue if state.ward_queue_day==g.life.state.day else 0
+		if token!=display.number:
+			display.number=token
+			display.active=token!=0
+			display.queue_redraw()
+	if porter:
+		var dest=Vector2(386+44*(1.-cos(clock*.78)),204)
+		if dest.distance_to(g.pos*S)>29:
+			var step=(dest-porter.position).limit_length(dt*42.)
+			porter.position+=step
+			if step.length()>.05:porter.walk(step)
+			else:porter.rest(dt,false)
+		else:porter.rest(dt,true)
+	for rail in screens:
+		var next=move_toward(rail.state,1. if rail.active else 0.,dt*1.8)
+		if next!=rail.state:
+			rail.state=next
+			rail.queue_redraw()

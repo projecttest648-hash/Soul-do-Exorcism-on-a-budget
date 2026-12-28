@@ -785,6 +785,9 @@ func update_sprite(moving: bool) -> void:
 func _process(delta: float) -> void:
 	if closing:return
 	if not current_screen in ["hub","apartment_map","interior","court","district"] or is_instance_valid(modal) or mission.locked: return
+	if world.kind=="med_icu" and expansion.x.get("discharged",true)==false:
+		expansion.community.care.recover(expansion.community)
+		return
 	if world.wild:world.wild.tick(delta,pos*IndoorResidents.ROOM_SIZE,mission.sounds)
 	vigil.advance(delta)
 	if is_instance_valid(modal):return
@@ -813,14 +816,14 @@ func _process(delta: float) -> void:
 		city.road.advance(delta,direction,Input.is_key_pressed(ext.input.bindings[20]))
 		population.update_people(delta,pos*Townsfolk.ROOM_SIZE)
 		return
-	var hurry:bool=direction!=Vector2.ZERO and ext.input.sprint()
+	var hurry:bool=direction!=Vector2.ZERO and ext.input.sprint() and not expansion.community.rolling
 	var running:bool=hurry and life.can_run()
 	life.tick(delta,running)
 	if world.unit:world.unit.tick(delta)
 	if direction != Vector2.ZERO:
 		if quest_drawer.visible: toggle_quest_drawer()
 		facing = HumanWalk.direction_row(direction)
-		var pace:float=life.speed(running,hurry)*ext.pace()
+		var pace:float=1.04 if expansion.community.rolling else life.speed(running,hurry)*ext.pace()
 		var step := direction.normalized()*delta*pace*HumanWalk.SPEED/IndoorResidents.ROOM_SIZE
 		# Movement, footfalls and the character retain the courtyard's pixel scale.
 		var metric:Vector2=world.passage.STEP if world.passage else Vector2.ONE
@@ -830,7 +833,7 @@ func _process(delta: float) -> void:
 		move_player(step)
 		if area==world:
 			var stride=(pos-before)*Townsfolk.ROOM_SIZE*metric
-			audio.walked(stride.length(),world.is_indoor())
+			if not expansion.community.rolling:audio.walked(stride.length(),world.is_indoor())
 			gesture.travel(stride,running)
 		anim += delta*pace
 	update_sprite(direction != Vector2.ZERO)

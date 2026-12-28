@@ -61,7 +61,7 @@ func valid(data,allow_legacy:=false) -> bool:
   if not whole(value,0,5):return false
  for k in ["day","xp","energy","fear","q","rep","battery","tool"]:
   if not (life.get(k) is int or life.get(k) is float) or not is_finite(life[k]):return false
- if data.has("salina") and not g.expansion.valid(data.salina):return false
+ if data.has("salina") and not g.expansion.valid(data.salina,life.day):return false
  var x=data.season
  if not whole(x.get("ride",0),0,3):return false
  for k in ["ranks","goods","badges","living","gear","visits","asked","jobs","vows"]:

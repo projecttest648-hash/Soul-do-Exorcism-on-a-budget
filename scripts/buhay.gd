@@ -8,7 +8,10 @@ const NAMES={"police":["Blotter","Police records"],"hospital":["Gamutan","Treatm
 var fx
 var pulse=0.
 var previous=-1
-var ward_chats={}
+var details
+var rolling=false
+var ward_chats:Dictionary:
+	get:return x.ward_chats
 var care=preload("res://scripts/hospital_account.gd").new()
 const CELIA={
 	"hello":["Kumusta ang pakiramdam mo?","How are you feeling?"],
@@ -21,12 +24,15 @@ const CELIA={
 	"round":["Dadalawin ko muna ang mga pasyente. May doktor din sa emergency room.","I'm making my rounds. There’s another doctor in the emergency room."]
 }
 func defaults():
-	ward_chats.clear()
+	rolling=false
 	pulse=0
 	previous=-1
-	return {"operation_day":-1,"ward_aid":0,"ward_paid":0,"ward_serial":0,"ward_history":[],"last_shift":0,"chapter":0,"phase":0,"fate":-1,"wallets":{},"receipts":{},"wetness":0,"ill":false,"pet":"","fed":0,"film":false,"tickets":0,"report":0,"arcade_day":0,"call_day":0,"answered":false,"cleanup":0}
-func valid(data):
-	if not care.valid(g,data):return false
+	return {"loan":false,"candle_day":-1,"omen_day":-1,"ward_chats":{},"consult_day":-1,"ward_rx":"","insured":false,"treatment":"","discharged":true,"chart":{},"ward_queue":0,"ward_queue_day":-1,"operation_day":-1,"ward_aid":0,"ward_paid":0,"ward_serial":0,"ward_history":[],"last_shift":0,"chapter":0,"phase":0,"fate":-1,"wallets":{},"receipts":{},"wetness":0,"ill":false,"pet":"","fed":0,"film":false,"tickets":0,"report":0,"arcade_day":0,"call_day":0,"answered":false,"cleanup":0}
+func valid(data,save_day=null):
+	if not care.valid(g,data,save_day):return false
+	if not data.get("loan",false) is bool:return false
+	for k in ["candle_day","omen_day"]:
+		if not g.saves.whole(data.get(k,-1),-1,99999999):return false
 	var limits={"last_shift":99999999,"tickets":15,"chapter":10,"phase":2,"wetness":100,"fed":99999999,"report":7,"arcade_day":99999999,"call_day":99999999,"cleanup":60}
 	for key in limits:
 		if not g.saves.whole(data.get(key,0),0,limits[key]):return false
@@ -49,6 +55,7 @@ func valid(data):
 	return true
 func mount():
 	var w=g.world
+	if not D.hospital_interior(w.kind):rolling=false
 	if is_instance_valid(g.population):
 		g.population.bea_missing=x.fate==1
 		if x.fate==1:g.population.hour=-1
@@ -56,6 +63,9 @@ func mount():
 	fx=FX.new()
 	w.add_child(fx)
 	fx.setup(g)
+	details=preload("res://scripts/street_notes.gd").new()
+	w.add_child(details)
+	details.prepare(self)
 func shutters(night):
 	var w=g.world
 	for id in w.day_stalls:
@@ -74,6 +84,7 @@ func vitals():
 	if x.get("ill",false):line+=t("    Lagnat","    Fever")
 	return line+"    [N]"
 func tick(dt):
+	if is_instance_valid(details):details.advance(dt)
 	if not is_instance_valid(g.ext.view):return
 	var sky=g.ext.view
 	var rain=0 if sky.roof else sky.level
@@ -119,11 +130,13 @@ func near(p):
 	if id in D.HOSPITAL and D.LIFT_ZONE.has_point(p):return prompt("ward_lift","Elevator   B1 – RF")
 	if id=="triage_er" and p.distance_to(Vector2(210,157))<34:return prompt("er_care","Emergency")
 	if id in FLOORS and D.LIFT_ZONE.has_point(p):return prompt("lift101","Elevator   1F – 5F")
+	if is_instance_valid(details) and details.near(p):return true
 	if w.downpour and g.nearby in D.VENDORS:return prompt("storm101",t("Sarado dahil sa bagyo","Closed for the storm"))
 	return false
 func weather_closure(action):
 	return action in ["kapehan","botika","hardware","store","vendor90"] and g.world.downpour and action!=g.ext.target() and action!=g.city.cases.stop_id() and action!=g.mission.destination()
 func interact(action):
+	if action=="inspect_stop" and is_instance_valid(details):details.read();return true
 	var id=g.world.kind
 	if id=="precinct" and action=="med:records":records();return true
 	if g.world.unit and g.world.unit.interact(self,action):return true
@@ -262,6 +275,10 @@ func lift():
 	h.btn(v,t("Isara","Close"),g.close_modal)
 func clinic():
 	var doctor=g.world.kind=="doctor_office"
+	if g.world.kind=="hospital" and x.ward_queue_day!=g.life.state.day:
+		x.ward_queue_day=g.life.state.day
+		x.ward_queue=1+int(g.game_minutes/9.)
+		g.life.save()
 	var key="fine"
 	if x.injury:key="injury"
 	elif x.heat or x.ill or x.wetness>0:key="ill"
@@ -272,16 +289,19 @@ func clinic():
 	if doctor:
 		g.text(v,h.pair(CELIA[key],0),18)
 		h.note(v,t("Lakas  ","Energy  ")+str(int(g.life.state.energy))+" / "+str(g.life.cap()))
-	h.note(v,vitals())
+	h.note(v,("A %03d     ·     "%x.ward_queue if g.world.kind=="hospital" else "")+vitals())
 	if (x.ill or x.injury) and x.operation_day!=g.life.state.day:
 		h.note(v,t("Para sa nakatakdang operasyon, pumunta sa 3F at piliin ang Silid-operahan sa SERVICES.","Scheduled surgery is on 3F. Pick Operating room at the SERVICES door."),16)
+	h.btn(v,t("Pagsusuri at reseta","Assessment and prescription"),care.diagnose.bind(self))
 	if x.injury:h.btn(v,t("Lunasan ang pilay   ₱20","Treat sprain   ₱20"),h.iv.bandage,false,g.coins<20)
 	h.btn(v,t("Konsulta at tuyong damit   ·   Libre","Consultation and dry clothes   ·   Free"),treat.bind(false))
-	if not doctor and g.world.kind!="med_opd":h.btn(v,t("Emergency   ·   ₱60    Buong lakas at tubig","Emergency   ·   ₱60    Full energy and hydration"),treat.bind(true),true,g.coins<60)
+	if not doctor and g.world.kind!="med_opd":h.btn(v,t("Emergency   ·   ₱60    Buong lakas at tubig","Emergency   ·   ₱60    Full energy and hydration"),treat.bind(true),true,g.coins<60 or not needs_emergency())
 	h.btn(v,t("Isara","Close"),g.close_modal)
+func needs_emergency():
+	return x.ill or x.heat or x.wetness>0 or x.injury>0 or g.city.s.thirst<99.9 or g.life.state.energy<g.life.cap()-.1 or g.life.state.fear>0
 func treat(emergency):
 	if g.world.kind not in ["hospital","triage_er","doctor_office","med_opd"]:return
-	if emergency and (g.world.kind in ["doctor_office","med_opd"] or not g.ext.spend(60)):return
+	if emergency and (not needs_emergency() or g.world.kind in ["doctor_office","med_opd"] or not g.ext.spend(60)):return
 	x.ill=false
 	x.heat=false
 	x.wetness=0
@@ -290,7 +310,9 @@ func treat(emergency):
 		g.city.s.thirst=100.
 		g.life.tiredness(999)
 		g.life.fright(-25)
-	care.record(self,"er" if emergency else "consult",60 if emergency else 0)
+	x.ward_rx=""
+	if emergency:care.record(self,"er",60)
+	else:x.consult_day=int(g.life.state.day)
 	g.life.save()
 	clinic()
 func records(selected=-1):

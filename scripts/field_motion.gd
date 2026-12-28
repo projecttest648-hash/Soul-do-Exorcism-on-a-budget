@@ -16,6 +16,7 @@ func setup(g,h):
 	scale=Vector2.ONE*h/50.
 	z_index=5
 
+var in_seat=false
 var momentum=Vector2.ZERO
 var easing=0.
 var distance=0.
@@ -67,7 +68,7 @@ func travel(step,fast):
 			if sky.level>=2 and not game.vigil.prefs.low:game.mission.sounds.play("drop189",-23,randf_range(.85,1.1))
 func perform(action):
 	motion=action
-	left=.82
+	left=3.2 if action=="sit" else .82
 	active=true
 	queue_redraw()
 
@@ -252,13 +253,24 @@ func _process(dt):
 		game.avatar.rotation=.058*momentum.x+.055*heading.x*sin(pivot*PI/.17)+avoid*.11*recoil
 		splash=maxf(0.,splash-dt)
 		wet=maxf(0.,wet-dt)
-	var should=steps_left>0 or coast>0 or pivot>0 or startled>0 or phone_lift>0. or tired or fear or left>0 or hit or wet>0 or splash>0 or easing>0 or momentum.length_squared()>.002
+	var sitting=motion=="sit" and left>0 and coast<=0. and phone_lift==0.
+	var riding=game.expansion.community.rolling or sitting
+	var should=riding or steps_left>0 or coast>0 or pivot>0 or startled>0 or phone_lift>0. or tired or fear or left>0 or hit or wet>0 or splash>0 or easing>0 or momentum.length_squared()>.002
 	if active or should:
 		active=should
 		pant=tired
 		if not fight:
 			breath=sin(time*8.) if tired else 0.
 			game.avatar.position=Vector2(roundf(sin(time*36.)*2) if hit else 0.,roundf(1.+breath*2.) if tired else 0.)
+			if in_seat and not riding:game.avatar.self_modulate.a=1.
+			in_seat=riding
+			if riding:
+				game.avatar.frame=game.HumanWalk.pose(game.facing,0.,false)
+				game.avatar.self_modulate.a=0.
+			elif game.expansion.x.injury and coast>.06:
+				var drag=maxf(0.,sin(time*8.))
+				game.avatar.rotation+=.095*drag
+				game.avatar.position.y+=roundf(3.*drag)
 			if left>0 and motion=="talk":game.avatar.position.y+=roundf(2*sin(left*15.))
 			if easing>0.:game.avatar.position.y+=2.
 			if phone_lift==0.:
@@ -278,6 +290,16 @@ func _process(dt):
 func _draw():
 	if not game or not active:return
 	var side=-1 if game.facing==1 else 1
+	if in_seat and phone_lift==0.:draw_chair(side)
+	if in_seat and motion=="sit":return
+	if left>0 and motion=="pay":
+		var palm=Vector2(side*(8+roundf(10*sin(left*3.8))),-17-roundf(7*sin(left*3.8)))
+		draw_line(Vector2(side*6,-19),palm,Color("362634"),6)
+		draw_line(Vector2(side*6,-19),palm,game.ext.skin_color(Color(game.DailyOutfit.COLORS[game.player_role][5])),4)
+		draw_rect(Rect2(palm-Vector2(5,6),Vector2(12,8)),Color("202a33"))
+		draw_rect(Rect2(palm-Vector2(4,5),Vector2(10,6)),Color("89cfa7"))
+		draw_circle(palm+Vector2(1,-2),2,Color("367267"))
+		return
 	if wet>0 and phone_lift==0.:
 		var sheen=Color(.58,.82,.94,.58*minf(wet,1.))
 		for p in [Vector2(-5,-45),Vector2(-3,-46),Vector2(5,-44),Vector2(-6,-23),Vector2(5,-18)]:
@@ -376,3 +398,43 @@ func _draw():
 		if u>.8 and game.vigil.prefs.flash:
 			for j in 5:draw_circle(Vector2(6,0),5+3*j,Color(.8,.97,1.,.09))
 	draw_rect(Rect2(-1,1,4,4),hand)
+
+func draw_chair(side):
+	var rim=Color("1f2838")
+	var hub=Color("c6d2ce")
+	var lateral=game.facing in [1,2]
+	var frame=game.avatar.frame
+	var ratio=game.avatar.scale/scale
+	var crop=game.frame_baseline(frame)-15
+	var source=Rect2((frame%game.avatar.hframes)*64,floori(float(frame)/game.avatar.hframes)*64,64,crop)
+	var bottom=Vector2(-32.*ratio.x,-13.-crop*ratio.y)
+	draw_texture_rect_region(game.avatar.texture,Rect2(bottom,source.size*ratio),source)
+	draw_rect(Rect2(-12,-14,24,9),rim)
+	draw_rect(Rect2(-10,-13,20,4),Color("387c89"))
+	if game.facing==3:draw_rect(Rect2(-10,-29,20,19),Color("346576"))
+	if lateral:
+		var leg=PackedVector2Array([Vector2(0,-14),Vector2(10*side,-12),Vector2(10*side,-6)])
+		draw_polyline(leg,rim,8.)
+		draw_polyline(leg,Color("496785"),5.)
+		draw_rect(Rect2(11*side-4,-8,9,4),rim)
+	if not game.expansion.community.rolling:
+		draw_rect(Rect2(-13,-12,26,4),Color("ad704f"))
+		for x in [-11,9]:draw_rect(Rect2(x,-8,3,9),Color("654534"))
+		return
+	for edge in [-1,1]:
+		var k=Vector2(edge*12,-10)
+		if lateral:
+			var large=edge!=side
+			var radius=10 if large else 4
+			k=Vector2(edge*(7 if large else 12),-radius)
+			draw_circle(k,radius,rim)
+			draw_arc(k,radius-2.,0,TAU,22,hub,1.25)
+			var spin=side*(game.anim*8.)
+			if large:
+				for i in 6:draw_line(k,k+Vector2.from_angle(spin+i*PI/3)*7,Color("899aa3"),1.)
+			draw_circle(k,2,hub)
+		else:
+			draw_rect(Rect2(11*edge-2,-21,5,21),rim)
+			draw_rect(Rect2(11*edge-1,-19,2,17),hub)
+			draw_rect(Rect2(5*edge-3,-6,7,6),Color("39495a"))
+			draw_rect(Rect2(5*edge-3,-2,7,1),hub)

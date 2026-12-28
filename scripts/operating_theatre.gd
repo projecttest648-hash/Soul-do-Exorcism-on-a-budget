@@ -18,6 +18,8 @@ var bed
 var medics=[]
 var lamp
 var root
+var cancel
+var treatment=""
 var auto=false
 var sent=false
 var marker=0.
@@ -28,6 +30,7 @@ static func patient_profile(g,personal):
 
 func setup(community,v,personal,callback):
 	c=community
+	treatment=("injury" if c.x.injury else "ill") if personal else "assist"
 	done=callback
 	custom_minimum_size=Vector2(788,289)
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
@@ -57,19 +60,22 @@ func setup(community,v,personal,callback):
 	label=c.g.text(v,"",17,c.g.MINT)
 	main=c.h.btn(v,"",signal_team,true)
 	skip=c.h.btn(v,c.t("Ipaubaya sa pangkat","Let the team handle it"),assist)
-	c.h.btn(v,c.t("Umalis nang walang singil","Leave without charge"),c.g.close_modal)
+	cancel=c.h.btn(v,c.t("Umalis nang walang singil","Leave without charge"),c.g.close_modal)
 	main.grab_focus()
 	prompt()
 	update_scene()
 
 func prompt():
 	label.text=c.t("Pindutin ang Enter o i-click ang gintong pindutan kapag nasa berde ang marka.","Press Enter or click the gold button when the marker enters the green zone.")
-	main.text="%d / 3    "%(phase+1)+c.h.pair(SIGNALS[phase],0)
+	var signal_step=SIGNALS[phase]
+	if phase==1 and treatment=="injury":signal_step=["Ihanda ang suporta","Set the support"]
+	if phase==1 and treatment=="ill":signal_step=["Bantayan ang pulso","Watch the pulse"]
+	main.text="%d / 3    "%(phase+1)+c.h.pair(signal_step,0)
 
 func uniform(p,i):
 	var teal=Color("478b93" if i==0 else "4d748a")
-	p.draw_rect(Rect2(-9,-52,18,6),teal)
-	p.draw_rect(Rect2(-7,-54,14,3),teal.lightened(.22))
+	p.draw_rect(Rect2(-9,-49,18,6),teal)
+	p.draw_rect(Rect2(-7,-51,14,3),teal.lightened(.22))
 	p.draw_rect(Rect2(-7,-36,14,6),Color("addecf"))
 	p.draw_rect(Rect2(-7,-28,14,17),teal)
 	p.draw_rect(Rect2(-3,-28,6,2),Color("265363"))
@@ -114,7 +120,7 @@ func backdrop():
 	n.draw_string(ThemeDB.fallback_font,Vector2(297,94),"OR    /    03",HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("b0cfce"))
 	n.draw_rect(Rect2(10,126,374,12),Color("122530"))
 	if phase<3:
-		n.draw_rect(Rect2(12+370*(CENTERS[phase]-.13),128,96,8),Color("459e80"))
+		n.draw_rect(Rect2(12+370*(center()-.13),128,96,8),Color("459e80"))
 		n.draw_rect(Rect2(11+370*marker,124,3,16),Color("ffce77"))
 	else:n.draw_rect(Rect2(12,128,370,8),Color("459e80"))
 
@@ -128,6 +134,9 @@ func update_scene():
 	lamp.position=Vector2(170+roundf(4*sin(age*.7)),66)
 	root.queue_redraw()
 
+func center():
+	return .27 if treatment=="injury" and phase==1 else CENTERS[phase]
+
 func assist():
 	if sent or auto or phase>=3:return
 	auto=true
@@ -137,7 +146,7 @@ func assist():
 
 func signal_team():
 	if lock>0. or phase>=3 or sent:return
-	if not auto and absf(marker-CENTERS[phase])>.13:
+	if not auto and absf(marker-center())>.13:
 		label.text=c.t("Hintayin ang berdeng bahagi. Puwedeng ulitin nang walang dagdag na singil.","Wait for the green zone. You can retry at no extra cost.")
 		return
 	phase+=1
@@ -145,7 +154,12 @@ func signal_team():
 	lock=1.35
 	main.disabled=true
 	label.text=[c.t("Nakahanda ang ilaw.","Lights in position."),c.t("Isinasagawa ni Dra. Flores ang operasyon.","Dr. Flores is operating."),c.t("Matagumpay ang operasyon. Papunta na sa ICU.","Surgery complete. Transferring to ICU.")][phase-1]
-	if phase==3:skip.disabled=true
+	if phase==3:
+		# Commit when the last signal succeeds, before another UI event can cancel.
+		sent=true
+		skip.disabled=true
+		cancel.disabled=true
+		done.call()
 
 func _process(dt):
 	if sent or not is_visible_in_tree():return
@@ -153,10 +167,6 @@ func _process(dt):
 	if lock>0.:
 		lock=maxf(0.,lock-dt)
 		if lock==0.:
-			if phase==3:
-				sent=true
-				done.call()
-				return
 			clock=0.
 			main.disabled=auto
 			prompt()
@@ -164,6 +174,6 @@ func _process(dt):
 			else:main.grab_focus()
 	else:
 		clock+=dt
-		marker=pingpong(clock*(.43+phase*.06),1.)
-		if auto and absf(marker-CENTERS[phase])<.13:signal_team()
+		marker=pingpong(clock*(.43+phase*.06+(.09 if treatment=="injury" and phase==1 else 0.)),1.)
+		if auto and absf(marker-center())<.13:signal_team()
 	update_scene()
