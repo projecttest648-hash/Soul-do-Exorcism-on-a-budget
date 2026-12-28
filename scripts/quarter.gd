@@ -39,10 +39,12 @@ func light_vehicles():
 	for unit in road_units:
 		if not is_instance_valid(unit) or not unit.visible:continue
 		var local=0.
-		for pole in poles:
-			if outage>pole.x*.002 and outage<6.96-pole.x*.004:continue
-			var dist=unit.position.distance_to(pole)
-			local=maxf(local,1.-smoothstep(8.,78.,dist))
+		if day<1.0:
+			var nearest:=78.0*78.0
+			for pole in poles:
+				if outage>pole.x*.002 and outage<6.96-pole.x*.004:continue
+				nearest=minf(nearest,unit.position.distance_squared_to(pole))
+			local=1.-smoothstep(8.,78.,sqrt(nearest))
 		var power=clampf(lerpf(.62+.58*local,1.,day)-.105*wet,.38,1.2)
 		if unit is Sprite2D:
 			unit.get_node("RunningGear").floor_shade.modulate.a=minf(power,1.)

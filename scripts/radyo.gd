@@ -144,7 +144,12 @@ func desk(feedback=""):
 				if n==9:
 					v.btn(card,b.t("Iparinig sa bayan","Broadcast to the town"),finish.bind(n,0),true)
 					v.btn(card,b.t("Ibigay kay Ana","Give it to Ana"),finish.bind(n,1))
-				else:v.btn(card,b.t("Itala ang ebidensiya","File evidence"),finish.bind(n,0),true)
+				else:
+					# A solved tape has only one filing action. Commit on button-down
+					# so a late release can't lose the click. Keep the final choice separate.
+					var file=v.btn(card,b.t("Itala ang ebidensiya","File evidence")+"   [Enter]",finish.bind(n,0),true)
+					file.action_mode=BaseButton.ACTION_MODE_BUTTON_PRESS
+					file.grab_focus()
 			else:
 				v.note(card,b.p(tape[4]))
 				controls(card,tape,feedback)

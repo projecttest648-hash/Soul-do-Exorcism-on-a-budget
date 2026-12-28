@@ -21,6 +21,12 @@ var central:=false
 var lane:int
 var ground:bool
 
+# Four opaque designs shared by the two districts. Keep the transparent
+# pavement separate so the curb still blends with each street's surface.
+static var shelters:Dictionary={}
+const ORIGIN:=Vector2i(71,73)
+var canvas:Image
+
 static func build(w) -> void:
 	var points:=[D.AVENIDA_JEEPS.jeep_west,D.STOPS.avenida,D.AVENIDA_JEEPS.jeep_east]
 	for i in 3:
@@ -56,7 +62,10 @@ static func build(w) -> void:
 		w.furnishing(w.STREET_PROPS,10,planter,Vector2(42,42),Vector2(15,9))
 
 func bar(x:int,y:int,width:int,height:int,tint:Color) -> void:
-	draw_rect(Rect2(x,y,width,height),tint)
+	if canvas:
+		canvas.fill_rect(Rect2i(Vector2i(x,y)+ORIGIN,Vector2i(width,height)),tint)
+	else:
+		draw_rect(Rect2(x,y,width,height),tint)
 
 func box(x:int,y:int,width:int,height:int,tint:Color,edge:=INK) -> void:
 	bar(x,y,width,height,edge)
@@ -163,5 +172,14 @@ func structure(h:int,paint:Color) -> void:
 
 func _draw() -> void:
 	var half:=54 if lane==1 else 69
-	if ground:apron(half)
-	else:structure(half,PAINT[lane])
+	if ground:
+		apron(half)
+		return
+	var key:=3 if central and lane==2 else lane
+	if not shelters.has(key):
+		canvas=Image.create(142,74,false,Image.FORMAT_RGBA8)
+		structure(half,PAINT[lane])
+		shelters[key]=ImageTexture.create_from_image(canvas)
+		canvas=null
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	draw_texture(shelters[key],-Vector2(ORIGIN))

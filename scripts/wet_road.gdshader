@@ -33,6 +33,9 @@ void fragment(){
  float axis=texture(asphalt,vec2(UV.x,.5)).r*384.0;
  float dy=p.y-axis;
  float flood=smoothstep(1.98,3.0,wet);
+ // Even at peak noise, bank + the outside feather is at most 24.5 + 7*flood.
+ // Skip the dry margins before evaluating ripples, vehicles and lamp reflections.
+ if(abs(dy)>24.5+7.0*flood){discard;}
  float drift=t*.62;
  float n=noise(p*vec2(.054,.15)+vec2(-drift,.0));
  float eddy=noise(p*vec2(.109,.56)-vec2(drift*1.7,drift*.3));
@@ -46,7 +49,7 @@ void fragment(){
  pool+=vec3(.17,.23,.24)*(ripple+smoothstep(.77,.96,eddy)*.58);
  pool+=vec3(.10,.19,.21)*smoothstep(bank-2.6,bank-.5,abs(dy))*(.25+n*.64);
  for(int i=0;i<14;i++){
-  if(i>=count)break;
+  if(i>=count || daylight>=1.0)break;
   vec2 d=vec2(p.x+distortion-lights[i].x,dy+lights[i].y);
   float beam=1./(1.+d.x*d.x*.022+d.y*d.y*.0036);
   pool+=vec3(1.0,.69,.27)*beam*(1.0-daylight)*(.47+.61*eddy);
