@@ -1,9 +1,9 @@
-# Windows QA for Soul-do v231
+# Windows QA for Soul-do v232
 
 Build on 64-bit Windows with Windows PowerShell or PowerShell 7, the .NET Framework 4.x compiler and the Godot 4.7.2 console. Use the tested, self-contained Windows export. The installer embeds Soul-do.exe, CREDITS.txt, GABAY.txt and GODOT-NOTICES.txt. The playtest app embeds the matching executable digest and 100 quest titles.
 
 ```powershell
-$folder = Resolve-Path .\Soul-do-Windows-v231
+$folder = Resolve-Path .\Soul-do-Windows-v232
 .\tools\windows\Build-Setup.ps1 -GameFolder $folder -Destination .\Setup.exe
 .\tools\windows\Build-Playtest.ps1 -GameFolder $folder -GodotConsole $godotConsole -Destination .\Playtest.exe
 ```
@@ -26,7 +26,7 @@ Run each check from PowerShell. The two apps use a graphical Windows session. Ea
 ## Tests that require a player or another machine
 
 1. On clean Windows, run Setup, launch from the new desktop shortcut and create a throwaway save. Close the game. Reopen Setup, choose Uninstall and confirm. Verify the shortcut and installed files are gone. Reinstall, load the same save and check the evidence before removing the game again. Keep Setup for repairs or removal.
-2. For the human run, launch the game from Playtest and use New Game in slot 1. Resume that same slot from Playtest after breaks. The separate profile, notes, checklist and session reports stay in `%LOCALAPPDATA%\Soul-do Playtest\v231`. The save estimate never checks off a case. Use Space to confirm each case after playing it. Verify the last choice, credits, teaser and reload after case 100.
+2. For the human run, launch the game from Playtest and use New Game in slot 1. Resume that same slot from Playtest after breaks. The separate profile, notes, checklist and session reports stay in `%LOCALAPPDATA%\Soul-do Playtest\v232`. The save estimate never checks off a case. Use Space to confirm each case after playing it. Verify the last choice, credits, teaser and reload after case 100.
 3. On a separate low-end laptop, use Low at 1280 × 720 and play actively for at least 30 minutes. Record the machine, power mode, slow scenes, audio problems and time away from the game. Close the game normally before collecting the session log, memory CSV and result. The readings include menus and pauses.
 
 These are offline tools. Keep all player data, logs and built executables out of version control.

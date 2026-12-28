@@ -68,21 +68,17 @@ func track() -> void:
 	if compact or region==kind: at=game.pos*Vector2(6.88,3.84)
 	elif points.has(kind): at=points[kind]
 	elif region=="campus" and D.district(kind)=="campus": at=points.gate
-	if compact: next=game.district.route_point()
-	elif game.district.tracked=="" and game.vigil.estate.tide.guiding():
-		next=points.get(game.vigil.estate.tide.entrance(),Vector2.INF)
-	elif game.district.tracked!="" or game.city.focus()!="":
-		var dest:String=game.district.task_contact()
-		if points.has(dest): next=points[dest]
-		elif region=="campus" and D.school_room(dest): next=points.gate
-	elif game.expansion.has_route() and game.expansion.complete():
-		var mark:String=game.expansion.iv.row()[0] if game.expansion.past_clara() else game.expansion.community.case_row()[0]
-		if points.has(mark):next=points[mark]
-		elif points.has(D.parent(mark)):next=points[D.parent(mark)]
-		elif region=="palengke" and mark=="palengke":next=points.fruit if game.expansion.past_clara() else points.books
-	elif game.city.cases.active() and points.has(game.city.cases.stop_id()):
-		next=points[game.city.cases.stop_id()]
-	elif region=="hub" and points.has(game.mission.destination()): next=points[game.mission.destination()]
+	if compact:
+		next=game.district.route_point()
+		if game.vigil.data.pin!="" and game.vigil.data.pin!=kind and not game.world.wild:
+			next=game.vigil.pin_point()
+	elif is_instance_valid(game.kit.glance) and game.kit.glance.info.target!="":
+		var goal:String=game.kit.glance.info.target
+		if points.has(goal):next=points[goal]
+		elif region=="campus" and D.school_room(goal):next=points.gate
+		elif region=="central" and D.hospital_interior(goal):next=points.get("hospital",Vector2.INF)
+		elif points.has(D.parent(goal)):next=points[D.parent(goal)]
+		elif region=="palengke" and goal=="palengke":next=points.fruit if game.expansion.past_clara() else points.books
 	if target!=next or player!=at:
 		target=next
 		player=at

@@ -1,5 +1,5 @@
 extends RefCounted
-## Stock belongs to a stall. Purchases stay in a separate bayong in the bag.
+## Stall, Bayong and Supplies all read the same saved purchase counts.
 const D=preload("res://scripts/district_data.gd")
 # Filipino, English, price, daily quantity, energy, calm
 const GOODS={
@@ -76,7 +76,11 @@ func trade(id,i,buy):
 	h.g.coins+=-cost(item) if buy else floori(item[2]*.5)
 	h.x.market[key]=stock+(-1 if buy else 1)
 	h.x.purchases[key]=count+(1 if buy else -1)
-	if buy:h.g.kit.unread=true
+	if buy:
+		h.g.kit.unread=true
+		h.g.kit.category=0
+		h.g.kit.bag_page=0
+		h.g.kit.chosen=key
 	if is_instance_valid(h.g.gesture):h.g.gesture.perform("pay")
 	h.g.life.save()
 	shop(id)
@@ -85,11 +89,27 @@ func action(id):
 	if id=="books":return h.t("Basahin","Read")
 	if id=="flowers":return h.t("Ialay","Offer")
 	return h.t("Kainin","Eat")
-func bag(page=0):
-	var keys=[]
+func carried():
+	var counts={}
 	for id in GOODS:
 		for i in 3:
-			if h.x.purchases.get(id+str(i),0)>0:keys.append(id+str(i))
+			var key=id+str(i)
+			var amount=int(h.x.purchases.get(key,0))
+			if amount>0:counts[key]=amount
+	return counts
+
+func entry(key):
+	var id=key.left(-1)
+	var item=GOODS[id][int(key.right(1))]
+	var line=h.t("Palengke   ·   %d ang dala","Market   ·   %d carried")%int(h.x.purchases.get(key,0))
+	if item[4]>0:
+		line+="\n"+h.t("+%d lakas   ·   +%d busog","+%d energy   ·   +%d fullness")%[item[4],maxi(15,item[4])]
+	if id=="fruit":line+="\n"+h.t("+24 tubig","+24 hydration")
+	if item[5]>0:line+="\n"+h.t("−%d takot","−%d fear")%item[5]
+	return [key if id=="fruit" else id,h.pair(item,0),line]
+
+func bag(page=0):
+	var keys=carried().keys()
 	page=clampi(page,0,maxi(0,ceili(keys.size()/5.0)-1))
 	var v=h.card(h.t("Bayong","Market bag"))
 	if keys.is_empty():h.note(v,h.t("Dito mapupunta ang pinamili mo sa palengke.","Your purchases from the market go here."))
@@ -102,7 +122,7 @@ func bag(page=0):
 	if page>0:h.col(r,h.t("Nakaraan","Previous"),bag.bind(page-1))
 	if keys.size()>(page+1)*5:h.col(r,h.t("Susunod","Next"),bag.bind(page+1))
 	h.col(r,h.t("Balik sa bag","Back to bag"),h.g.kit.show_bag)
-func use(id,i,at_stall,page=0):
+func use(id,i,at_stall,page=0,from_supplies=false):
 	var key=id+str(i)
 	if h.x.purchases.get(key,0)<1:return
 	var item=GOODS[id][i]
@@ -113,5 +133,6 @@ func use(id,i,at_stall,page=0):
 	h.g.life.tiredness(item[4])
 	h.g.life.fright(-item[5])
 	h.g.life.save()
-	if at_stall:shop(id)
+	if from_supplies:h.g.kit.show_bag()
+	elif at_stall:shop(id)
 	else:bag(page)

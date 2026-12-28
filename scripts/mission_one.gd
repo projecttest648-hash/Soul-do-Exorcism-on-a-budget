@@ -59,7 +59,19 @@ func _ready() -> void:
 	voice.name="CharacterVoice"
 	add_child(voice)
 
+const WALKED := 1
+const MAP_OPENED := 2
+const QUEST_OPENED := 4
+const BAG_OPENED := 8
+const GUIDE_OFF := 16
+var lessons := 0
+
+func learned(flag: int) -> void:
+	if game.quest_step < Step.DONE and (lessons & GUIDE_OFF)==0:
+		lessons |= flag
+
 func reset() -> void:
+	lessons = 0
 	heard = false
 	found = 0
 	teaser_pending = false
@@ -81,7 +93,7 @@ func clear_scene() -> void:
 	ball_glint=null
 
 func save_state() -> Dictionary:
-	return {"rumor":heard,"found":found,"epilogue":teaser_pending,"xp":50 if game.quest_step==Step.DONE else 0,"souls":int(game.quest_step>=Step.PHOTO)}
+	return {"rumor":heard,"found":found,"epilogue":teaser_pending,"xp":50 if game.quest_step==Step.DONE else 0,"souls":int(game.quest_step>=Step.PHOTO),"lessons":lessons}
 
 func restore(data: Dictionary) -> void:
 	reset()
@@ -94,6 +106,7 @@ func restore(data: Dictionary) -> void:
 		game.quest_step = clampi(old,Step.HALL,Step.DONE)
 		var state = data.get("case",{})
 		if state is Dictionary:
+			lessons = clampi(int(state.get("lessons",0)),0,31)
 			heard = bool(state.get("rumor",false))
 			found = int(state.get("found",0)) & 7
 			teaser_pending = game.quest_step==Step.DONE and bool(state.get("epilogue",false))
@@ -158,7 +171,7 @@ func route_point() -> Vector2:
 		var host=game.indoor_residents.people[0]
 		return host.feet.position
 	match game.quest_step:
-		Step.ENVELOPE,Step.PAY: return Vector2(445,80)
+		Step.ENVELOPE,Step.PAY: return Vector2(445,121)
 		Step.FIRST,Step.ELENA:
 			if not game.time_button.is_night: return Vector2.INF
 			return BENCH if game.quest_step==Step.ELENA else CENTER

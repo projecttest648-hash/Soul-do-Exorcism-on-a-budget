@@ -494,11 +494,26 @@ func task_contact() -> String:
 	return JOBS[tracked][1+jobs[tracked]]
 
 func route_point() -> Vector2:
-	if game.world.wild:return Vector2.INF
+	var estate=game.vigil.estate
+	var here:String=game.world.kind
+	if game.world.wild:
+		if estate.open() and not estate.resolved():return estate.waypoint(game.world.wild)
+		if here=="uwakan":return Vector2(Wild.GATES[here][1],366)
+		if here=="eresa":return Vector2(Wild.GATES[here][0],32)
+		if here=="eresa_hall":return game.world.wild.points.outside
+		if here=="eresa_landing":return game.world.wild.points.downstairs
+		return game.world.wild.points.get("corridor",Vector2.INF)
+	if game.mission.teaser_pending:return game.world.exits.get("exit",Vector2.INF)
 	if game.world.passage:
 		var north:bool=task_contact() in ["cemetery","wing_cemetery"] or (game.life.cases.ready() and game.life.cases.dest()=="cemetery")
 		return game.world.exits.cemetery if north else game.world.exits.exit
-	if tracked=="" and game.vigil.estate.tide.guiding():
+	if tracked=="" and game.city.focus()=="" and estate.open() and not estate.resolved():
+		if here in ["hub","apartment_map"]:
+			var north=estate.D.ROOMS[estate.index()]=="uwakan"
+			return Vector2(Wild.GATES[here][0 if north else 1],32 if north else 366)
+		if here in D.ROUTE:return game.city.edge("hub")
+		return game.world.exits.get("exit",Vector2.INF)
+	if tracked=="" and game.city.focus()=="" and game.vigil.estate.tide.guiding():
 		var tide=game.vigil.estate.tide
 		var place=game.world.kind
 		var radio=tide.book.radio
@@ -663,19 +678,25 @@ func regional(level:=0) -> void:
 		kit.caption(root,detail,Rect2(x,264,277,29),15,kit.MUTED)
 		i+=1
 	kit.caption(root,tr("Dito ka")+"   ·   "+kit.location(),Rect2(8,302,571,38),18,kit.MINT)
-	kit.caption(root,say("Silangan para sa terminal, tulay at lumang paaralan.","Open East for the terminal, bridge and old school."),Rect2(580,304,556,38),16,kit.PAPER)
+	var brief=kit.glance.info
+	var room=brief.target if D.school_room(brief.target) else ""
+	var next_stop=brief.code+"   ·   "+brief.place
+	if brief.via!="":next_stop+="   /   "+brief.via
+	kit.caption(root,next_stop,Rect2(580,297,556,50),16,kit.GOLD)
 	game.menu_rule(root,Rect2(7,351,1130,1),Color("#45605b"))
 	var current:String=game.world.kind
 	if level==0:
 		level=int(D.parent(current).right(1)) if D.school_room(current) else (int(current.right(1)) if D.hall(current) else 1)
 	kit.caption(root,say("PAARALAN","SCHOOL")+"    /    "+tr(D.FLOORS[level]),Rect2(8,375,455,34),19,kit.GOLD)
 	for floor_no in range(1,6):
-		kit.button(root,"F%d"%floor_no,Rect2(501+128*(floor_no-1),366,119,42),regional.bind(floor_no),level==floor_no)
+		var floor_text="F%d"%floor_no
+		if room!="" and room.left(1)==str(floor_no):floor_text+="  ·  "+room
+		kit.button(root,floor_text,Rect2(501+128*(floor_no-1),366,119,42),regional.bind(floor_no),level==floor_no)
 	for index in 5:
 		var key:=str(level*100+index+1)
 		var x:=8+228*index
 		var data:Array=D.ROOMS[key]
-		kit.caption(root,key,Rect2(x,430,215,25),16,kit.GOLD if current==key else kit.MINT)
+		kit.caption(root,key,Rect2(x,430,215,25),16,kit.GOLD if current==key or room==key else kit.MINT)
 		kit.caption(root,tr(data[0]),Rect2(x,456,219,59),17,kit.PAPER)
 		kit.caption(root,data[2],Rect2(x,509,218,26),15,kit.MUTED)
 	game.menu_rule(root,Rect2(7,548,1130,1),Color("#45605b"))
@@ -685,6 +706,7 @@ func regional(level:=0) -> void:
 func east():
 	var kit=game.kit
 	kit.layout("map",say("SILANGAN","EAST DISTRICT"))
+	var brief=kit.glance.info
 	var root=kit.root
 	kit.button(root,say("LABAS","OUTSKIRTS"),Rect2(321,0,166,41),outskirts)
 	kit.button(root,say("BAYAN","TOWN"),Rect2(493,0,149,41),regional)
@@ -702,14 +724,14 @@ func east():
 		var j:=0
 		for key in D.DOORS[area]:
 			var locked:bool=key=="old" and not game.life.cases.school_open()
-			var focus:bool=key==game.vigil.estate.tide.entrance() if game.vigil.estate.tide.guiding() else key==game.life.cases.dest()
+			var focus:bool=key==brief.target or key==D.parent(brief.target) or (key=="hospital" and D.hospital_interior(brief.target))
 			kit.caption(root,("◆  " if focus else "")+label(key)+("   ×" if locked else ""),Rect2(x,287+j*42,275,38),16,kit.GOLD if focus else (kit.MUTED if locked else kit.PAPER))
 			j+=1
 		i+=1
 	kit.caption(root,say("Dyip 01 at 02   ·   TODA sa gabi","Jeepneys 01 & 02   ·   Night TODA"),Rect2(7,408,280,24),14,kit.MINT)
 	game.menu_rule(root,Rect2(6,434,1130,1),Color("#3e5958"))
 	kit.caption(root,tr("Dito ka")+"    ·    "+kit.location(),Rect2(8,455,782,45),19,kit.MINT)
-	kit.caption(root,tr(game.mission.objective()),Rect2(8,512,764,75),18,kit.PAPER)
+	kit.caption(root,brief.code+"   ·   "+brief.place+"\n"+brief.task,Rect2(8,502,786,97),17,kit.PAPER)
 	kit.button(root,say("MGA KASO","CASES"),Rect2(814,499,314,52),game.life.open.bind("case"))
 
 func outskirts():

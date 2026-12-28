@@ -694,6 +694,7 @@ func toggle_quest_drawer() -> void:
 	if not is_instance_valid(quest_drawer) or is_instance_valid(modal) or mission.locked: return
 	quest_drawer.visible = not quest_drawer.visible
 	if quest_drawer.visible:
+		mission.learned(mission.QUEST_OPENED)
 		quest_drawer.modulate.a=.2
 		quest_drawer.position.x=989
 		var tw=quest_drawer.create_tween().set_parallel()
@@ -833,6 +834,7 @@ func _process(delta: float) -> void:
 		move_player(step)
 		if area==world:
 			var stride=(pos-before)*Townsfolk.ROOM_SIZE*metric
+			if not stride.is_zero_approx():mission.learned(mission.WALKED)
 			if not expansion.community.rolling:audio.walked(stride.length(),world.is_indoor())
 			gesture.travel(stride,running)
 		anim += delta*pace

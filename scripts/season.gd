@@ -461,6 +461,12 @@ func route():
 	if k=="":return Vector2.INF
 	var here=g.world.kind
 	if here==k:return Vector2(344,138)
+	# The campus gate enters 1F. Take one flight at a time, then room 505.
+	if D.hall(here) and D.school_room(k):
+		var floor_now=int(here.right(1))
+		var wanted=int(k.left(1))
+		var door=k if wanted==floor_now else "floor"+str(floor_now+signi(wanted-floor_now))
+		return g.world.exits.get(door,Vector2.INF)
 	if k.begins_with("wing_") and k.substr(5)==here:return Vector2(344,138)
 	if here not in D.ROUTE:return g.world.exits.get("exit",Vector2.INF)
 	var parent=D.district(k)

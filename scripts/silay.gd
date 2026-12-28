@@ -240,7 +240,7 @@ func slots():
 		pixel(x+71,y+45,16,1,"25404a")
 		pixel(x+79,y+37,1,16,"25404a")
 	var bag=game.expansion.iv
-	if game.kit.inventory.items.size()<=16:bar(6,534,660,bag.load_weight()/float(bag.capacity()),MINT)
+	if game.kit.visible_count<=16:bar(6,534,660,bag.load_weight()/float(bag.capacity()),MINT)
 
 func _draw():
 	if not is_instance_valid(host):return

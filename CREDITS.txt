@@ -1,4 +1,5 @@
-Soul-do v231   /   Local playtest
+Soul-do v232   /   Local playtest
+First case tutorial, live quest distances and market food in Bag supplies.
 Avenida shelter and rain rendering update. Mouse and keyboard evidence filing for the radio cases.
 Hospital and district update, ICU transfer, local records, projection room and encounter effects.
 New operating theatre, recovery, billing and 72 offline follow-up clips for the 12 patients.

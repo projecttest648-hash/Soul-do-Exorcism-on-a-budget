@@ -24,8 +24,56 @@ func box(x: float,y: float,w: float,h: float,color: Color) -> void:
 func line(x: float,y: float,x2: float,y2: float,c: Color,w:=1.0) -> void:
 	draw_line(Vector2(x,y),Vector2(x2,y2),c,w)
 
+const FRUIT_INK := {
+	"#": INK, "s": Color("904522"), "o": Color("dc802e"), "y": Color("fbc347"),
+	"h": Color("fff6b0"), "l": Color("94d959"), "g": Color("339067"),
+	"r": Color("d94348"), "p": Color("ff8070"), "w": Color("fff4c4")
+}
+const FRUIT := {
+	"fruit0": [
+		".....##....###..",".....#s####llg#.",".....##s#lllgg#.","......#sgggg##..",
+		"....###s####....","...#oyyyyyo#....","..#oyhhyyyyo#...","..#yhhyyyyyo#...",
+		"..#yhyyyyyyo#...","..#yyyyyyyoo#...","..#oyyyyyoo#....","..#oyyyooos#....",
+		".#oyyyooss#.....",".#oooooss#......","..#ssss##.......","...####........."],
+	"fruit1": [
+		".........###....",".........#sg#...","..........#o#...",".........#yy#...",
+		"........#yhyo#..",".......#yyhyo#..",".##...#yyhyoyo#.",".#y###yyhyooyo#.",
+		".#oyyyyyyooyyo#.","..#ooooooyyhyo#.","...####yyhyyoo#.",".##yyhhyyyyoos#.",
+		".#oyyyyyyyoos#..","..#oooooooss#...","...##sssss##....",".....#####......"],
+	"fruit2": [
+		"................",".......##.......","......#pp#......",".....#prrr#.....",
+		"....#prr#rr#....","...#prrrrrrr#...","..#prr#rrr#rr#..",".#p#rrrr#rrrrr#.",
+		"#wrrrrrrrrr#rrw#","#lwwrr#rrrrrwwl#","#glwwwwwwwwwwlg#",".#gllllllllllg#.",
+		"..#gggggggggg#..","...##########...","................","................"]
+}
+
 func _draw() -> void:
+	if kind in FRUIT:
+		for y in 16:
+			var row:String=FRUIT[kind][y]
+			for x in row.length():
+				if row[x]!=".":box(x*2-16,y*2-16,2,2,FRUIT_INK[row[x]])
+		return
 	match kind:
+		"fish":
+			for j in range(-2,3):
+				var half:=10-absi(j)*2
+				box(-half,j*2,half*2+3,2,IVORY if j>0 else MINT)
+				box(-14,j*2,6-absi(j)*2,2,Color("509591"))
+			box(6,-2,2,2,INK)
+			box(-1,-2,3,5,Color("4b8e9c"))
+		"flowers":
+			for at in [Vector2i(-7,-1),Vector2i(0,-7),Vector2i(7,0)]:
+				line(0,12,at.x,at.y,Color("6baf61"),3)
+				box(at.x-5,at.y-2,10,5,IVORY)
+				box(at.x-2,at.y-5,5,10,IVORY)
+				box(at.x-1,at.y-1,3,3,GOLD)
+			box(-4,6,9,3,Color("e48764"))
+		"books":
+			for j in 3:
+				var y:=3-j*7
+				box(-11+j,y,23,7,[Color("549892"),Color("d97858"),Color("eec072")][j])
+				box(-7+j,y+2,18,3,IVORY)
 		"bag":
 			box(-8,-17,16,10,INK)
 			box(-6,-15,12,5,Color("#ae7650"))
@@ -133,13 +181,13 @@ func _draw() -> void:
 			else:
 				for x in [-5,2]:box(x,-12,2,4,IVORY)
 			box(5,-7,4,3,MINT)
-		"bread":
+		"bread","bakery":
 			for x in [-6,5]:
 				draw_circle(Vector2(x,0),10,INK)
 				draw_circle(Vector2(x,0),9,Color("#ae603a"))
 				draw_circle(Vector2(x,-2),7,Color("#e9ac61"))
 				for j in range(-4,5):box(x+j-1,-j-2,3,2,IVORY)
-		"meal":
+		"meal","rice":
 			box(-14,-3,28,9,INK)
 			box(-11,5,22,6,INK)
 			box(-10,4,20,5,Color("#548d96"))

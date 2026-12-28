@@ -19,7 +19,7 @@ func zoom_map():
  zoom=not zoom
  small_map.scale=Vector2.ONE*(1.5 if zoom else 1.)
  strip.get_node("Zoom").text="1.5" if zoom else "1×"
- small_map.pivot_offset=Vector2(0,small_map.size.y if small_map.position.y>600 else 0)
+ if is_instance_valid(glance):glance.arrange()
 func pick_group():
  category=(category+1)%4
  bag_page=0
@@ -29,6 +29,7 @@ func arrange():
  bag_page=0
  show_bag()
 func belong(id):
+ if market_items.has(id):return 1 if id.left(-1) not in ["flowers","books"] else 3
  if id in Inventory.MEDICINE:return 2
  if id in game.life.GOODS:return 1
  return 3
@@ -38,6 +39,10 @@ func rename_keys():
   bag_button.text="BAG  "+game.vigil.hint(8)
 var bag_page:=0
 var parcels={}
+var market_items={}
+var visible_count:=0
+var glance: Control
+var brief_closed:=false
 var inventory:=Inventory.new()
 var small_map: Chart
 var strip: Control
@@ -56,6 +61,11 @@ var route: Node2D
 
 func reset() -> void:
  inventory.restore({})
+ market_items.clear()
+ brief_closed=false
+ folded=false
+ category=0
+ bag_page=0
  unread=false
  filtered=false
  chosen=""
@@ -65,6 +75,7 @@ func clear_scene() -> void:
  selected=""
  charts.clear()
  small_map=null
+ glance=null
  strip=null
  bag_button=null
  alert=null
@@ -122,6 +133,9 @@ func hud() -> void:
  mag.name="Zoom"
  mag.focus_mode=Control.FOCUS_NONE
  mag.tooltip_text=game.life.t("Palakihin ang mapa","Zoom map")
+ glance=preload("res://scripts/quest_glance.gd").new()
+ strip.add_child(glance)
+ glance.setup(game,map_top==667)
  if zoom:
   zoom=false
   zoom_map()
@@ -140,10 +154,12 @@ func fold_map() -> void:
  strip.get_node("Zoom").visible=not folded
  fold.text="+" if folded else "−"
  fold.tooltip_text=tr("Ipakita ang mini-map" if folded else "Itago ang mini-map")
+ if is_instance_valid(glance):glance.arrange()
 
 func refresh() -> void:
  var previous:=inventory.items.size()
  inventory.sync(game.quest_step,game.mission.found)
+ market_items=game.expansion.market.carried()
  parcels.clear()
  for person in game.life.neighbors.NAMES:
   if game.life.neighbors.mark(person)==2:
@@ -153,24 +169,28 @@ func refresh() -> void:
  if previous>0 and inventory.items.size()>previous: unread=true
  if is_instance_valid(alert): alert.visible=unread
  if is_instance_valid(bag_button):
-  bag_button.tooltip_text=tr("Mga gamit")+"  ·  "+str(inventory.items.size())
+  bag_button.tooltip_text=tr("Mga gamit")+"  ·  "+str(inventory.items.size()+market_items.size())
  if is_instance_valid(small_map):
   small_map.tooltip_text=location()+"  ·  "+tr("Buksan ang mapa")+" [M]"
   small_map.track()
   small_map.queue_redraw()
+  glance.refresh()
 
 func track() -> void:
  if not is_instance_valid(small_map): return
  var feet:Vector2=game.actor.position
- var area:=small_map.get_rect().grow_individual(28,24,30,65) if small_map.position.y>600 else Rect2(0,10,243,242)
+ var area:=Rect2(small_map.position,small_map.size*small_map.scale).grow_individual(12,5,12,62)
  var under:=area.has_point(feet)
  small_map.modulate.a=0.17 if under and not small_map.get_global_rect().has_point(small_map.get_global_mouse_position()) else 1.0
- if small_map.visible: small_map.track()
+ if small_map.visible:
+  small_map.track()
+  glance.track(small_map.target)
  route.hide()
- var optional:bool=(game.vigil.estate.resolved() and game.vigil.estate.last_completed()<100) or game.vigil.data.pin!="" or game.expansion.has_route() or game.district.tracked!="" or game.city.focus()!="" or game.city.cases.active()
+ var optional:bool=(game.vigil.estate.open() and game.vigil.estate.last_completed()<100) or game.vigil.data.pin!="" or game.expansion.has_route() or game.district.tracked!="" or game.city.focus()!="" or game.city.cases.active() or game.ext.target()!=""
  if game.city.cases.hunting or game.mission.locked or (game.quest_step==Step.DONE and not optional and not game.life.cases.ready()): return
- var destination:Vector2=game.district.route_point()
- if game.vigil.data.pin!="" and game.vigil.data.pin!=game.world.kind:destination=game.vigil.pin_point()
+ if game.world.wild:return # The manor and forest draw their own beacons.
+ var destination:Vector2=small_map.target if small_map.visible else game.district.route_point()
+ if not small_map.visible and game.vigil.data.pin!="" and game.vigil.data.pin!=game.world.kind:destination=game.vigil.pin_point()
  if game.world.passage and destination.is_finite():
   destination=game.world.passage.project_exit(destination)
  if not destination.is_finite(): return
@@ -198,6 +218,10 @@ func toggle(which: String) -> void:
  else: show_bag()
 
 func layout(which:String,title:String) -> void:
+ game.mission.learned(game.mission.MAP_OPENED if which=="map" else game.mission.BAG_OPENED)
+ if which=="map":
+  small_map.track()
+  glance.refresh()
  if page!=which: game.mission.sounds.play("zip" if which=="bag" else "page",-4)
  game.close_modal()
  charts.clear()
@@ -293,13 +317,8 @@ func show_map(local:=false) -> void:
   charts.append(chart)
  button(root,game.life.t("Ipako","Pin route") if game.vigil.data.pin=="" else game.district.label(game.vigil.data.pin),Rect2(8,422,189,38),game.vigil.pins)
  button(root,game.life.t("Sa Laot","At Sea") if game.vigil.estate.resolved() else "Hasyenda Eresa" if game.vigil.estate.open() else game.life.t("Silangan","East district"),Rect2(207,422,178,38),game.vigil.book.index_page)
- var pending=game.district.label(game.expansion.iv.row()[0] if game.expansion.past_clara() else game.expansion.community.case_row()[0]) if game.expansion.complete() and not game.expansion.finished() else tr(Chart.NAMES.get(game.mission.destination(),"TAPOS NA"))
- if game.expansion.finished() and game.vigil.data.episode<10:pending=game.vigil.book.place(game.vigil.data.episode)
- if game.vigil.estate.open() and game.vigil.data.eresa.n<10:
-  var estate=game.vigil.estate
-  pending=game.district.label(estate.D.ROOMS[estate.index()])
- if game.vigil.estate.resolved() and game.vigil.estate.last_completed()<100:pending=game.vigil.estate.tide.place()
- caption(root,tr("Puntahan")+"  ·  "+pending,Rect2(400,426,348,32),16,GOLD)
+ var brief=glance.info
+ caption(root,brief.code+"  ·  "+brief.place,Rect2(400,417,348,48),15,GOLD)
  caption(root,"Ipinapakita ang mga puwedeng puntahan." if filtered else "Kandado  ·  Saradong bahay o susunod na gawain",Rect2(759,428,380,41),14,MUTED)
  var detail:PanelContainer=game.panel(root,Rect2(6,466,1134,137))
  var c:=Control.new()
@@ -308,9 +327,11 @@ func show_map(local:=false) -> void:
  caption(c,info[0],Rect2(0,0,450,32),18,MINT)
  caption(c,info[1],Rect2(0,34,450,72),16,PAPER)
  game.menu_rule(c,Rect2(475,2,1,94),Color("#3e5958"))
- var active_estate=game.vigil.estate.open() and game.vigil.estate.last_completed()<100
- caption(c,"SUSUNOD NA HAKBANG" if active_estate or game.quest_step!=Step.DONE or game.expansion.has_route() or (game.expansion.finished() and game.vigil.data.episode<10) else "TAPOS NA",Rect2(504,2,565,24),14,GOLD)
- caption(c,game.expansion.objective() if game.expansion.finished() or game.expansion.has_route() else game.mission.objective(),Rect2(504,33,577,72),18)
+ var heading=tr("TAPOS NA" if game.vigil.estate.plus_ready() and brief.code=="100" else "SUSUNOD NA HAKBANG")
+ if brief.hours!="":heading+="  ·  "+brief.hours
+ if brief.via!="":heading+="  ·  "+brief.via
+ caption(c,heading,Rect2(504,2,578,24),14,GOLD)
+ caption(c,brief.task,Rect2(504,30,577,76),17)
  if not filtered and (game.mission.found & 2):
   var school:=button(root,tr("Lumang paaralan")+"  ·  "+tr("Bukas" if game.life.cases.school_open() else "Sarado"),Rect2(185,0,202,41),select_place.bind("school"),selected=="school",14)
   school.tooltip_text=place_info("school")[1]
@@ -352,38 +373,54 @@ func change_bag(direction):
  show_bag()
 
 func record(id):
+ if market_items.has(id):return game.expansion.market.entry(id)
  if not parcels.has(id):return Inventory.ITEMS[id]
  var who=parcels[id]
  return ["envelope",game.life.neighbors.item(who).capitalize(),who+"   /   "+game.life.neighbors.whereabouts(who)+"\n"+game.life.t("Kausapin siya gamit ang E para tapusin ang pakiusap.","Speak with them using E to complete the favor.")]
 
+func quantity(id):
+ return market_items.get(id,inventory.items.get(id,0))
+
+func supplies() -> void:
+ category=0 if category==1 else 1
+ bag_page=0
+ show_bag()
+
 func show_bag() -> void:
  refresh()
+ var focus_purchase=unread and chosen in market_items
  unread=false
  alert.hide()
  layout("bag",tr("BAG   /   %s") % game.player_name)
  button(root,game.expansion.gear_caption(),Rect2(324,0,217,41),game.expansion.cycle_gear)
  button(root,game.life.t("Bayong","Market bag"),Rect2(551,0,134,41),game.expansion.market.bag)
  caption(root,"₱%d" % game.coins,Rect2(695,6,145,32),21,MINT)
- if not inventory.items.has(chosen): chosen="map"
- caption(root,tr("Mga gamit").to_upper()+"    ·    %d" % inventory.items.size()+"     ·    "+game.expansion.iv.carry_label(),Rect2(7,74,396,27),16,MINT)
+ if not inventory.items.has(chosen) and not market_items.has(chosen): chosen="map"
  var i:=0
  var groups=[game.life.t("Lahat","All"),game.life.t("Suplay","Supplies"),game.life.t("Gamot","Medicine"),game.life.t("Iba pa","Other")]
  button(root,groups[category],Rect2(408,65,130,39),pick_group,category!=0)
  button(root,"A–Z" if not sort_by_name else game.life.t("Dami","Count"),Rect2(546,65,113,39),arrange)
- button(root,game.life.t("Kagamitan","Equipment"),Rect2(7,569,153,41),game.vigil.equipment)
- button(root,game.life.t("Baon","Supplies"),Rect2(167,569,153,41),game.vigil.estate.town.belt)
+ button(root,game.life.t("Kagamitan","Equipment"),Rect2(7,569,130,41),game.vigil.equipment)
+ button(root,groups[0 if category==1 else 1],Rect2(145,569,121,41),supplies)
+ button(root,game.life.t("Baon  7–9","Quick slots 7–9"),Rect2(274,569,154,41),game.vigil.estate.town.belt)
  if game.vigil.estate.open():
-  button(root,game.life.t("Mga tala","Archive"),Rect2(330,569,150,41),game.vigil.journal)
-  button(root,game.life.t("Katibayan","Evidence"),Rect2(488,569,164,41),game.vigil.estate.desk)
- else:button(root,game.life.t("Mga tala","Archive"),Rect2(330,569,322,41),game.vigil.journal)
+  button(root,game.life.t("Mga tala","Archive"),Rect2(436,569,107,41),game.vigil.journal)
+  button(root,game.life.t("Katibayan","Evidence"),Rect2(551,569,113,41),game.vigil.estate.desk)
+ else:button(root,game.life.t("Mga tala","Archive"),Rect2(436,569,228,41),game.vigil.journal)
  game.Silay.attach(root,"bag",game)
  var ids=parcels.keys()
+ ids.append_array(market_items.keys())
  for key in inventory.items:
   if not key in parcels:ids.append(key)
  if category!=0:ids=ids.filter(func(id):return belong(id)==category)
  if sort_by_name:ids.sort_custom(func(a,b):return tr(record(a)[1])<tr(record(b)[1]))
- else:ids.sort_custom(func(a,b):return inventory.items[a]>inventory.items[b])
+ else:ids.sort_custom(func(a,b):return quantity(a)>quantity(b))
+ visible_count=ids.size()
+ var total=inventory.items.size()+market_items.size()
+ var count=str(total) if category==0 else "%d/%d"%[visible_count,total]
+ caption(root,tr("Mga gamit").to_upper()+"    ·    "+count+"     ·    "+game.expansion.iv.carry_label(),Rect2(7,74,396,27),16,MINT)
  var pages=maxi(1,ceili(ids.size()/16.0))
+ if focus_purchase and chosen in ids:bag_page=floori(ids.find(chosen)/16.0)
  bag_page=clampi(bag_page,0,pages-1)
  if ids.is_empty():
   caption(root,game.life.t("Walang laman ang kategoryang ito.","No items in this category."),Rect2(12,156,600,40),18,MUTED)
@@ -405,7 +442,7 @@ func show_bag() -> void:
   game.mission.item(cell,data[0],Vector2(79,28),1.36)
   var l:=caption(cell,data[1],Rect2(4,52,150,37),14,GOLD if id==chosen else PAPER)
   l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-  if inventory.items[id]>1: caption(cell,"×%d" % inventory.items[id],Rect2(107,6,48,26),14,MINT)
+  if quantity(id)>1: caption(cell,"×%d" % quantity(id),Rect2(107,6,48,26),14,MINT)
   i+=1
  var detail:PanelContainer=game.panel(root,Rect2(702,78,438,516))
  game.Silay.attach(detail,"detail")
@@ -418,7 +455,11 @@ func show_bag() -> void:
  game.menu_rule(c,Rect2(21,239,360,1),Color("#425e5c"))
  var desc:=caption(c,content[2],Rect2(12,261,380,132),17,PAPER)
  desc.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- if chosen in parcels:
+ if market_items.has(chosen):
+  var shop=game.expansion.market
+  var stall=chosen.left(-1)
+  button(c,shop.action(stall),Rect2(10,405,382,56),shop.use.bind(stall,int(chosen.right(1)),false,0,true),true,17)
+ elif chosen in parcels:
   button(c,game.life.t("Sundan sa mapa","Track on map"),Rect2(10,405,382,56),game.city.phone.track.bind(parcels[chosen]),true,17)
  elif chosen in Inventory.MEDICINE:
   var needed=game.life.needs_remedy(chosen)
