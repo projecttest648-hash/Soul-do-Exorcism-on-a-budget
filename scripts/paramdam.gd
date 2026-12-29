@@ -1,6 +1,6 @@
 extends Node2D
 const S=Vector2(6.88,3.84)
-const WALKERS="barangay-walkers-v10.png"
+var paw_path:Array[Vector2]=[]
 const Walk=preload("res://scripts/human_walk.gd")
 var g
 var w
@@ -31,10 +31,36 @@ func setup(game):
 func add_pet():
 	if is_instance_valid(pet):return
 	var dog=x.pet=="dog"
-	var id=8 if dog else 12
-	var dim=Vector2(31,23) if dog else Vector2(24,18)
-	pet=w.object(WALKERS,id,g.pos*S,dim*(1.4 if w.is_indoor() else 1.))
-	for j in 4:frames.append(w.atlas(WALKERS,id+j))
+	pet=Sprite2D.new()
+	w.add_child(pet)
+	pet.offset.y=-39
+	pet.scale=Vector2.ONE*(.6 if dog else .48)*(1.4 if w.is_indoor() else 1.)
+	pet.position=g.pos*S
+	for j in 4:frames.append(Walk.resident_cell(36 if dog else 37,1+2*j))
+	pet.texture=frames[0]
+
+# Follow the player's footprint trail instead of cutting across a house at corners.
+func follow_pet(feet:Vector2,dt:float):
+	var anchor:Vector2=pet.position if paw_path.is_empty() else paw_path.back()
+	if anchor.distance_to(feet)>70. or not w.free_at(pet.position/S):
+		# The player changed entrance or arrived by vehicle.
+		paw_path.clear()
+		pet.position=feet
+	elif anchor.distance_to(feet)>=2.:
+		paw_path.append(feet)
+	var before:Vector2=pet.position
+	var budget=dt*(110. if paw_path.size()>20 else 56.)
+	while budget>0. and not paw_path.is_empty() and (paw_path.size()>12 or pet.position.distance_to(feet)>26.):
+		var pt:Vector2=pet.position.move_toward(paw_path[0],minf(2.,budget))
+		if not w.free_at(pt/S):
+			paw_path.clear()
+			break
+		budget-=pet.position.distance_to(pt)
+		pet.position=pt
+		if pt.is_equal_approx(paw_path[0]):paw_path.pop_front()
+	if absf(pet.position.x-before.x)>.1:pet.flip_h=pet.position.x<before.x
+	pet.z_index=int(pet.position.y)
+	pet.texture=frames[0 if before.is_equal_approx(pet.position) else int(age*7)%4]
 func advance(dt):
 	age+=dt
 	var feet=g.pos*S
@@ -42,15 +68,7 @@ func advance(dt):
 	last=feet
 	if is_instance_valid(pet):
 		pet.visible=not g.city.road.driving
-		if pet.position.distance_to(feet)>27:
-			var to=pet.position.move_toward(feet,dt*(110 if pet.position.distance_to(feet)>48 else 52))
-			if w.free_at(to/S):
-				pet.flip_h=to.x<pet.position.x
-				pet.position=to
-				pet.z_index=int(to.y)
-				pet.texture=frames[int(age*7)%4]
-			elif pet.position.distance_to(feet)>59:pet.position=feet
-		else:pet.texture=frames[0]
+		follow_pet(feet,dt)
 	var cleanup=not w.is_indoor() and w.kind in g.expansion.D.ROUTE and x.cleanup>0 and not w.downpour
 	if cleanup:
 		if crew.is_empty():

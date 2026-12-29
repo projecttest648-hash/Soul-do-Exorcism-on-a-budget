@@ -562,6 +562,16 @@ func wait_until(hour: int) -> void:
 	update_world()
 	save_progress(true)
 
+func set_weather(value:int) -> void:
+	if value < -1 or value > 3 or not is_instance_valid(ext.view):return
+	ext.x.weather=value
+	ext.view.refresh()
+	ext.view.update_layer(0.)
+	ext.view.queue_redraw()
+	close_modal()
+	sync_time()
+	save_progress(true)
+
 func choose_time() -> void:
 	if mission.locked or is_instance_valid(modal): return
 	var v = mission.card(tr("ORAS SA BARANGAY"),670)
@@ -570,6 +580,14 @@ func choose_time() -> void:
 	v.add_child(strip)
 	Silay.attach(strip,"hours",self)
 	text(v,ext.view.calendar()+"    ·    "+ext.view.forecast(),19,GOLD)
+	var skies:=HBoxContainer.new()
+	skies.name="WeatherChoices"
+	v.add_child(skies)
+	var labels:=["Auto","Maaliwalas","Ulan","Bagyo","Baha"] if language=="tl" else ["Auto","Clear","Rain","Storm","Flood"]
+	for i in labels.size():
+		var choice:=button(skies,labels[i],set_weather.bind(i-1),ext.x.weather==i-1)
+		choice.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		choice.add_theme_font_size_override("font_size",16)
 	button(v,expansion.gear_caption(),expansion.cycle_gear.bind(true))
 	text(v,"Isang minuto sa laro ang bawat segundo. Mula 6 PM hanggang bago mag-6 AM lang nagpapakita ang mga multo.",20)
 	button(v,"HINTAYIN ANG UMAGA  ·  7:00 AM",wait_until.bind(7))
@@ -721,6 +739,18 @@ func show_world(is_hub: bool) -> void:
 	update_world()
 
 func spawn_player() -> void:
+	# Migrate old saves whose stored feet now overlap a redesigned building.
+	if world.kind in ["hub","apartment_map"] and not world.free_at(pos):
+		var scale_px:=Vector2(6.88,3.84)
+		var legacy_feet:=pos*scale_px
+		for radius in range(4,180,4):
+			for direction in [Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT,Vector2.UP]:
+				var candidate:Vector2=(legacy_feet+direction*radius)/scale_px
+				if world.free_at(candidate):
+					pos=candidate
+					break
+			if world.free_at(pos):break
+		if not world.free_at(pos):pos=Vector2(50,64)
 	var adult_height := (world as World).adult_height()
 	var visible_height := adult_height*2.0
 	var frame_height := visible_height+12.0
@@ -862,7 +892,16 @@ func move_player(step: Vector2) -> void:
 		elif part.x != 0.0 and cross_street_edge(next_x,part.x): return
 		var next_y:=pos+Vector2(0,part.y)
 		if part.y!=0 and district.cross_trail(next_y,part.y):return
-		if free_at(next_y): pos.y=next_y.y
+		if part.x==0. and part.y!=0.:
+			var pixels:=Vector2(6.88,3.84)
+			if world.wild:next_y=world.wild.follow_bend(pos*pixels,part.y*pixels.y)/pixels
+			elif part.y<0. and world.kind in ["apartment_map","hub"]:
+				next_y=world.design.north_step(pos*pixels,part.y*pixels.y)/pixels
+		if free_at(next_y):pos=next_y
+		elif world.wild and part.x==0. and part.y!=0.:
+			var scale_px:=Vector2(6.88,3.84)
+			var slide:Vector2=world.wild.trail_step(pos*scale_px,part.y*scale_px.y)/scale_px
+			if free_at(slide):pos=slide
 
 func cross_street_edge(next_pos: Vector2, direction_x: float) -> bool:
 	# Only an outward step on the shared road or sidewalk changes maps.
@@ -949,6 +988,7 @@ func update_world() -> void:
 		prompt.visible = (nearby != "" or hint!="") and not mission.locked
 		if is_instance_valid(life.badge): life.badge.visible=not prompt.visible and not mission.locked and not life.match_game.active
 		var action: String = world.place_names.get(nearby,{"board":"Kausapin si Dado","npc":"Kausapin ang may-ari","elena":"Kausapin si Elena"}.get(nearby,""))
+		if nearby=="exit" and action.strip_edges()=="":action=life.t("Lumabas","Exit")
 		if nearby_resident != null and nearby != "board":
 			action = life.t("Kausapin ang bisita","Talk to visitor") if nearby_resident.display_name=="Bisita" else tr("Kausapin si %s") % nearby_resident.display_name
 		if nearby in expansion.HOURS and expansion.closed(nearby):

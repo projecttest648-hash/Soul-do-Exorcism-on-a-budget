@@ -51,7 +51,7 @@ func setup(game,is_dream):
 	spirit=g.tex("barangay-spirits-v11.png")
 	shelf=g.world.atlas(g.world.INTERIOR,[8,15,1,5,6,7,4,3,5,6][file])
 	props=[g.world.atlas(g.world.INTERIOR,2),g.world.atlas(g.world.PROPS,0),g.world.atlas(g.world.PROPS,6),g.world.atlas(g.world.PROPS,14),g.world.atlas(g.world.PROPS,15)]
-	if g.expansion.x.training>0:pet=g.world.atlas("barangay-walkers-v10.png",8 if g.expansion.x.pet=="dog" else 12)
+	if g.expansion.x.training>0:pet=Walk.resident_cell(36 if g.expansion.x.pet=="dog" else 37,1)
 	reset_room()
 func reset_room():
 	ritual=(g.life.state.day%3 if dream else (Data.CASES[file][10]+stage)%3)
@@ -272,7 +272,7 @@ func _draw():
 				var cone=PackedVector2Array([p])
 				for i in range(-6,7):cone.append(p+v.rotated(i*(.088-j*.005))*(122-j*12))
 				draw_colored_polygon(cone,Color(1,.9,.54,.077))
-		if pet:draw_texture_rect(pet,Rect2(pet_pos-Vector2(16,24),Vector2(32,24)),false)
+		if pet:draw_texture_rect(pet,Rect2(pet_pos-Vector2(26,46),Vector2(52,51)),false)
 		var pose=Walk.pose(facing,age,moving)
 		draw_texture_rect_region(g.avatar.texture,Rect2(hero-Vector2(32,58),Vector2(64,64)),Rect2(pose%4*64,floori(pose/4.)*64,64,64))
 	else:draw_circle(hero,9,Color("b9f1d3"))

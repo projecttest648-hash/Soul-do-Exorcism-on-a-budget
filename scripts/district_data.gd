@@ -17,8 +17,8 @@ const NAMES := {"wing_terminal":"Garahe","wing_cinema":"Silid ng proyektor","win
 const NEW_STREETS=["salina","silong"]
 const PORTS={"busport":"salina","depot":"salina","hotel90":"salina","convent":"salina","island":"salina","orphan":"silong","center7":"silong","fair":"silong","garage90":"silong","jail90":"silong"}
 const DOORS := {
- "salina":{"busport":Vector2(111,158),"depot":Vector2(345,158),"hotel90":Vector2(573,158),"convent":Vector2(150,317),"island":Vector2(529,317)},
- "silong":{"orphan":Vector2(111,158),"center7":Vector2(345,158),"fair":Vector2(573,158),"garage90":Vector2(150,317),"jail90":Vector2(529,317)},
+ "salina":{"busport":Vector2(111,158),"depot":Vector2(345,158),"hotel90":Vector2(573,158),"convent":Vector2(150,343),"island":Vector2(529,343)},
+ "silong":{"orphan":Vector2(111,158),"center7":Vector2(345,158),"fair":Vector2(573,158),"garage90":Vector2(150,343),"jail90":Vector2(529,343)},
  "estates":{"subdi":Vector2(159,164),"mansion":Vector2(529,164)},
  "harbor":{"pier":Vector2(159,164),"warehouse":Vector2(529,164)},
  "plaza":{"mall":Vector2(159,164),"motel":Vector2(529,164)},

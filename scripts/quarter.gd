@@ -245,7 +245,7 @@ func setup(host):
 	z_index=589
 	scale=Vector2(2,2)
 	street=g.world.kind in h.D.ROUTE
-	roof=g.world.is_indoor() and g.world.kind not in ["subdi","woods","village","pier","busport","depot","island","fair"]
+	roof=g.world.is_indoor() and g.world.kind not in ["subdi","woods","village","pier","busport","depot","island","fair","uwakan","eresa","cemetery","campo_lane","bridge","court"]
 	if street:
 		service=preload("res://scripts/street_service.gd").new()
 		service.setup(self)
@@ -287,7 +287,7 @@ func refresh():
 	var hour=int(g.game_minutes/60)
 	var old=level
 	level=seasonal(d,hour) if h.x.weather<0 else h.x.weather
-	if h.x.final=="alarm" and level==3:level=2
+	if h.x.weather<0 and h.x.final=="alarm" and level==3:level=2
 	if street:service.sync_mode()
 	if roof:return
 	if level<2:
@@ -304,7 +304,7 @@ func refresh():
 		rain.stop()
 		rumble.stop()
 	if level>1 and old<2:wait=randf_range(4,12)
-func forecast():return h.t("Mainit","Hot") if summer() else [h.t("Maaliwalas","Clear"),h.t("Ambon","Drizzle"),h.t("Kulog at ulan","Storm"),h.t("Baha","Flood")][level]
+func forecast():return h.t("Mainit","Hot") if summer() else [h.t("Maaliwalas","Clear"),h.t("Ulan","Rain"),h.t("Kulog at ulan","Storm"),h.t("Baha","Flood")][level]
 func flood():return wet>=2.55 and street and absf(g.pos.y*3.84-g.world.street_y(g.pos.x*6.88))<27
 func _process(dt):
 	if not is_instance_valid(g.world) or h.view!=self or g.closing:return
@@ -377,11 +377,11 @@ func _draw():
 						var age=fposmod(weather_clock*3.7+.618*j,1)
 						var splash=contact+Vector2(side*(age*9-4),-sin(age*PI)*(1+j%4)*movement)
 						draw_rect(Rect2(splash.round(),Vector2(2,1)),Color(.78,.91,1,(1-age)*.54*movement))
-		for i in level*(46 if g.vigil.prefs.low else 102):
+		for i in level*(78 if g.vigil.prefs.low else 148):
 			var depth=i%3
 			var pt=Vector2(fposmod(67*i-weather_clock*(35+i%11)*wind,688),fposmod(213*i+weather_clock*(191+36*depth+i%13),384))
-			var length_px=2.0+depth*2+level
-			draw_line(pt,pt+Vector2(-wind*length_px*.22,length_px),Color(.70,.86,.98,.2+.093*depth),.85)
+			var length_px=4.0+depth*2+level
+			draw_line(pt,pt+Vector2(-wind*length_px*.22,length_px),Color(.70,.86,.98,.38+.106*depth),1.1)
 			if i%3==0 and pt.y>179 and pt.y<255:
 				var drop=pt.floor()
 				draw_line(drop-Vector2(1,1),drop+Vector2(1,0),Color(.79,.9,.98,.21))

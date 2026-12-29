@@ -1,7 +1,7 @@
 extends Node2D
 ## Rain poses use the walk sheet's 64-pixel grid, with the feet at (0, 0).
 ## The shaft, bent arm and canopy are drawn from a single grip point.
-const SHEET:=preload("res://assets/barangay-walk-v19.png")
+const Walk=preload("res://scripts/human_walk.gd")
 const EDGE:=Color("#211e2a")
 const SHADE:=[Color("#bd5040"),Color("#38748a"),Color("#bc7434"),Color("#377360"),Color("#815985")]
 const SUN:=[Color("#f79957"),Color("#7bcbd4"),Color("#f6c251"),Color("#83bd87"),Color("#cd8eaf")]
@@ -56,19 +56,20 @@ func refresh() -> void:
 	queue_redraw()
 
 func paint_body() -> void:
-	body(torso,wearer.frame)
+	body(torso,wearer.frame,wearer.texture)
 
 func _draw() -> void:
 	held(self,wearer.frame,palette,shirt,false,Color.TRANSPARENT,1.,gust)
 
-static func part(c:CanvasItem,cell:Vector2,x:int,y:int,width:int,height:int,dy:int=0) -> void:
+static func part(c:CanvasItem,skin:Texture2D,cell:Vector2,x:int,y:int,width:int,height:int,dy:int=0) -> void:
 	var piece:=Rect2(x,y,width,height)
-	c.draw_texture_rect_region(SHEET,Rect2(piece.position+Vector2(-32,-59+dy),piece.size),Rect2(piece.position+cell,piece.size))
+	c.draw_texture_rect_region(skin,Rect2(piece.position+Vector2(-32,-59+dy),piece.size),Rect2(piece.position+cell,piece.size))
 
 static func stride(frame:int) -> int:
 	return [-1,0,1,0][frame%4]
 
-static func body(c:CanvasItem,frame:int) -> void:
+static func body(c:CanvasItem,frame:int,skin:Texture2D=null) -> void:
+	if not skin:skin=Walk.SHEET
 	var side:=int(frame/4.0)%4
 	var cell:=Vector2((frame%4)*64,floorf(frame/4.0)*64)
 	var lift:=-absi(stride(frame))
@@ -76,13 +77,13 @@ static func body(c:CanvasItem,frame:int) -> void:
 		# A steady upper body replaces the swinging side arm, while the original
 		# leg frames keep the same stride and speed as the uncovered walk.
 		var hip:=48 if frame<16 else 45
-		part(c,Vector2(64,cell.y),0,0,64,hip-lift,lift)
-		part(c,cell,0,hip,64,64-hip)
+		part(c,skin,Vector2(64,cell.y),0,0,64,hip-lift,lift)
+		part(c,skin,cell,0,hip,64,64-hip)
 	else:
 		# Leave the free arm moving. Remove only the hand on the carrying side.
-		part(c,cell,0,0,64,31)
-		part(c,cell,24 if side==0 else 0,31,40,13)
-		part(c,cell,0,44,64,20)
+		part(c,skin,cell,0,0,64,31)
+		part(c,skin,cell,24 if side==0 else 0,31,40,13)
+		part(c,skin,cell,0,44,64,20)
 
 static func block(c:CanvasItem,x:int,y:int,w:int,h:int,col:Color) -> void:
 	c.draw_rect(Rect2(x,y,w,h),col)

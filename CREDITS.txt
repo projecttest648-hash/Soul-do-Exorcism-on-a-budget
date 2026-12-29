@@ -1,4 +1,5 @@
-Soul-do v233   /   Local playtest
+Soul-do v234   /   Local playtest
+Street crossings, north trails, room layouts, resident routes and clock weather controls.
 San Isidro pixel art, spirit animation, floodwater, mall and fair update.
 First case tutorial, live quest distances and market food in Bag supplies.
 Avenida shelter and rain rendering update. Mouse and keyboard evidence filing for the radio cases.

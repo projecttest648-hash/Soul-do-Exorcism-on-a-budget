@@ -49,6 +49,20 @@ static func furnish(w) -> void:
 	w.add_child(plan)
 	plan.fit_rooms(w)
 
+# Seats and mats are measured from the furnished room, not the street address.
+const TABLES={
+	"rivera":Vector2(344,207),"santos":Vector2(163,273),"reyes":Vector2(163,242),
+	"navarro":Vector2(344,207),"dizon":Vector2(163,267),"flores":Vector2(344,207),
+	"marin":Vector2(525,267),"agbay":Vector2(525,267),"lim":Vector2(344,207),
+	"apartment":Vector2(525,267),"maya_home":Vector2(163,267),"nico_home":Vector2(163,242),
+	"albularyo_home":Vector2(344,207),"driver_home":Vector2(525,267)
+}
+func stool(first:bool)->Vector2:
+	return TABLES[room_id]+Vector2(-46 if first else 46,20)
+
+func mat_position(first:bool)->Vector2:
+	return point(Vector2(526,172 if first else 209))
+
 func point(p:Vector2) -> Vector2:
 	return Vector2(688-p.x,p.y) if mirrored else p
 

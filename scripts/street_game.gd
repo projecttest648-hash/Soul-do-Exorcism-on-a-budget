@@ -1,6 +1,6 @@
 extends Node2D
 ## One continuous possession on a 488 x 190 court, shown at two scales.
-const WALK := preload("res://assets/barangay-walk-v19.png")
+const Walk := preload("res://scripts/human_walk.gd")
 const PLAY := 13.0
 const SIZE := Vector2(488,190)
 const FINISH := [Vector2(128,1),Vector2(27,-62),Vector2(2,52),Vector2(119,-44),Vector2(145,58)]
@@ -64,7 +64,7 @@ class Hooper extends Node2D:
 		if defending: other = Vector2(-6,-14.5-swing)
 		limb(Vector2(-3,-15),Vector2(-5,-13-4*arms),other.lerp(Vector2(1,-23),arms),skin)
 		# Use the barangay pedestrian's side profile with the home team's colors.
-		draw_texture_rect_region(WALK,Rect2(-6,-27,13,11),Rect2(16,1666,32,27),Color.WHITE.lerp(skin,0.32))
+		draw_texture_rect_region(Walk.SHEET,Rect2(-6,-27,13,11),Rect2(16,1666,32,27),Color.WHITE.lerp(skin,0.32))
 		if number==1 or number==4:
 			draw_rect(Rect2(-5.6,-22.8,10.4,1.2),jersey.lightened(0.2))
 			draw_rect(Rect2(-6.8,-22.8,2,1.8),jersey)

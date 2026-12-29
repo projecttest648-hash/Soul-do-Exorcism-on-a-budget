@@ -10,7 +10,7 @@ func populate(key: String, map, host_id: int) -> void:
  if key in D.SCREENS or key in ["ligaya_2f","campo_lane"]:return
  if key=="cinema":
   var clerk=D.ROOMS[key]
-  add_host(0,map.host_path,clerk[2],clerk[3],"district_host",46.0)
+  add_host(0,map.host_path,clerk[2],clerk[3],"district_host",60.0)
   return
  if key in D.ROOMS:
   var data:Array=D.ROOMS[key]
@@ -32,7 +32,7 @@ func populate(key: String, map, host_id: int) -> void:
    elif D.patient(key):actor=D.look(key)
    elif key=="doctor_office":actor=HumanWalk.Look.NENA
    elif key in D.HOSPITAL or key=="triage_er":actor=5
-   add_host(actor,map.host_path,data[2],data[3],"district_host",56.0)
+   add_host(actor,map.host_path,data[2],data[3],"district_host",62.0 if key in ["police","hospital","municipio","botika"] else 56.0)
    if key=="doctor_office":preload("res://scripts/ward_props.gd").equip_doctor(people[0].sprite)
    if D.patient(key):
     people[0].sprite.hide()
@@ -52,7 +52,7 @@ func populate(key: String, map, host_id: int) -> void:
    var k=map.home_plan.FAMILY.find(key)
    var host_look:int=[HumanWalk.Look.LITA,HumanWalk.Look.NENA,HumanWalk.Look.EDDIE,HumanWalk.Look.EDDIE,HumanWalk.Look.LITA,HumanWalk.Look.NENA,HumanWalk.Look.EDDIE,HumanWalk.Look.EDDIE,HumanWalk.Look.LITA][k]
    add_host(host_look,[map.npc_positions[key],Vector2(297,235),Vector2(311,268)],data[2],data[3],"district_host",36.0)
-   add_host([1,4,2,3,6,1,3,5,4][k],[Vector2(386,217),Vector2(377,266),Vector2(389,180)],["Lina","Toto","Luis","Toni","Dino","Mila","Nilo","Nina","Joey"][k],"","relative101",28)
+   add_host([1,4,2,3,6,1,3,5,4][k],[Vector2(399,177),Vector2(395,262),Vector2(389,180)],["Lina","Toto","Luis","Toni","Dino","Mila","Nilo","Nina","Joey"][k],"","relative101",28)
   else:
    add_host(look,[Vector2(333,178),Vector2(356,228),Vector2(333,256)],data[2],data[3],"district_host",45.0)
   dress(people[0].sprite,(index*7)%NEIGHBORS.size())

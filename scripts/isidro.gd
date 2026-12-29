@@ -4,6 +4,7 @@ extends Node2D
 const D=preload("res://scripts/district_data.gd")
 const Home=preload("res://scripts/apartment.gd")
 const ROOT="res://assets/isidro/"
+const KANTO={"store":Vector2(152,150),"hall":Vector2(345,150),"hardware":Vector2(551,150),"junk":Vector2(105,327),"home":Vector2(284,350),"court":Vector2(558,305)}
 const ROOMS=["202","botika","municipio","kapehan","terminal","cinema","net","hospital","police","tower","church","cemetery","old","bank","subdi","mansion","pier","warehouse","mall","motel","plant","drain","woods","village","busport","convent","island","depot","hotel90","orphan","garage90","center7","fair","jail90"]
 const RIDES=["fair","ponies","dragon","trainride","dice","booths","illusions","show","tusok","tiangge"]
 const STOPS=["Perya","Subibo • Ruweda","Vikings • Uod","Pugita • Tren","Color Game • Beto-Beto","Palaro","Ilusyon","Palabas","Tuhog-tuhog","Tiangge"]
@@ -11,6 +12,7 @@ const FLOORS=["mall","mall2","mall3","mall4"]
 const SHOPS=[['BOTIKA','BULAKLAK','TINAPAY','BARBERO'],['BOUTIQUE','SAPATOS','BAG','SOMBRERO'],['TAHANAN','AKLAT','GADGETS','MUSIKA'],['PANCIT','INIHAW','KAPE','SORBETES']]
 const FRAMES={"fair":20,"ponies":20,"dragon":20,"trainride":20,"dice":8,"booths":8,"illusions":8,"show":8,"tusok":8,"tiangge":8,"depot":20,"drain":8,"plant":8,"pier":8,"island":8,"busport":8,"bank":8,"center7":8}
 var id:String
+var backdrop:Sprite2D
 var motion:Sprite2D
 var age:=0.
 var portals:Dictionary={}
@@ -31,7 +33,7 @@ func install(map,view:String):
 	w=map
 	id=view if view!="" else w.kind
 	var art:String={"hub":"kanto","apartment_map":"paupahan"}.get(id,id)
-	layer(art,-32)
+	backdrop=layer(art,-32)
 	if id in FRAMES:
 		motion=layer(id+"_fx",-28)
 		motion.hframes=4
@@ -41,6 +43,7 @@ func install(map,view:String):
 		street()
 		return
 	w.exits.exit=Vector2(344,338)
+	w.place_names.exit="Lumabas"
 	w.room_bounds=Rect2(60,117,568,231)
 	if id in Home.HOMES:
 		home()
@@ -49,89 +52,148 @@ func install(map,view:String):
 	match id:
 		"municipio":
 			w.exits.merge(D.DEPARTMENTS)
-			host(156,174)
+			host(146,154)
+			counter(104,159,148,46)
 			w.service_area=Rect2(86,204,152,27)
-			banks([189,265,314],164,181,15)
+			banks([205],178,148,46)
+			banks([269,317],165,166,27)
 		"hospital":
 			w.unit=preload("res://scripts/hospital_unit.gd").new()
 			w.add_child(w.unit)
 			w.unit.setup(w)
 			w.exits.doctor_office=D.DOCTOR_DOOR
 			w.exits.triage_er=Vector2(110,132)
-			host(186,158)
-			banks([189,248,301],212,147,14)
+			host(172,145)
+			counter(139,149,148,45)
+			block(411,149,149,45)
+			banks([253,309],207,139,27)
 			block(60,192,76,22)
 		"cinema":
-			host(148,147)
+			host(138,132)
 			w.exits.ligaya_2f=Vector2(344,170)
-			banks([169],129,155,16)
+			counter(89,134,148,44)
+			block(424,134,188,44)
+			for x in [86,250,432,604]:block(x-6,207,12,53)
 		"botika":
-			host(185,153)
-			block(145,167,398,16)
-			banks([285],202,105,20)
+			host(181,136)
+			counter(146,138,399,46)
+			banks([296],198,110,27)
+			banks([236],100,69,93)
 		"kapehan":
-			host(305,133)
-			w.service_area=Rect2(177,162,340,31)
-			block(156,145,370,17)
-			banks([229,319],172,134,31)
+			host(307,121)
+			w.service_area=Rect2(177,159,340,25)
+			counter(122,125,446,34)
+			banks([230,318],166,136,46)
 		"church":
 			w.exits.wing_church=Vector2(498,161)
 			host(289,207)
-			banks([190,231,272,313],170,161,17)
-			block(268,119,151,19)
+			banks([197,239,281,323],169,166,26)
+			block(265,115,158,39)
 		"cemetery":
 			w.exits.wing_cemetery=Vector2(573,207)
 			host(225,186)
 			w.room_bounds=Rect2(68,154,552,198)
-			banks([274],165,146,69)
+			banks([277],231,148,59)
+			banks([336],153,151,28)
 		"police":
 			w.exits.precinct=Vector2(548,149)
-			host(154,187)
-			banks([199,292],183,138,23)
+			host(155,168)
+			counter(113,173,148,46)
+			block(450,174,114,44)
+			block(496,207,30,31)
+			block(90,244,142,68)
+			block(441,281,139,29)
 		"tower":
 			w.exits.wing_tower=Vector2(536,132)
-			block(276,149,136,20)
-			banks([271],158,67,29)
+			counter(267,148,156,37)
+			banks([304],163,102,72)
 			host(309,147)
 		"net","202","old":
-			for x in [133,233,455,555]:
-				for y in [147,226,305] if id=="net" else [195,273]:
-					block(x-38,y-16,76,26)
+			for x in [132,235,453,556]:
+				for y in [151,221,290] if id=="net" else [193,278]:
+					block(x-43,y-24,86,49 if id=="net" else 31)
 			host(310,156)
-		"warehouse","plant","mansion","motel","hotel90","orphan","jail90":
-			banks([193,278],157,122,29)
-			if id in ["hotel90","mansion"]:block(286,130,116,22)
-			if id=="jail90":block(351,115,259,87)
+		"warehouse":
+			banks([218],154,135,82)
+			block(95,266,125,36)
+			block(501,268,45,36)
+		"plant":
+			for x in [159,519]:
+				for y in [159,265]:block(x-59,y-14,118,37)
+			banks([310],231,46,56)
+		"mansion","motel","hotel90":
+			banks([237],155,109,36)
+			banks([275],157,87,29)
+			if id!="motel":
+				block(271,130,146,30)
+				host(316,195)
+		"orphan":
+			for x in [114,229,459,575]:block(x-32,102,64,82)
+			block(64,219,81,68)
+		"jail90":
+			block(66,155,163,41)
+			block(347,112,284,99)
+			block(81,252,138,64)
+			block(466,277,141,29)
 		"terminal","busport","garage90","depot":
-			w.room_bounds=Rect2(42,174,604,174)
+			w.room_bounds=Rect2(42,181,604,167)
 			if id=="garage90":
-				w.room_bounds=Rect2(35,180,618,168)
-				banks([291],171,239,43)
-			elif id!="depot":banks([253,310],155,191,16)
+				w.room_bounds=Rect2(35,189,618,159)
+				block(52,256,580,63)
+			elif id=="terminal":
+				banks([224],165,233,46)
+				banks([283],166,154,30)
+				banks([329],123,111,27)
+				banks([270],265,43,32)
+			elif id=="busport":banks([280,338],160,196,27)
+			else:
+				banks([256],157,143,25)
+				banks([307],191,44,40)
 			host(315,203)
 		"center7":
-			banks([176,283],179,211,34)
+			banks([191,303],175,214,74)
 			host(301,219)
-		"subdi","village","woods","island":
-			w.room_bounds=Rect2(51,140,586,208)
-			banks([164,292],126,149,63)
+		"subdi","village":
+			w.room_bounds=Rect2(51,118,586,230)
+			if id=="subdi":
+				banks([162,338],159,172,114)
+			else:
+				banks([158,326],158,132,66)
+				banks([222],266,16,21)
+		"woods":
+			w.room_bounds=Rect2(81,136,526,212)
+			block(80,136,92,86)
+			block(364,136,225,83)
+			host(312,171)
+		"island":
+			w.room_bounds=Rect2(48,141,592,207)
+			banks([251],153,137,79)
+			for x in [48,258,450,632]:block(x-12,159,24,72)
+			host(361,227)
 		"pier":
-			w.room_bounds=Rect2(75,246,538,101)
-			banks([275],172,182,35)
-			host(299,274)
-		"bank","drain":
-			w.room_bounds=Rect2(262,88,164,260)
+			w.room_bounds=Rect2(75,262,538,85)
+			banks([348],174,204,28)
+			for x in [111,237,447,576]:block(x-22,274,44,28)
+			host(324,293)
+		"bank":
+			w.room_bounds=Rect2(47,196,594,152)
+			banks([348],130,174,87)
+			banks([240],153,58,41)
+			host(313,214)
+		"drain":
+			w.room_bounds=Rect2(232,151,224,197)
 			host(313,180)
 		"mall","mall2","mall3","mall4":
 			w.room_bounds=Rect2(43,170,602,178)
 			portals.floors=Vector2(344,195)
 			for j in 4:portals[id+"_"+str(j)]=Vector2([132,255,433,556][j],174)
-			banks([265],151,152,22)
+			banks([266],151,152,26)
 			host_if_parent(301,228)
 		"convent":
 			portals.cloister=Vector2(344,158)
-			banks([249],155,138,18)
-			host(292,189)
+			w.room_bounds=Rect2(46,166,596,182)
+			banks([261],140,117,28)
+			host(318,209)
 		"cloister":
 			banks([227,280],166,157,27)
 		_:
@@ -152,6 +214,18 @@ func host(x,y):
 	var p:=Vector2(x,y)
 	w.npc_positions[w.kind]=p
 	w.host_path.assign([p,p+Vector2(-9,0),p+Vector2(9,0)])
+# Draw the front of the desk above the clerk and below an approaching player.
+func counter(x:int,y:int,width:int,height:int):
+	block(x,y,width,height)
+	var front:=Sprite2D.new()
+	front.texture=backdrop.texture
+	front.centered=false
+	front.position=Vector2(x,y)
+	front.region_enabled=true
+	front.region_rect=Rect2(x,y,width,height)
+	front.z_index=y+height-1
+	add_child(front)
+
 func block(x,y,width,height):
 	w.solids.append(Rect2(x,y,width,height))
 func banks(rows,x,width,height):
@@ -169,15 +243,25 @@ func home():
 	plan.visible=false
 	w.home_plan=plan
 	w.add_child(plan)
-	if plan.family:w.npc_positions[id]=Vector2(301,177)
-	else:w.rest_point(plan.point(Vector2(171,190)))
+	if plan.family:w.npc_positions[id]=Vector2(290,177)
+	var inner=id in ["santos","maya_home","rivera","dizon","albularyo_home","lim","driver_home"]
+	var bed_x=201 if inner else 125
+	if not plan.family:w.rest_point(plan.point(Vector2(bed_x,219)))
 	for x in [253,435]:
 		block(x-10,90,20,108)
-		block(x-10,279,20,70)
-	block(287,105,117,49)
-	block(309,198,70,23)
-	for foot in [Rect2(91,123,64,88),Rect2(184,108,45,65),Rect2(100,271,109,38),Rect2(458,106,139,45),Rect2(465,246,122,47),Rect2(375,288,48,35)]:
+		block(x-10,292,20,58)
+	for foot in [Rect2(bed_x-29,107,58,104),Rect2(92 if inner else 183,108,46,65),Rect2(456,102,140,48)]:
 		w.solids.append(plan.footprint(foot))
+	block(299,104,95,57)
+	var table:Vector2=Home.TABLES[id]
+	block(table.x-33,table.y-19,66,46)
+	if table.x!=344:block(313,190,62,35)
+	# Desks and lounge furniture vary independently of the bed orientation.
+	for x in [165,523]:
+		if absf(x-table.x)>65:block(x-52,250,104,59)
+	var console_left=id in ["reyes","flores","lim","nico_home","albularyo_home"]
+	block(264 if console_left else 377,277,44,46)
+	if id in ["rivera","navarro","marin","driver_home"]:block(264,277,44,46)
 
 func hoops(slab:Rect2):
 	# The rims are painted into the court. Retain the live anchors for shots.
@@ -190,10 +274,18 @@ func hoops(slab:Rect2):
 		w.baskets.append(basket)
 		block(foot.x-4,foot.y-4,8,6)
 
+# Keep a straight northward walk on the dirt lane past the bench and poles.
+func north_step(p:Vector2,dy:float)->Vector2:
+	var x:int=w.Wild.gate_at(id,p.x,true)
+	if x<0 or p.y>170:return p+Vector2(0,dy)
+	var change:=Vector2(clampf(x-p.x,dy,-dy),dy).limit_length(-dy)
+	return p+change
+
 func street():
 	if id=="court":
 		hoops(Rect2(105,117,478,207))
 		w.exits.exit=Vector2(344,350)
+		w.place_names.exit="Lumabas"
 		block(0,0,688,125)
 		for x in [165,515]:w.add_night_light(Vector2(x,185),163,.83)
 		return
@@ -201,22 +293,28 @@ func street():
 	layer("posts0" if hub else "posts1",405)
 	w.asphalt_line=Curve2D.new()
 	for x in range(0,697,8):
-		w.asphalt_line.add_point(Vector2(x,round(196.-2.*sin(x/74.)+1.55*sin(x/43.))))
-	for y in [161,237]:
-		for x in [53,219,471,655]:w.add_night_light(Vector2(x,y),73,.79)
+		w.asphalt_line.add_point(Vector2(x,round(195.+6.*exp(-pow((x-344.)/97.,2.)))))
+	for x in ([32,238,457,653] if hub else [19,199,434,645]):
+		w.add_night_light(Vector2(x+17 if x<344 else x-17,111),73,.79)
+	for x in [31,218,448,651]:w.add_night_light(Vector2(x,198),72,.78)
 	if hub:
 		hoops(Rect2(468,275,186,83))
-		w.exits={"store":Vector2(152,150),"hall":Vector2(345,150),"hardware":Vector2(551,150),"junk":Vector2(105,327),"home":Vector2(284,350),"court":Vector2(558,305)}
+		w.exits=KANTO.duplicate()
 		w.place_names={"store":"Tindahan ni Aling Nena","hall":"Barangay Hall","hardware":"Hardware","junk":"Junk Shop","home":"Paupahan","court":"Barangay Court"}
-		for x in [121,344,548]:block(x-58,62,116,78)
-		block(74,263,96,52)
-		block(217,264,102,77)
+		for r in [Rect2(0,0,57,143),Rect2(62,62,116,80),Rect2(268,23,152,117),Rect2(486,63,124,79),Rect2(632,45,56,95),
+				Rect2(74,259,99,60),Rect2(214,248,111,96),Rect2(188,129,30,14),Rect2(417,274,39,16),Rect2(380,285,14,39),
+				Rect2(171,288,44,20),Rect2(0,293,65,17),Rect2(218,366,73,18)]:
+			w.solids.append(r)
 	else:
 		w.exits={"apartment":Vector2(340,147),"maya_home":Vector2(572,147),"albularyo_home":Vector2(103,147),"driver_home":Vector2(559,328),"nico_home":Vector2(161,350)}
 		for key in w.exits:w.place_names[key]="Pumasok sa bahay"
-		for x in [80,317,548]:block(x-56,49,112,84)
-		block(82,260,109,81)
-		block(488,266,101,53)
+		for r in [Rect2(17,38,122,100),Rect2(257,39,119,99),Rect2(490,38,119,100),Rect2(460,128,37,13),
+				Rect2(80,249,116,96),Rect2(483,261,115,59),Rect2(370,287,38,16),Rect2(194,296,102,24),Rect2(0,291,75,23),
+				Rect2(593,297,95,20),Rect2(476,363,104,21),Rect2(10,369,96,15)]:
+			w.solids.append(r)
+	# Leave an open approach to each visible dirt track between the houses.
+	for r in [Rect2(0,0,193,63),Rect2(244,0,184,40),Rect2(474,0,214,64)]:
+		w.solids.append(r)
 	for x in [46,163,243,433,527,634]:
 		for side in [-1,1]:w.walk_points.append(w.sidewalk(x,side,35))
 

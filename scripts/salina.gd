@@ -88,7 +88,7 @@ func leave():
 	scene=null
 	inspecting=false
 func gear_caption():
-	return t("Panangga","Sun / rain")+"    ·    "+[t("Wala","None"),t("Payong","Umbrella"),t("Kapote","Raincoat")][x.gear]
+	return t("Panangga","Protection")+"    ·    "+[t("Wala","None"),t("Payong","Umbrella"),t("Kapote","Raincoat")][x.gear]
 func cycle_gear(clock=false):
 	x.auto_gear=false
 	x.gear=(x.gear+1)%3

@@ -57,6 +57,8 @@ class Resident:
  var action := "guest"
  var reach := 36.0
  var stopped := false
+ var home_goal:=Vector2.INF
+ var home_path:=PackedVector2Array()
  var profile := -1
  var route: Array[Vector2] = []
  var recent: Array[Vector2] = []
@@ -124,7 +126,7 @@ func at_clear_spot(p: Vector2, passing:=false) -> bool:
    if p.x>=316 and p.x<=373: return false
    if p.y<world.street_y(p.x) and (absf(p.x-158)<32 or absf(p.x-299)<9): return false
    if p.y>world.street_y(p.x) and (absf(p.x-563)<32 or absf(p.x-427)<14 or absf(p.x-395)<9): return false
- if area=="hub" and Rect2(479,237,143,66).has_point(p): return false
+ if area=="hub" and Rect2(463,252,196,111).has_point(p): return false
  if area=="court" and Rect2(101,130,485,201).has_point(p): return false
  if area=="court" and p.distance_to(Vector2(344,345))<32: return false
  if world.is_indoor():
@@ -375,6 +377,61 @@ func rain_stops(storm:bool,shed:Vector2) -> void:
   if not person.cover.is_finite():person.try_again=40
 
 var alarm:=0.
+var room_grid:AStarGrid2D
+func room_path(start:Vector2,dest:Vector2)->PackedVector2Array:
+ if not room_grid:
+  room_grid=AStarGrid2D.new()
+  room_grid.region=Rect2i(28,29,116,57)
+  room_grid.cell_size=Vector2(4,4)
+  room_grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+  room_grid.update()
+  for x in range(28,144):
+   for y in range(29,86):
+    if not world.free_at(Vector2(x*4,y*4)/ROOM_SIZE):room_grid.set_point_solid(Vector2i(x,y))
+ var route=room_grid.get_point_path(Vector2i((start/4.).round()),Vector2i((dest/4.).round()))
+ if not route.is_empty():route.append(dest)
+ return route
+
+func home_routine(person:Resident,dt:float,player:Vector2):
+ var current:=person.feet.position
+ var mode=person.feet.get_meta("at_home")
+ var first=person==people[0]
+ var home=world.home_plan
+ var target:=Vector2(290 if first else 399,177)
+ if mode=="meal":target=home.stool(first)
+ elif mode=="sleep":target=home.mat_position(first)
+ elif mode=="chat":target=Vector2(322 if first else 367,177)
+ var at_table=mode=="meal" and current.is_equal_approx(target)
+ person.stopped=current.distance_to(player)<=person.reach
+ if person.sprite.sitting>0. or at_table:
+  person.sprite.sit(dt,1 if first else -1,at_table)
+  if at_table or person.sprite.sitting>0.:return
+ person.sprite.rotation=0.
+ if person.stopped:
+  person.sprite.face(player-current)
+  person.sprite.rest(dt,true)
+  return
+ if current.is_equal_approx(target):
+  person.sprite.face(Vector2.DOWN if mode=="sleep" else (Vector2.RIGHT if first else Vector2.LEFT))
+  if mode=="sleep":person.sprite.rotation=PI/2. if home.mirrored else -PI/2.
+  person.sprite.rest(dt,false)
+  return
+ if target!=person.home_goal:
+  person.home_goal=target
+  person.home_path=room_path(current,target)
+ var remaining=HumanWalk.SPEED*dt
+ var p:=current
+ while remaining>.001 and not person.home_path.is_empty():
+  var next=p.move_toward(person.home_path[0],remaining)
+  if not world.free_at(next/ROOM_SIZE):break
+  remaining-=p.distance_to(next)
+  p=next
+  if p.is_equal_approx(person.home_path[0]):person.home_path.remove_at(0)
+ if p!=current:
+  person.feet.position=p
+  person.feet.z_index=int(p.y)
+  person.sprite.walk(p-current)
+
 func update_people(delta: float, player: Vector2) -> void:
  alarm=maxf(0.,alarm-delta)
  for person in people:
@@ -384,81 +441,32 @@ func update_people(delta: float, player: Vector2) -> void:
    person.sprite.worried=false
    person.sprite.rotation=0.
    person.feet.remove_meta("startled")
-  if alarm>0 and not person.feet.has_meta("dining"):
+  if alarm>0 and person.sprite.sitting<=0.:
    person.feet.set_meta("startled",true)
    person.sprite.worried=true
    person.sprite.face(Vector2(300,150)-current if alarm>1.15 else player-current)
    person.sprite.rotation=.065*sin(alarm*22.)*alarm/2.55
    person.sprite.rest(delta,true)
    continue
-  # Approach the two stools from the clear tile behind the dining set.
-  # Retrace exactly this short path before normal collision checks resume.
   if person.feet.has_meta("at_home"):
-   var first_diner=person==people[0]
-   var home_plan=world.home_plan
-   var anchor=home_plan.point(Vector2(468 if first_diner else 521,233))
-   var stool=home_plan.point(Vector2(463 if first_diner else 529,284))
-   var eating=person.feet.get_meta("at_home")=="meal"
-   if eating and current.is_equal_approx(anchor):person.feet.set_meta("dining",true)
-   if person.feet.has_meta("dining"):
-    var side=1 if first_diner!=home_plan.mirrored else -1
-    var target_seat=stool if eating else anchor
-    if person.sprite.sitting>0. and not eating:
-     person.sprite.sit(delta,side,false)
-    elif not current.is_equal_approx(target_seat):
-     var step=current.move_toward(target_seat,HumanWalk.SPEED*delta)
-     person.sprite.walk(step-current)
-     person.feet.position=step
-     person.feet.z_index=285
-    elif eating:
-     person.stopped=current.distance_to(player)<=person.reach
-     person.sprite.sit(delta,side,true)
-    else:
-     person.feet.remove_meta("dining")
-     person.feet.z_index=int(current.y)
-    continue
+   home_routine(person,delta,player)
+   continue
   var was_stopped := person.stopped
   var reach := person.reach if world.is_indoor() else 23.0
   if not world.is_indoor():
    person.sprite.modulate.a = lerpf(0.23,1.0,smoothstep(6,17,current.distance_to(player)))
   person.stopped = current.distance_to(player) <= reach+(5.0 if was_stopped else 0.0)
   if person.stopped:
-   if person.feet.has_meta("at_home"):person.sprite.rotation=0.
    person.sprite.face(player-current)
    person.sprite.rest(delta,true)
    continue
-  if person.feet.has_meta("at_home"):
-   var mode=person.feet.get_meta("at_home")
-   var first=person==people[0]
-   var home=world.home_plan
-   var dest=home.point(Vector2(318 if first else 370,182))
-   if mode=="sleep":dest=home.point(Vector2(202,193 if first else 263))
-   if mode=="meal":dest=home.point(Vector2(468 if first else 521,233))
-   if mode!="" or absf(current.x-344)>66:
-    var waypoint=dest
-    # Let the far diner pass behind the seated resident in mirrored rooms.
-    var lane=home.point(Vector2(0,(239 if first else 215) if mode=="meal" else (218 if first else 239)))
-    if absf(current.x-dest.x)>3.:
-     if absf(current.y-lane.y)>1.:waypoint=Vector2(current.x,lane.y)
-     else:waypoint=Vector2(dest.x,lane.y)
-    var next_home=current.move_toward(waypoint,HumanWalk.SPEED*delta)
-    person.sprite.rotation=0.
-    if not next_home.is_equal_approx(current) and world.free_at(next_home/ROOM_SIZE) and room_for(next_home,person,16):
-     person.feet.position=next_home
-     person.feet.z_index=int(next_home.y)
-     person.sprite.walk(next_home-current)
-    elif mode=="sleep" and current.distance_to(dest)<4.:
-     person.sprite.face(Vector2.DOWN)
-     person.sprite.rotation=-PI/2. if not home.mirrored else PI/2.
-    else:person.sprite.face(Vector2.RIGHT if current.x<dest.x or (first!=home.mirrored and current.x==dest.x) else Vector2.LEFT)
-    continue
   person.sprite.rest(delta,false)
   if person.alarmed:continue
   if person.cover.is_finite():
    var shelter_at:=current.move_toward(person.cover,HumanWalk.SPEED*delta*1.4)
    if current.is_equal_approx(shelter_at):
     person.sprite.face(Vector2.DOWN)
-   elif room_for(shelter_at,person,14):
+   elif at_clear_spot(shelter_at,true) and clear_line(current,shelter_at) and room_for(shelter_at,person,14):
     person.feet.position=shelter_at
     person.feet.z_index=int(shelter_at.y)
     person.sprite.walk(shelter_at-current)
@@ -476,7 +484,8 @@ func update_people(delta: float, player: Vector2) -> void:
    if person.rest>0: continue
   var target := person.route[person.next_stop]
   var next := current.move_toward(target,HumanWalk.SPEED*person.pace*delta)
-  if (street and world.in_traffic(next)) or not room_for(next,person,21 if world.is_indoor() else 18):
+  var blocked=not world.free_at(next/ROOM_SIZE) if person.profile<0 else (not at_clear_spot(next,true) or not clear_line(current,next))
+  if blocked or not room_for(next,person,21 if world.is_indoor() else 18):
    person.sprite.face(target-current)
    person.rest=rng.randf_range(0.6,1.6)
    choose_stop(person)

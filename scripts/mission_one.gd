@@ -17,7 +17,7 @@ const MINT := Color("#91d8bb")
 const MUTED := Color("#adc4bf")
 const BENCH := Vector2(84,224)
 const CENTER := Vector2(344,225)
-const WITNESS_SPOTS: Array[Vector2] = [Vector2(150,167),Vector2(182,169)]
+const WITNESS_SPOTS: Array[Vector2] = [Vector2(150,160),Vector2(182,160)]
 const SEARCH := {
 	"cabinet":[1,"Lumang kabinet",Vector2(147,172),Vector2(147,121),""],
 	"carton":[2,"Karton",Vector2(509,301),Vector2(540,292),"crate"],

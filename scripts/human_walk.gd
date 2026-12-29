@@ -1,7 +1,17 @@
 extends Sprite2D
 
 # Each resident has the same four rows of four poses as a playable character.
-const SHEET := preload("res://assets/barangay-walk-v19.png")
+const CAST=[4,25,9,5,1,15,7,2]
+const STUDY_ID=[0,1,2,-1,-1,3,-1,-1]
+# Passengers, seats and narrative inserts share the same faces as walkers.
+static var SHEET:Texture2D:
+ get:
+  if not SHEET:
+   var joined:=Image.create(256,2048,false,Image.FORMAT_RGBA8)
+   for row in CAST.size():
+    joined.blit_rect(poses(CAST[row],STUDY_ID[row]),Rect2i(0,0,256,256),Vector2i(0,row*256))
+   SHEET=ImageTexture.create_from_image(joined)
+  return SHEET
 const FRAME_SECONDS := 0.18
 const SPEED := 34.56
 const HEIGHT := 56.0
@@ -11,11 +21,10 @@ enum Look { NENA, DADO, EDDIE, BOY, BEN, LITA, PEDESTRIAN, COMMUTER }
 # Rebuild only the selected resident's 16 cells, then share that atlas.
 const RESIDENTS=preload("res://assets/isidro/people.png")
 const STUDY=preload("res://assets/isidro/study.png")
-const PROFILES=[15,1,2,3,4,5,6,7,8,9,10,11,12,13,14,17,16,20,18,19,22,21,26,23]
+const PROFILES=[15,1,2,3,4,5,6,7,0,9,10,11,12,13,14,17,16,20,18,19,22,21,26,23]
 static var looks:Dictionary={}
 static var locals:Image
 static var portraits:Image
-static var backs:Image
 var new_face:=-1
 static func resident_cell(id:int,k:int)->AtlasTexture:
  var pic=AtlasTexture.new()
@@ -23,27 +32,55 @@ static func resident_cell(id:int,k:int)->AtlasTexture:
  pic.region=Rect2(k*96,id*92,96,92)
  return pic
 
+# Keep the head outline, hat, sleeves and shoes of this particular resident.
+static func rear(front:Image)->Image:
+ var back:=front.duplicate() as Image
+ var hair:=Color("312734")
+ var top:=front.get_used_rect().position.y
+ var crown:=front.get_pixel(32,top+5)
+ if crown.a>.9 and crown.v<.6:hair=crown
+ for y in range(top+10,30):
+  var radius:=11 if y<26 else 10-(y-26)
+  for x in range(32-radius,32+radius):
+   if front.get_pixel(x,y).a<.5:continue
+   var dark:=y>26 or x==32-radius or x==31+radius
+   back.set_pixel(x,y,hair.darkened(.34 if dark else (.13 if (x+int(y*.3))%7<2 else 0.)))
+ var shirt:=front.get_pixel(35,37)
+ if shirt.a>.9:
+  for y in range(33,44):
+   for x in range(26,38):
+    if front.get_pixel(x,y).a>.9:back.set_pixel(x,y,shirt.darkened(.22 if y>41 else .06))
+ return back
+
+static func poses(id:int,portrait_id:int)->Image:
+ if not locals:
+  locals=RESIDENTS.get_image()
+  portraits=STUDY.get_image()
+ var atlas:=Image.create(256,256,false,Image.FORMAT_RGBA8)
+ for j in 4:
+  var front:=locals.get_region(Rect2i(16,id*92+26,64,64))
+  if portrait_id>=0:front=portraits.get_region(Rect2i(portrait_id*64,4+68*j,64,64))
+  var gait:=int(j==0 or j==2)
+  var right:=locals.get_region(Rect2i(16+96*(1+2*j),id*92+26,64,64))
+  atlas.blit_rect(right,Rect2i(0,0,64,64),Vector2i(j*64,128))
+  right.flip_x()
+  atlas.blit_rect(right,Rect2i(0,0,64,64),Vector2i(j*64,64))
+  var back:=rear(front)
+  for offset in [0,192]:
+   var pose:Image=front if offset==0 else back
+   atlas.blit_rect(pose,Rect2i(0,0,64,47),Vector2i(j*64,offset-gait))
+   for side in 2:
+    var step:=2 if gait and j==side*2 else 0
+    atlas.blit_rect(pose,Rect2i(side*32,47,32,17),Vector2i(j*64+side*32,offset+47-step))
+ return atlas
+
 func style_for(profile:int,portrait_id:=-1):
- var id:int=profile%30
+ var id:=posmod(profile,30)
  var row:=floori(first_frame/16.)
  var key:=Vector3i(id,row,portrait_id)
  new_face=portrait_id
  if not looks.has(key):
-  if not locals:
-   locals=RESIDENTS.get_image()
-   portraits=STUDY.get_image()
-   backs=SHEET.get_image()
-  var atlas:=Image.create(256,256,false,Image.FORMAT_RGBA8)
-  for j in 4:
-   var front:=locals.get_region(Rect2i(16,id*92+26,64,64))
-   if portrait_id>=0:front=portraits.get_region(Rect2i(portrait_id*64,4+68*j,64,64))
-   var gait:=int(j==0 or j==2)
-   atlas.blit_rect(front,Rect2i(0,0,64,64),Vector2i(j*64,-gait))
-   var right:=locals.get_region(Rect2i(16+96*(1+2*j),id*92+26,64,64))
-   atlas.blit_rect(right,Rect2i(0,0,64,64),Vector2i(j*64,128))
-   right.flip_x()
-   atlas.blit_rect(right,Rect2i(0,0,64,64),Vector2i(j*64,64))
-   atlas.blit_rect(backs,Rect2i(j*64,row*256+192,64,64),Vector2i(j*64,192))
+  var atlas:=poses(id,portrait_id)
   var sheet:=AtlasTexture.new()
   sheet.atlas=ImageTexture.create_from_image(atlas)
   sheet.region=Rect2(0,0,256,256)
@@ -114,7 +151,7 @@ func _init(look: int, height: float) -> void:
  scale = Vector2.ONE*base_y
  offset.y = -27
  face(Vector2.DOWN)
- style_for([4,25,9,5,1,15,7,2][look],[0,1,2,-1,-1,3,-1,-1][look])
+ style_for(CAST[look],STUDY_ID[look])
 
 # Keep the resident's own head, shirt and sleeve. Fold the legs at the stool.
 var sitting:=0.

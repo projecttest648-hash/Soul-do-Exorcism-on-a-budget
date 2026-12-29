@@ -62,7 +62,8 @@ func setup(system):
 	if street:
 		shed=w.sidewalk(D.MARKET_SHED_X if w.kind=="palengke" else 247,-1,31)
 		var cart_x:=289 if w.kind in D.NEW_STREETS else 462
-		if w.kind=="hub":cart_x=275
+		if w.kind=="hub":cart_x=205
+		if w.kind=="apartment_map":cart_x=395
 		if w.kind=="palengke":cart_x=154
 		cart=w.sidewalk(cart_x,1,39)
 		shelter=Art.art(w,"shelter",shed,int(shed.y)-1)
@@ -188,9 +189,16 @@ func advance(dt):
 				var k=smoothstep(0,1,clampf((minute-(361 if sign_dir>0 else 900)-j*9)/80.0,0,1))
 				if sign_dir<0:k=1-k
 				var from_x=73 if j%2==0 else 620
-				p.position=w.sidewalk(lerpf(from_x,344,minf(1,k*1.12)), -1,30).lerp(Vector2(344,138),smoothstep(.89,1,k))
+				p.position=w.sidewalk(lerpf(from_x,344,minf(1,k*1.12)), -1,30).lerp(Vector2(344,154),smoothstep(.89,1,k))
 				p.modulate.a=1-smoothstep(.92,1,k)
 				sign_dir*=(1 if j%2==0 else -1)
+			# Keep children on the pavement, including both ends of the bridge.
+			if not w.free_at(p.position/S):
+				var adjusted=w.sidewalk(p.position.x,1 if family else -1,26)
+				if not w.free_at(adjusted/S):
+					p.hide()
+					continue
+				p.position=adjusted
 			p.z_index=int(p.position.y)
 			p.time=age
 			p.motion=0 if family and evacuation else sign_dir

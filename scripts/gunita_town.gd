@@ -67,24 +67,18 @@ func route(j,u):
 	var side=1 if south else -1
 	var stop_x=555 if south else 165
 	if w.kind=="apartment_map":
-		var door=g.expansion.community.HOMES.values()[j]+Vector2(0,18)
+		var door:Vector2=g.expansion.community.HOMES.values()[j]
+		var lane_x=door.x
 		var path=[door]
 		if south:
-			path.append(Vector2(332,346))
-			path.append(Vector2(339,279))
-		else:
-			if j==7:
-				path.append(Vector2(78,119))
-				path.append(Vector2(103,98))
-			if j==8:path.append(Vector2(598,117))
-			if j==8:path.append(Vector2(566,98))
-			path.append(Vector2(166,98))
-			path.append(w.sidewalk(stop_x+side*8*(j%3),side,31))
-			return path_at(path,u/.43)
-		path.append(w.sidewalk(343,side,31))
+			lane_x=316 if j==5 else 457
+			path.append(Vector2(lane_x,door.y+7))
+		path.append(w.sidewalk(lane_x,side,31))
 		var progress=u/.43
-		if progress<.62:return path_at(path,progress/.62)
-		return w.sidewalk(lerpf(343,stop_x+side*8*(j%3),clampf((progress-.62)/.38,0,1)),side,31)
+		var approach=.65 if south else .13
+		if progress<approach:return path_at(path,progress/approach)
+		var x=lerpf(lane_x,stop_x+side*8*(j%3),clampf((progress-approach)/(1.-approach),0,1))
+		return w.sidewalk(x,side,31)
 	return w.sidewalk(lerpf(stop_x,DEST[j],clampf((u-.74)/.26,0,1)),side,31)
 
 # One outbound and one return ticket per resident, kept across map changes.
@@ -116,7 +110,7 @@ func routines():
 		if mats.is_empty():
 			for j in 2:
 				var mat=Banig.new()
-				mat.position=w.home_plan.point(Vector2(202,193 if j==0 else 263))
+				mat.position=w.home_plan.mat_position(j==0)
 				mat.scale.x=-1 if w.home_plan.mirrored else 1
 				mat.z_index=10
 				w.add_child(mat)

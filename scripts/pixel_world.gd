@@ -535,6 +535,7 @@ func road(curve: Curve2D, width: float) -> void:
 		field_polygon(surface,ASPHALT,-23)
 	var length := int(curve.get_baked_length())
 	for distance in range(16,length-14,34):
+		if absf(curve.sample_baked(distance+6).x-344)<32:continue
 		ground_line(curve.sample_baked(distance),curve.sample_baked(distance+12),1.25,Color("#dbbf84cd"),-22)
 	for distance in range(18,length-5,17):
 		var point := curve.sample_baked(distance)

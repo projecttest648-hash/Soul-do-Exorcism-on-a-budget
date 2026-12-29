@@ -144,7 +144,7 @@ func setup(parent):
 		q.lanes.append([obj,0.0,0.0,0.0,false,gear,HALF_WIDTH[MODEL[i]]])
 	for side in 2:
 		var x=PICKUP[side]
-		var stop=walker(6+side,Vector2(x-29 if side==0 else x+28,w.street_y(x)+(27 if side else -27)))
+		var stop=walker(6+side,w.sidewalk(x-29 if side==0 else x+28,1 if side else -1))
 		stop.face(Vector2.UP if side else Vector2.DOWN)
 		var hand=Hail.new()
 		hand.name="Hail"
@@ -152,11 +152,11 @@ func setup(parent):
 		waiting.append(stop)
 		var sig=Stoplight.new()
 		x=395.0 if side else 299.0
-		sig.position=Vector2(x,w.street_y(x)+(29 if side else -26))
+		sig.position=w.sidewalk(x,1 if side else -1)
 		sig.z_index=int(sig.position.y)
 		w.add_child(sig)
 		signals.append(sig)
-	officer=walker(1,Vector2(427,w.street_y(427)+28))
+	officer=walker(1,w.sidewalk(427,1))
 	officer.face(Vector2.DOWN)
 	var coat=Warden.new()
 	coat.name="Uniform"
@@ -486,8 +486,8 @@ func drive(i:int,dt:float,player:Vector2):
 	a[5].roll(travel*(-1 if vehicle.flip_h else 1)*dir,dt,g.time_button.is_night,braking)
 
 func _draw():
-	for x in [303,396]:
-		draw_rect(Rect2(x,w.street_y(x)-19,2,38),Color("#e9dcc1b5"))
+	# Isidro streets already have the crossing painted into the pavement.
+	if w.kind in ["hub","apartment_map"]:return
 	# Keep the paint horizontal even where the street curves.
 	var middle=round(w.street_y(344))
 	for i in 6:

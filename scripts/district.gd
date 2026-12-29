@@ -115,6 +115,7 @@ class RideStrip extends Control:
 
 var game
 const Wild=preload("res://scripts/balete.gd")
+var trail_east:=false
 var trail_origin:="apartment_map"
 var jobs:={}
 var tracked:=""
@@ -124,6 +125,7 @@ func say(tl:String,en:String) -> String:
 	return en if TranslationServer.get_locale().begins_with("en") else tl
 
 func reset() -> void:
+	trail_east=false
 	trail_origin="apartment_map"
 	tracked=""
 	jobs={"books":0,"tape":0}
@@ -133,7 +135,7 @@ func _init() -> void:
 
 func save_state() -> Dictionary:
 	var id:String=game.world.kind if is_instance_valid(game.world) else ""
-	return {"zone":id if D.extra(id) or id in Wild.IDS else "","trail_origin":trail_origin,"x":game.pos.x,"y":game.pos.y,"jobs":jobs,"tracked":tracked}
+	return {"zone":id if D.extra(id) or id in Wild.IDS else "","trail_origin":trail_origin,"trail_east":trail_east,"x":game.pos.x,"y":game.pos.y,"jobs":jobs,"tracked":tracked}
 
 func restore(state) -> bool:
 	reset()
@@ -147,6 +149,7 @@ func restore(state) -> bool:
 	if jobs.has(task) and jobs[task]<2: tracked=task
 	var key:=str(state.get("zone",""))
 	if (not D.extra(key) and key not in Wild.IDS) or game.mission.teaser_pending: return false
+	trail_east=state.get("trail_east",false)==true
 	if state.get("trail_origin")=="hub": trail_origin="hub"
 	var feet:=Vector2(float(state.get("x",50)),float(state.get("y",52)))*SCALE
 	# An older save may have been made on what is now the staff side.
@@ -218,20 +221,22 @@ func cross_trail(next:Vector2,dy:float) -> bool:
 	if key not in Wild.GATES:return false
 	var north:=dy<0 and at.y<30
 	if not north and not (dy>0 and at.y>=368): return false
-	var gate:int=Wild.GATES[key][0 if north else 1]
-	if absf(at.x-gate)>(15 if key=="hub" and north else 22): return false
+	var gate=Wild.gate_at(key,at.x,north)
+	if gate<0:return false
 	# The edge has to be reachable on foot, including the iron gate.
 	if not game.world.free_at(Vector2(at.x,30.3 if north else 367.7)/SCALE): return false
 	if key in ["hub","apartment_map"]:
 		trail_origin=key
-		if north: arrive("uwakan",Vector2(335,348))
-		else: arrive("eresa",Vector2(203,52))
+		if north:
+			trail_east=gate==Wild.EAST_TRAIL
+			arrive("uwakan",Vector2(338,348))
+		else: arrive("eresa",Vector2(Wild.GATES.eresa[0],52))
 	elif key=="uwakan":
 		if north: arrive("eresa",Vector2(344,346))
-		else: arrive(trail_origin,Vector2(Wild.GATES[trail_origin][0],52))
+		else: arrive(trail_origin,Vector2(Wild.EAST_TRAIL if trail_east else Wild.GATES[trail_origin][0],52))
 	else:
 		if north: arrive(trail_origin,Vector2(Wild.GATES[trail_origin][1],345))
-		else: arrive("uwakan",Vector2(357,57))
+		else: arrive("uwakan",Vector2(410,57))
 	return true
 
 func trail_hint(at:Vector2) -> String:
@@ -239,7 +244,7 @@ func trail_hint(at:Vector2) -> String:
 	if id not in Wild.GATES or id=="eresa_hall": return ""
 	var north:=at.y<77
 	if not north and at.y<323: return ""
-	if absf(at.x-Wild.GATES[id][0 if north else 1])>29: return ""
+	if Wild.gate_at(id,at.x,north)<0: return ""
 	var dest:="uwakan" if north else "eresa"
 	if id=="uwakan": dest="eresa" if north else trail_origin
 	elif id=="eresa": dest=trail_origin if north else "uwakan"

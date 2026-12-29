@@ -8,7 +8,7 @@ const Story = preload("res://scripts/story_data.gd")
 const GOLD := Color("#ffcf72")
 const MINT := Color("#82f1d3")
 const INK := Color("#0b1d26")
-const HUB := {"store":Vector2(168,168),"hall":Vector2(344,168),"hardware":Vector2(552,168),"junk":Vector2(168,302),"home":Vector2(344,302),"court":Vector2(558,305)}
+const HUB = World.Isidro.KANTO
 const NAMES := {"rivera":"Rivera","santos":"Santos","reyes":"Reyes","navarro":"Navarro","dizon":"Dizon","flores":"Flores","marin":"Marin","agbay":"Agbay","lim":"Lim","store":"Tindahan ni Nena","hall":"Barangay Hall","hardware":"Hardware","junk":"Junk Shop","home":"Daan pauwi","court":"Barangay Court"}
 const BUILDINGS := {"store":0,"hall":1,"hardware":2,"junk":3,"home":4,"apartment":4,"maya_home":5}
 const HOUSES := {"rivera":2,"santos":0,"reyes":7,"navarro":5,"dizon":1,"flores":4,"marin":6,"agbay":5,"lim":5,"albularyo_home":6,"driver_home":4,"nico_home":7}
@@ -194,16 +194,22 @@ func ground() -> void:
 	if region in ["island","bank","pier"] and game.world.kind==region:
 		var timber=Color("bc9164")
 		draw_rect(Rect2(Vector2.ZERO,size),Color("345840"))
-		var edge=158 if region=="island" else 102
-		pad(Rect2(0,0,688,edge),Color("215e73"))
-		pad(Rect2(0,edge-8,688,8),Color("52a9a5"))
-		pad(Rect2(325,edge,38,384-edge),Color("aa895e"))
-		if region=="pier":pad(Rect2(112,101,463,238),timber)
-		elif region=="island":pad(Rect2(61,210,566,27),Color("aa895e"))
-		else:pad(Rect2(89,104,510,54),Color("9f987c"))
+		if region=="island":
+			pad(Rect2(0,0,688,132),Color("215e73"))
+			pad(Rect2(0,132,688,8),Color("52a9a5"))
+			pad(Rect2(317,44,56,131),timber)
+			route([Vector2(344,165),Vector2(300,243),Vector2(360,290),Vector2(344,384)],48,timber)
+		else:
+			pad(Rect2(0,0,688,384),Color("215e73"))
+			if region=="pier":
+				pad(Rect2(50,145,588,175),timber)
+				pad(Rect2(279,320,130,64),timber)
+			else:
+				pad(Rect2(0,186,688,75),timber)
+				pad(Rect2(217,261,253,123),timber)
 		for walkway in game.world.water_decks:pad(walkway,timber)
 		for rect in game.world.solids:
-			if rect.size.x<18:continue
+			if rect.size.x<18 or rect.end.y>=348:continue
 			pad(rect.grow(2),INK)
 			pad(rect,Color("d9b17a"))
 		return
@@ -250,20 +256,16 @@ func ground() -> void:
 		for x in [126,556]:pad(Rect2(x-30,280,60,16),Color("809c93"))
 	elif region in D.DOORS:
 		route([Vector2(71,280),Vector2(333,343),Vector2(585,275)],41,Color("#927c5c"))
-	elif homes:
-		route([Vector2(344,0),Vector2(341,384)],28,Color("#8e8261"))
-		route([Vector2(90,83),Vector2(345,78),Vector2(582,93)],14,Color("#826e4d"))
-		route([Vector2(240,339),Vector2(343,297),Vector2(450,340)],23,Color("#907b55"))
-		draw_circle(pos(Vector2(608,301)),size.x*0.07,Color("#235770"))
 	else:
-		if region=="hub":
-			route([Vector2(210,0),Vector2(210,70),Vector2(245,112),Vector2(234,189)],23,Color("#867656"))
-			route([Vector2(331,338),Vector2(339,386)],33,Color("#867656"))
-		route([Vector2(24,280),Vector2(136,302),Vector2(331,338),Vector2(440,298),Vector2(427,198)],32,Color("#867656"))
-		route([Vector2(676,230),Vector2(659,315),Vector2(683,395)],58,Color("#236375"))
-		court(Rect2(491,241,128,57))
+		for x in [World.Wild.GATES[region][0],World.Wild.EAST_TRAIL]:
+			route([Vector2(x,0),Vector2(x,189)],25,Color("#867656"))
+		route([Vector2(344,210),Vector2(344,384)],33,Color("#867656"))
+		route([Vector2(24,315),Vector2(136,342),Vector2(331,353),Vector2(438,329)],24,Color("#927c5c"))
+		if homes:route([Vector2(438,329),Vector2(557,343),Vector2(674,328)],21,Color("#927c5c"))
+		else:court(Rect2(468,275,186,83))
 	if region in D.EXTENDED:outskirts_ground()
 	var street: Array=[Vector2(-12,207),Vector2(155,196),Vector2(292,205),Vector2(440,194),Vector2(715,203)]
+	if homes or region=="hub":street=[Vector2(-12,195),Vector2(204,195),Vector2(344,201),Vector2(488,195),Vector2(715,195)]
 	route(street,62,Color("#7b8374"))
 	route(street,43,Color("#434e50"))
 	for i in range(street.size()-1):
@@ -280,7 +282,7 @@ func ground() -> void:
 			var x:=20+((i*53)%655)
 			var y:=32+((i*37)%36) if i%2==0 else 367+(i%3)*6
 			if homes and x in range(132,246) and y<100: continue
-			if region in World.Wild.GATES and absf(x-World.Wild.GATES[region][0 if y<100 else 1])<30:continue
+			if region in World.Wild.GATES and World.Wild.gate_at(region,x,y<100)>=0:continue
 			var at:=pos(Vector2(x,y))
 			var k:=(34+(i%5)*4)*size.x/559.0
 			draw_texture_rect(sprites.tree,Rect2(at-Vector2(k*0.5,k*0.83),Vector2(k,k)),false,Color("#bed6b5"))
@@ -302,7 +304,8 @@ func place_icon(key: String) -> void:
 	var at:=pos(points[key])
 	var closed:bool=region=="apartment_map" and key!=game.origin().room and key not in game.expansion.community.HOMES
 	var home:bool=region=="apartment_map" and key==game.origin().room
-	var height:=size.x*(0.14 if region=="hub" else 0.12)
+	var family:bool=region=="apartment_map" and key in game.expansion.community.HOMES
+	var height:=size.x*(0.14 if region=="hub" else (.052 if family else .12))
 	var c:=at-Vector2(0,height*0.45)
 	var rect:=Rect2(at-Vector2(height*0.5,height),Vector2.ONE*height)
 	if selected==key:
@@ -319,6 +322,7 @@ func place_icon(key: String) -> void:
 	var font:=get_theme_font("font","Label")
 	var w:=font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+16
 	var origin:=Vector2(clampf(at.x-w/2,4,size.x-w-4),minf(at.y+1,size.y-24))
+	if family:origin.y-=54 if points[key].x<645 else 26
 	draw_rect(Rect2(origin+Vector2(0,2),Vector2(w,21)),Color("071218b0"))
 	draw_rect(Rect2(origin,Vector2(w,21)),INK)
 	draw_rect(Rect2(origin,Vector2(w,21)),GOLD if selected==key else Color("517667"),false,1)
@@ -373,29 +377,26 @@ func _draw() -> void:
 			var path_color:=Color("768e91")
 			if region=="uwakan":
 				draw_rect(Rect2(Vector2.ZERO,size),Color("173932"))
-				route([Vector2(0,283),Vector2(74,289),Vector2(202,269),Vector2(319,278),Vector2(450,263),Vector2(610,285),Vector2(688,270)],40,Color("357788"))
-				pad(Rect2(90,42,82,53),Color("95704e"))
-				pad(Rect2(538,44,108,53),Color("95704e"))
+				pad(Rect2(95,75,164,100),Color("95704e"))
+				pad(Rect2(481,29,138,105),Color("95704e"))
 				path_color=Color("b69362")
 			elif region=="eresa":
 				draw_rect(Rect2(Vector2.ZERO,size),Color("263937"))
-				pad(Rect2(299,51,266,110),Color("864f42"))
-				pad(Rect2(307,115,250,53),Color("74685f"))
-				pad(Rect2(405,94,54,75),Color("422c2b"))
-				pad(Rect2(53,56,107,55),Color("835e42"))
-				for x in [0,383]:pad(Rect2(x,300,305,9),Color("b4a38c"))
+				pad(Rect2(183,45,319,146),Color("74685f"))
+				pad(Rect2(182,33,322,60),Color("864f42"))
+				pad(Rect2(309,126,70,66),Color("422c2b"))
+				pad(Rect2(35,54,116,94),Color("835e42"))
+				for x in [0,388]:pad(Rect2(x,291,300,9),Color("b4a38c"))
 				path_color=Color("a89a85")
 			for line in wild.tracks:
 				route(Array(line[1]),2*sqrt(line[0]),path_color)
-			if region=="uwakan":
-				route([Vector2(335,242),Vector2(313,302)],49,Color("e6b574"))
 			if region=="eresa":
 				var lawn:=PackedVector2Array()
 				for p in World.Wild.COURT:lawn.append(pos(p))
 				draw_colored_polygon(lawn,path_color)
-				pad(Rect2(402,177,62,54),path_color)
+				pad(Rect2(313,192,62,30),path_color)
 			if region=="eresa_hall":
-				pad(Rect2(58,146,572,183),path_color)
+				pad(Rect2(58,146,572,158),path_color)
 				pad(Rect2(306,104,76,268),Color("99725f"))
 			elif region=="eresa_landing":
 				pad(Rect2(44,147,600,146),path_color)
@@ -414,10 +415,8 @@ func _draw() -> void:
 			if wild.in_manor():
 				for footprint in wild.interior_feet:pad(footprint,Color("554347"))
 		else:
-			if wild.in_manor():
-				for y in [0,384]:
-					draw_texture_rect_region(wild.scenery.texture,Rect2(Vector2.ZERO,size),Rect2(0,y,688,384))
-			else:draw_texture_rect(wild.scenery.texture,Rect2(Vector2.ZERO,size),false)
+			draw_texture_rect(wild.scenery.texture,Rect2(Vector2.ZERO,size),false)
+			if region=="eresa":route([Vector2(521,0),Vector2(520,129),Vector2(535,180)],29,Color("46444a"))
 			if wild.area=="eresa_hall" and game.vigil.estate.open() and game.vigil.estate.x.n>=6:diamond(pos(Vector2(290,150)),7,MINT)
 			for key in wild.points:
 				var point:=pos(wild.points[key])
@@ -464,10 +463,10 @@ func _draw() -> void:
 		draw_circle(stop,r+2,INK)
 		draw_circle(stop,r,Color("#ff9366"))
 	if region in World.Wild.GATES:
-		for i in 2:
-			var gate:int=World.Wild.GATES[region][i]
+		for i in (3 if region in ["hub","apartment_map"] else 2):
+			var gate:int=World.Wild.EAST_TRAIL if i==2 else World.Wild.GATES[region][i]
 			if gate<0:continue
-			var mark:=pos(Vector2(gate,15 if i==0 else 369))
+			var mark:=pos(Vector2(gate,369 if i==1 else 15))
 			diamond(mark,5 if compact else 10,INK)
 			diamond(mark,3 if compact else 7,GOLD)
 	if target.is_finite():

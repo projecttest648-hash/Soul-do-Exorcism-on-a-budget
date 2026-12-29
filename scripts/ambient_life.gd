@@ -67,11 +67,11 @@ func populate(area: String, map, trees: Array[Sprite2D]) -> void:
 	rng.randomize()
 	match area:
 		"hub":
-			walker(2,[Vector2(192,330),Vector2(207,351),Vector2(313,357),Vector2(350,350)])
-			walker(3,[Vector2(242,252),Vector2(263,232),Vector2(281,224),Vector2(303,224)])
+			walker(2,[Vector2(193,335),Vector2(205,357),Vector2(316,358),Vector2(352,347)])
+			walker(3,[Vector2(331,250),Vector2(342,268),Vector2(351,308),Vector2(368,330)])
 		"apartment_map":
-			walker(2,[Vector2(209,257),Vector2(223,289),Vector2(236,313)])
-			walker(3,[Vector2(382,310),Vector2(398,340),Vector2(405,355)])
+			walker(2,[Vector2(310,262),Vector2(333,293),Vector2(355,319)])
+			walker(3,[Vector2(421,257),Vector2(427,290),Vector2(451,321)])
 		"court":
 			walker(3,[Vector2(169,343),Vector2(207,345),Vector2(259,342)])
 		"title":
@@ -107,12 +107,11 @@ func sync_hour(hour: int, speaker: int) -> void:
 	if hour<6 or hour>=18: return
 	match world.kind:
 		"hub":
-			sitter(hour%2,Vector2(461,303))
-			if hour%3!=0: sitter(1-hour%2,Vector2(479,303))
-			conversation([Vector2(298,158),Vector2(397,299),Vector2(523,158)][hour%3])
+			sitter(hour%2,Vector2(205,146))
+			conversation([Vector2(298,158),Vector2(339,310),Vector2(523,158)][hour%3])
 			if hour<9 or hour>=15: play_ball_game(Vector2(393,346),Vector2(441,346))
 		"apartment_map":
-			if hour%3!=0: sitter(hour%2,Vector2(462,245))
+			if hour%3!=0: sitter(hour%2,Vector2(477,144))
 			conversation([Vector2(512,157),Vector2(188,155),Vector2(359,258)][hour%3])
 			if hour<10 or hour>=14: play_ball_game(Vector2(351,347),Vector2(393,347))
 		"court":
@@ -202,6 +201,9 @@ func update_walker(w: Walker, delta: float) -> void:
 	var target := w.route[w.target]
 	var before := w.sprite.position
 	var after := before.move_toward(target,w.speed*delta)
+	if not world.free_at(after/Vector2(6.88,3.84)):
+		w.rest=.45
+		return
 	w.sprite.position = after
 	w.sprite.z_index = int(after.y)
 	w.shadow.position = after
@@ -223,9 +225,11 @@ func update_walker(w: Walker, delta: float) -> void:
 	w.sprite.offset.y = w.offsets[frame]
 
 func sitter(id: int, point: Vector2) -> void:
-	idle(id,point,0.45,world.adult_height()*18.0/26.0)
+	idle(id,point,0.45,world.adult_height())
 
 func conversation(point: Vector2) -> void:
+	for i in 2:
+		if not world.free_at((point+Vector2(i*17,i))/Vector2(6.88,3.84)):return
 	for i in range(2):
 		var profile := (first_speaker+i)%Townsfolk.NEIGHBORS.size()
 		var speaker := HumanWalk.new(Townsfolk.NEIGHBORS[profile][1],world.adult_height())
@@ -244,9 +248,12 @@ func conversation(point: Vector2) -> void:
 
 func idle(id: int, point: Vector2, movement: float, height := 0.0) -> void:
 	var resident := Idle.new()
-	resident.sprite = world.figure(SOCIAL,id,point,height)
-	resident.sprite.name = "AmbientNeighbor"
-	resident.sprite.reparent(self,false)
+	var guest=HumanWalk.new(HumanWalk.Look.PEDESTRIAN+id,height)
+	guest.position=point
+	guest.name="AmbientNeighbor"
+	add_child(guest)
+	guest.sit(1.,1 if id==0 else -1,true)
+	resident.sprite=guest
 	resident.sprite.z_index = int(point.y)+1
 	resident.home = point
 	resident.phase = rng.randf_range(0.0,TAU)

@@ -194,7 +194,7 @@ func here():
 func waypoint(w):
 	var room=D.ROOMS[index()]
 	if room==w.area:return w.points[D.ORDER[index()]]
-	if w.area=="uwakan":return Vector2(354,48)
+	if w.area=="uwakan":return Vector2(w.GATES.uwakan[0],38)
 	if w.area=="eresa":return Vector2(344,346) if room=="uwakan" else w.points.manor
 	if w.area=="eresa_hall":return w.points.outside if room in ["uwakan","eresa"] else w.points.stairs
 	if w.area=="eresa_landing":return w.points.get(room,w.points.downstairs)

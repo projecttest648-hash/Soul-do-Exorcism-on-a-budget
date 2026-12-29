@@ -7,28 +7,28 @@ const Light = preload("res://scripts/balete_light.gdshader")
 const TrailLight = preload("res://scripts/landas.gdshader")
 # Locations on the upstairs back wall, measured in the same 688 x 384 space as feet.
 const DOORS = {
-	"eresa_suite":Vector2(109,148), "eresa_nursery":Vector2(257,148),
-	"eresa_library":Vector2(433,148), "eresa_chapel":Vector2(582,148)
+	"eresa_suite":Vector2(109,148), "eresa_nursery":Vector2(234,148),
+	"eresa_library":Vector2(454,148), "eresa_chapel":Vector2(582,148)
 }
 # Fixture footprints, approach points and the minimap share room coordinates.
 const ROOM_FLOOR := Rect2(63,132,562,210)
 const ROOM_EXIT := Rect2(321,342,46,26)
 const ROOMS = {
 	"eresa_suite":{
-		"fixtures":[Rect2(174,121,131,29),Rect2(212,141,60,20),Rect2(478,120,78,23)],
-		"clues":{"pillow":Vector2(241,163),"vanity":Vector2(515,145)},
+		"fixtures":[Rect2(151,100,82,107),Rect2(104,146,32,29),Rect2(371,78,51,69),Rect2(484,99,74,79),Rect2(505,170,26,31)],
+		"clues":{"pillow":Vector2(244,155),"vanity":Vector2(546,189)},
 		"echoes":[Vector2(365,198),Vector2(534,180),Vector2(137,284)]},
 	"eresa_nursery":{
-		"fixtures":[Rect2(144,116,76,27),Rect2(459,118,64,18),Rect2(514,120,59,23)],
+		"fixtures":[Rect2(88,92,48,79),Rect2(459,118,64,18),Rect2(557,120,35,32)],
 		"clues":{"cradle":Vector2(180,145),"horse":Vector2(490,138)},
 		"echoes":[Vector2(310,197),Vector2(196,180),Vector2(480,216)]},
 	"eresa_library":{
-		"fixtures":[Rect2(115,113,96,20),Rect2(147,128,40,18),Rect2(502,111,52,24)],
-		"clues":{"ledger":Vector2(165,148),"globe":Vector2(528,137)},
+		"fixtures":[Rect2(119,128,117,55),Rect2(181,170,27,28),Rect2(484,150,53,27),Rect2(395,116,29,38)],
+		"clues":{"ledger":Vector2(155,190),"globe":Vector2(516,185)},
 		"echoes":[Vector2(408,208),Vector2(186,184),Vector2(551,227)]},
 	"eresa_chapel":{
-		"fixtures":[Rect2(47,126,38,105),Rect2(603,126,39,105),Rect2(266,115,156,23)],
-		"clues":{"altar":Vector2(345,140),"pew":Vector2(145,209)},
+		"fixtures":[Rect2(47,126,38,105),Rect2(603,126,39,105),Rect2(266,115,156,55)],
+		"clues":{"altar":Vector2(345,174),"pew":Vector2(145,218)},
 		"echoes":[Vector2(343,183),Vector2(115,219),Vector2(552,217)]}
 }
 const IDS = ["uwakan", "eresa", "eresa_hall", "eresa_landing", "eresa_suite", "eresa_nursery", "eresa_library", "eresa_chapel"]
@@ -44,13 +44,16 @@ const NAMES = {
 }
 const SIZE := Vector2(688,384)
 const GATES = {
-	"apartment_map":[344,339], "hub":[210,335],
-	"uwakan":[338,336], "eresa":[205,344], "eresa_hall":[-100,344]
+	"apartment_map":[220,339], "hub":[223,341],
+	"uwakan":[416,341], "eresa":[521,344], "eresa_hall":[-100,344]
 }
-const SPAWN = {"uwakan":Vector2(343,180), "eresa":Vector2(343,245), "eresa_hall":Vector2(344,290)}
-const COURT = [Vector2(177,191),Vector2(233,204),Vector2(274,200),Vector2(350,219),
-	Vector2(390,201),Vector2(484,209),Vector2(541,194),Vector2(545,231),
-	Vector2(471,261),Vector2(445,282),Vector2(271,284),Vector2(221,263)]
+const SPAWN = {"uwakan":Vector2(377,180), "eresa":Vector2(343,245), "eresa_hall":Vector2(344,290)}
+const COURT = [Vector2(316,205),Vector2(373,205),Vector2(372,269),Vector2(316,269)]
+const EAST_TRAIL = 450
+static func gate_at(key:String, x:float, north:bool) -> int:
+	if north and key in ["hub","apartment_map"] and absf(x-EAST_TRAIL)<=23:return EAST_TRAIL
+	var gate:int=GATES[key][0 if north else 1]
+	return gate if absf(x-gate)<=25 else -1
 const CLUES = {
 	"cellar":["Buksan ang lagusan","Open the cellar hatch"],
 	"bed":["Magtago sa ilalim ng kama","Hide under the bed"],
@@ -253,20 +256,25 @@ func setup(world, key:String):
 	add_child(scenery)
 	match key:
 		"uwakan":
-			path(19,[Vector2(322,384),Vector2(340,339),Vector2(313,302),Vector2(335,242),Vector2(344,222),Vector2(342,180),Vector2(330,147),Vector2(340,126),Vector2(321,94),Vector2(363,53),Vector2(335,34),Vector2(352,0)])
-			path(17,[Vector2(344,180),Vector2(235,182),Vector2(127,169),Vector2(89,147),Vector2(118,119),Vector2(128,111)])
-			path(17,[Vector2(344,180),Vector2(499,188),Vector2(552,180),Vector2(604,155),Vector2(580,134),Vector2(593,110)])
-			points = {"bell":Vector2(131,108),"book":Vector2(593,104)}
-			perches = [Vector2(57,51),Vector2(273,55),Vector2(487,48),Vector2(651,80),Vector2(83,187),Vector2(219,278),Vector2(533,329),Vector2(566,192)]
-			echoes = [Vector2(326,264),Vector2(227,182),Vector2(499,188),Vector2(336,116),Vector2(583,141),Vector2(105,135)]
+			path(28,[Vector2(344,384),Vector2(330,310),Vector2(341,265),Vector2(368,228),Vector2(378,177),Vector2(390,120),Vector2(410,60),Vector2(416,0)])
+			path(15,[Vector2(368,227),Vector2(280,207),Vector2(222,203),Vector2(182,193),Vector2(182,186)])
+			path(16,[Vector2(375,231),Vector2(450,206),Vector2(510,163),Vector2(548,154),Vector2(548,148)])
+			points = {"bell":Vector2(182,188),"book":Vector2(548,148)}
+			perches = [Vector2(73,87),Vector2(293,96),Vector2(495,44),Vector2(643,131),Vector2(96,212),Vector2(204,281),Vector2(478,257),Vector2(570,184)]
+			echoes = [Vector2(345,264),Vector2(227,202),Vector2(499,171),Vector2(391,116),Vector2(547,154),Vector2(182,193)]
 		"eresa":
-			path(17,[Vector2(220,0),Vector2(204,45),Vector2(197,104),Vector2(166,156),Vector2(234,216),Vector2(343,270),Vector2(344,384)])
-			path(14,[Vector2(166,156),Vector2(119,127)])
-			points = {"hut":Vector2(116,120),"manor":Vector2(432,181)}
-			perches = [Vector2(31,65),Vector2(229,75),Vector2(597,70),Vector2(658,86),Vector2(143,198),Vector2(30,197),Vector2(597,216)]
-			echoes = [Vector2(176,139),Vector2(432,193),Vector2(344,284),Vector2(232,218),Vector2(508,223)]
+			path(24,[Vector2(344,384),Vector2(344,206)])
+			path(15,[Vector2(335,266),Vector2(242,238),Vector2(151,213),Vector2(106,161)])
+			path(16,[Vector2(350,260),Vector2(476,226),Vector2(535,180),Vector2(520,129),Vector2(521,0)])
+			var link=Node2D.new()
+			link.z_index=-29
+			link.draw.connect(draw_link.bind(link))
+			add_child(link)
+			points = {"hut":Vector2(106,160),"manor":Vector2(344,209)}
+			perches = [Vector2(31,65),Vector2(188,48),Vector2(597,70),Vector2(658,86),Vector2(143,198),Vector2(30,197),Vector2(597,216)]
+			echoes = [Vector2(125,184),Vector2(344,211),Vector2(344,284),Vector2(232,236),Vector2(508,201)]
 		"eresa_hall":
-			points = {"outside":Vector2(344,362),"piano":Vector2(190,150),"glass":Vector2(465,145),"clock":Vector2(520,143),"stairs":Vector2(344,105)}
+			points = {"outside":Vector2(344,362),"piano":Vector2(164,161),"glass":Vector2(480,159),"clock":Vector2(559,149),"stairs":Vector2(344,105)}
 			echoes = [Vector2(344,225),Vector2(462,157),Vector2(190,166),Vector2(344,127),Vector2(532,265)]
 		"eresa_landing":
 			points = DOORS.duplicate()
@@ -297,28 +305,22 @@ func setup(world, key:String):
 	add_child(spirit)
 	z_index = 1
 
-# Bottom half of the same sheet holds furniture silhouettes, in room coordinates.
+# Occluding furniture is sampled at its actual position in each room.
 # Each footprint defines collision, minimap location and the sprite's sorting row.
 const FURNITURE = {
-	"eresa_hall":[Rect2(104,229,122,17),Rect2(231,232,42,17),Rect2(438,229,122,17),Rect2(383,232,42,17)],
-	"eresa_landing":[Rect2(74,249,79,21),Rect2(549,251,60,19)],
-	"eresa_suite":[Rect2(120,235,95,20),Rect2(434,294,117,19),Rect2(562,296,42,17)],
-	"eresa_nursery":[Rect2(77,206,82,23),Rect2(525,208,64,18),Rect2(545,240,25,12)],
-	"eresa_library":[Rect2(120,293,126,21),Rect2(442,293,126,21),
-		Rect2(133,325,24,13),Rect2(209,325,24,13),Rect2(455,325,24,13),Rect2(531,325,24,13)],
-	"eresa_chapel":[Rect2(118,186,140,21),Rect2(430,186,140,21),Rect2(118,248,140,21),Rect2(430,248,140,21)]
+	"eresa_hall":[Rect2(114,228,116,27),Rect2(65,231,34,24),Rect2(459,228,116,27),Rect2(587,231,34,24),Rect2(146,165,27,18),Rect2(467,269,46,27)],
+	"eresa_landing":[Rect2(76,249,37,26),Rect2(574,249,38,26)],
+	"eresa_suite":[Rect2(435,264,117,25),Rect2(118,273,45,32)],
+	"eresa_nursery":[Rect2(86,148,52,23),Rect2(128,217,111,26)],
+	"eresa_library":[Rect2(119,150,117,33),Rect2(493,270,44,36)],
+	"eresa_chapel":[Rect2(111,182,126,26),Rect2(449,182,126,26),Rect2(111,240,126,26),Rect2(487,251,44,31),Rect2(111,298,126,26),Rect2(449,298,126,26)]
 }
 var interior_feet:Array[Rect2]=[]
 func manor_fittings():
 	for foot:Rect2 in FURNITURE[area]:
 		interior_feet.append(foot)
 		get_parent().solids.append(foot)
-	# Group the chairs with each table to avoid overlapping texture regions.
 	var rows:Array=FURNITURE[area]
-	if area=="eresa_library":
-		rows=[Rect2(120,292,126,46),Rect2(442,292,126,46)]
-	elif area=="eresa_nursery":
-		rows=[rows[0],Rect2(525,206,64,46)]
 	for rect:Rect2 in rows:
 		var layer:=Sprite2D.new()
 		var bottom:=roundi(rect.end.y)
@@ -331,6 +333,43 @@ func manor_fittings():
 		layer.material=light
 		layer.z_index=bottom-1
 		get_parent().add_child(layer)
+
+# Extend the estate's broken stone lane up to the north boundary.
+func draw_link(link:Node2D):
+	var rng=RandomNumberGenerator.new()
+	rng.seed=234
+	for i in 45:
+		var y=i*4
+		var x=roundi(521+maxf(0,y-129)*.28)
+		for j in range(-5,6):
+			var alpha=clampf((180.-y)/19.,0.,1.)*(1.-pow(absf(j/5.3),3.))
+			var p=Vector2(x+4*j+rng.randi_range(-1,1),y)
+			link.draw_rect(Rect2(p,Vector2(5,5)),Color("31333a").lightened(rng.randf_range(.0,.063))*Color(1,1,1,alpha))
+			if rng.randf()<.35:link.draw_rect(Rect2(p,Vector2(2,1)),Color(.51,.5,.42,.38*alpha))
+
+# Follow the center trail through bends without swallowing deliberate left/right turns.
+func follow_bend(feet:Vector2,dy:float)->Vector2:
+	var straight:=feet+Vector2(0,dy)
+	if area!="uwakan":return straight
+	var nodes:PackedVector2Array=tracks[0][1]
+	for i in range(1,nodes.size()):
+		var a:=nodes[i-1]
+		var b:=nodes[i]
+		if straight.y>b.y and straight.y<=a.y:
+			var dx:=lerpf(a.x,b.x,inverse_lerp(a.y,b.y,straight.y))-feet.x
+			if absf(dx)>12. and absf(dx)<36.:
+				var step:=Vector2(clampf(dx,-absf(dy)*.85,absf(dy)*.85),dy).limit_length(absf(dy))
+				if walkable(feet+step):return feet+step
+			break
+	return straight
+
+func trail_step(feet:Vector2,dy:float)->Vector2:
+	if in_manor() or dy==0.:return feet
+	for side in [-1,1]:
+		for rise in [1.,.6,.3]:
+			var delta=Vector2(absf(dy)*side,dy*rise).limit_length(absf(dy))
+			if walkable(feet+delta) and walkable(feet+delta*.5):return feet+delta
+	return feet
 
 func walkable(p:Vector2) -> bool:
 	for rect in interior_feet:
@@ -346,19 +385,16 @@ func walkable(p:Vector2) -> bool:
 			if fixture.has_point(p):return false
 		return true
 	if area=="eresa_hall":
-		if Rect2(80,309,43,21).has_point(p) or Rect2(578,309,40,21).has_point(p):return false
-		if p.y>330: return absf(p.x-344)<30
+		if p.y>304: return absf(p.x-344)<39
 		if p.y<146 and absf(p.x-344)<39:return p.y>102
 		if p.y<146:return p.y>=142 and p.x>=434 and p.x<=560
-		return p.x>58 and p.x<630 and not Rect2(93,140,59,27).has_point(p) and not Rect2(578,184,64,49).has_point(p)
-	# A trail has rounded ends. Stop at the front steps, and keep the iron
-	# gates solid where they overlap the walkable courtyard.
-	if area=="uwakan" and (Rect2(86,22,90,84).has_point(p) or Rect2(544,20,98,84).has_point(p)):return false
+		return p.x>58 and p.x<630 and not Rect2(109,95,101,62).has_point(p) and not Rect2(455,118,50,37).has_point(p)
+	if area=="uwakan" and ((p.x<265 and p.y<182) or (p.x>479 and p.y<144)):return false
 	if area=="eresa":
-		if Rect2(60,32,96,87).has_point(p):return false
-		if p.y>=272 and (p.x<314 or p.x>374):return false
-		if p.y>=262 and p.y<272 and (absf(p.x-302)<11 or absf(p.x-386)<11):return false
-	if area=="eresa" and (Rect2(401,178,64,44).has_point(p) or Geometry2D.is_point_in_polygon(p,COURT)): return true
+		if p.x<160 and p.y<152:return false
+		if Rect2(181,0,322,193).has_point(p):return false
+		if p.y>=272 and (p.x<306 or p.x>383):return false
+		if Geometry2D.is_point_in_polygon(p,COURT):return true
 	for track in tracks:
 		var line:PackedVector2Array = track[1]
 		for i in range(1,line.size()):
@@ -370,8 +406,8 @@ func action_at(p:Vector2) -> String:
 		if watch.hiding!="":return "unhide"
 		if area=="eresa_hall" and estate.x.n>=6 and p.distance_to(Vector2(290,150))<26:return "cellar"
 		if area=="eresa_suite":
-			if p.distance_to(Vector2(590,144))<29:return "wardrobe"
-			if p.distance_to(Vector2(187,159))<23:return "bed"
+			if p.distance_to(Vector2(394,151))<29:return "wardrobe"
+			if p.distance_to(Vector2(187,213))<23:return "bed"
 		if watch.locked>0. and p.distance_to(Vector2(344,350))<34:return "barred"
 	if area=="eresa_hall" and p.y<134 and absf(p.x-344)<39:return "stairs"
 	if area=="eresa_landing" and p.y>302 and absf(p.x-344)<53:return "downstairs"
@@ -423,7 +459,7 @@ func interact(g, id:String):
 			g.facing=0
 			g.district.arrive("eresa_landing",DOORS[area]+Vector2(0,39))
 		"manor": g.district.arrive("eresa_hall",Vector2(344,319))
-		"outside": g.district.arrive("eresa",Vector2(432,211))
+		"outside": g.district.arrive("eresa",Vector2(344,226))
 		_:
 			if id in CLUES:
 				if g.vigil.estate.inspect(self,id):return

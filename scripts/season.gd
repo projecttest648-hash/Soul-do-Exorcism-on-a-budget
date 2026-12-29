@@ -36,6 +36,7 @@ func restore(data):
 		if x[k] is int:x[k]=int(data[k])
 		elif x[k] is float:x[k]=float(data[k])
 		elif typeof(x[k])==typeof(data[k]):x[k]=data[k]
+	x.weather=clampi(x.weather,-1,3)
 	x.skin=clampi(x.skin,0,4)
 	x.gender=clampi(x.gender,0,3)
 	x.bag_tint=clampi(x.bag_tint,0,3)
