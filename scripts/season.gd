@@ -495,9 +495,9 @@ func clue():
 	["Dalhin ang pelikula sa silong ng tulay.","Take the reel under the bridge."],
 	["Isauli ang rolyo kay Luz.","Return the reel to Luz."]][x.q3],0)
 func near(p):
-	if g.city.cases.active() and g.city.cases.at_stop() and p.distance_to(Vector2(344,218))<45:
+	if g.city.cases.in_range(p):
 		g.nearby="trail"
-		g.world.place_names.trail=t("Siyasatin","Inspect")
+		g.world.place_names.trail=t("Suriin ang bakas","Inspect the trace") if g.city.cases.at_mall() else t("Siyasatin","Inspect")
 		g.nearby_resident=null
 		return
 	var id=g.world.kind

@@ -135,7 +135,8 @@ func _init() -> void:
 
 func save_state() -> Dictionary:
 	var id:String=game.world.kind if is_instance_valid(game.world) else ""
-	return {"zone":id if D.extra(id) or id in Wild.IDS else "","trail_origin":trail_origin,"trail_east":trail_east,"x":game.pos.x,"y":game.pos.y,"jobs":jobs,"tracked":tracked}
+	var view:String=game.world.design.id if id in ["mall","convent","fair"] and game.world.design else ""
+	return {"view":view,"zone":id if D.extra(id) or id in Wild.IDS else "","trail_origin":trail_origin,"trail_east":trail_east,"x":game.pos.x,"y":game.pos.y,"jobs":jobs,"tracked":tracked}
 
 func restore(state) -> bool:
 	reset()
@@ -154,7 +155,8 @@ func restore(state) -> bool:
 	var feet:=Vector2(float(state.get("x",50)),float(state.get("y",52)))*SCALE
 	# An older save may have been made on what is now the staff side.
 	if key=="botika" and feet.y<Pharmacy.COUNTER.end.y:feet=Vector2(344,298)
-	arrive(key,feet)
+	var view=state.get("view","")
+	arrive(key,feet,view if view is String else "")
 	return true
 
 func label(id:String) -> String:
@@ -175,7 +177,7 @@ func label(id:String) -> String:
 	if id in D.ROOMS: return (id+"   ·   " if D.school_room(id) else "")+tr(D.ROOMS[id][0])
 	return tr(D.NAMES.get(id,id))
 
-func arrive(id:String,feet:Vector2) -> void:
+func arrive(id:String,feet:Vector2,view:="") -> void:
 	if id in ["hub","apartment_map"]:
 		game.pos=feet/SCALE
 		if id=="hub": game.hub_pos=game.pos
@@ -190,7 +192,7 @@ func arrive(id:String,feet:Vector2) -> void:
 		game.spawn_player()
 		game.mission.on_map()
 	else:
-		game.open_interior(id,feet/SCALE)
+		game.open_interior(id,feet/SCALE,view)
 	if not game.free_at(game.pos):
 		for offset in [Vector2(0,14),Vector2(-16,0),Vector2(18,0),Vector2(0,-16)]:
 			if game.free_at((feet+offset)/SCALE):
@@ -501,6 +503,11 @@ func task_contact() -> String:
 func route_point() -> Vector2:
 	var estate=game.vigil.estate
 	var here:String=game.world.kind
+	# An annex has a real exit even when it shares its map key with the destination.
+	if game.world.design and game.world.design.in_annex():
+		if here=="mall" and game.city.cases.at_mall() and game.world.design.id in game.world.Isidro.FLOORS:
+			return game.world.design.portals.floors
+		return game.world.exits.exit
 	if game.world.wild:
 		if estate.open() and not estate.resolved():return estate.waypoint(game.world.wild)
 		if here=="uwakan":return Vector2(Wild.GATES[here][1],366)

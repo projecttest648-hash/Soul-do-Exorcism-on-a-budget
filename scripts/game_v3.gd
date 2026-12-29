@@ -1104,6 +1104,8 @@ func open_interior(key: String,entry:=Vector2(50,78),view:="") -> void:
 	screen("interior")
 	build_world(key,view)
 	pos = entry if world.free_at(entry) else Vector2(50,78)
+	if key=="garage90" and not world.free_at(pos):
+		pos=world.Isidro.GARAGE_ENTRY/IndoorResidents.ROOM_SIZE
 	hud(district.label(key) if D.extra(key) else NAMES.get(key,origin().home))
 	resident_message = PanelContainer.new()
 	resident_message.mouse_filter = Control.MOUSE_FILTER_IGNORE

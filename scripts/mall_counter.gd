@@ -51,11 +51,19 @@ static func open(g,id:String):
 	var v=h.card(title+"    ·    Liwasan Mall    /    %dF"%(floor_index+1),"",698)
 	h.note(v,"₱%d     ·     "%g.coins+h.iv.carry_label())
 	if id in GOODS:
-		h.note(v,h.t("Sa Suplay sa Bag mapupunta ang binili mo.","Your purchases go to Supplies in your bag."))
+		var first:String=GOODS[id][0]
+		var group=g.kit.belong(first,first not in Inventory.STACKABLE)
+		h.note(v,"Bag    ·    "+g.kit.category_labels()[group])
+		var room:int=h.iv.capacity()-h.iv.load_weight()
+		if GOODS[id].any(func(key):return h.iv.weight(key)>room):
+			h.note(v,h.t("Kulang ang puwang sa bag. Gumamit o magbenta muna ng gamit.","Not enough room. Use or sell an item to free up space."))
 		for key in GOODS[id]:
 			var data=offer(g,key)
 			var line=data[0]+"   ₱%d    ·    "%data[1]+h.t("Nasa bag %d","In bag %d")%data[2]
-			h.btn(v,line,buy.bind(g,id,key),true,g.coins<data[1]).name="Buy_"+key
+			var heavy:bool=h.iv.weight(key)>room
+			line+="   ·   %.1f kg"%(h.iv.weight(key)*.1)
+			if heavy:line+=h.t("   Puno","   No space")
+			h.btn(v,line,buy.bind(g,id,key),true,heavy or g.coins<data[1]).name="Buy_"+key
 	elif id in MEALS:
 		var item=MEALS[id]
 		var gain=h.t("Busog +%d","Food +%d")%item[3]
@@ -94,10 +102,11 @@ static func buy(g,id:String,key:String):
 		bag[key]=int(bag.get(key,0))+1
 	g.coins-=cost
 	g.kit.unread=true
-	g.kit.category=0
+	g.kit.category=g.kit.belong(key,key not in Inventory.STACKABLE)
 	g.kit.bag_page=0
 	g.kit.chosen=key
 	g.gesture.perform("pay")
+	g.world.design.cast.sale()
 	g.life.save()
 	open(g,id)
 

@@ -40,6 +40,15 @@ func read(game):
 	if place=="" and target!="":place=g.district.label(target)
 	if place=="":place=t("Mga kaso","Cases")
 	if target!="" and target!=g.world.kind:via=waypoint()
+	if target=="mall" and code=="005":place="Liwasan Mall · 1F"
+	var venue=g.world.design
+	if venue and venue.in_annex() and target!="":
+		var step=t("Labasan","Exit")
+		if venue.id in venue.FLOORS and target=="mall" and code=="005":
+			step=t("Hagdan papuntang 1F","Stairs to 1F")
+		elif "_" in venue.id and g.world.kind=="mall":
+			step=t("Balik sa pasilyo","Back to hall")
+		via=venue.local_label(g)+"  ·  "+step
 	task=" ".join(task.replace("\n"," ").split(" ",false))
 
 func main_case():

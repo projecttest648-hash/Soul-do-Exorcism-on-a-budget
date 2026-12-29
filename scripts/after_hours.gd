@@ -34,7 +34,22 @@ func heading():
 	if progress()==18:return t("Ang huling sulat","The last letter")
 	return "%03d    "%(number()+5)+g.life.pair(TITLES[number()],0)
 func stop_id():return ENTRIES[progress()][0] if active() else ""
-func at_stop():return active() and g.world.kind==stop_id()
+func at_mall():
+	return active() and stop_id()=="mall" and g.world.kind=="mall"
+
+func at_stop():
+	return active() and g.world.kind==stop_id() and not (g.world.design and g.world.design.in_annex())
+
+func trace_point()->Vector2:
+	# Keep the trace and its interaction radius south of the 1F stairs.
+	return Vector2(344,266) if at_mall() else Vector2(344,218)
+
+func in_range(p:Vector2)->bool:
+	return at_stop() and p.distance_to(trace_point())<(34. if at_mall() else 45.)
+
+func hunt_allowed()->bool:
+	# Shops, ride booths and the cloister share their district with the lobby.
+	return not (g.world.design and g.world.design.in_annex())
 func objective():
 	if not active():return heading() if g.ext.x.q3>=10 else t("Tingnan ang mga kaso sa Q","Check cases in Q")
 	return ("%03d   /   "%(5+number()))+g.district.label(stop_id())+"    ·    "+(t("Gabi    [Z]","Night    [Z]") if progress()%3==1 else g.vigil.hint(15))
@@ -49,6 +64,7 @@ func tracker():
 	else:g.objective_label.text=objective()+"\n"+hint()
 func hint():
 	if not active():return ""
+	if progress()==1:return t("Sa gabi, siyasatin ang pasilyo sa 1F sa tapat ng hagdan. ","At night, inspect the 1F hall in front of the stairs. ")+g.vigil.hint(24)+"  "+instruction()
 	if progress()%3==1:return t("Sa gabi, kunan ang bakas sa gitna [Z]. ","At night photograph the center [Z]. ")+instruction()
 	if progress()%3==2:return t("Piliin ang sagot ayon sa naunang mga pahayag.","Use the witness accounts to answer.")
 	return t("Pindutin ang [H] sa lokasyon upang makinig sa saksi.","Press [H] at the location to hear the witness.")
@@ -63,7 +79,8 @@ func instruction():
 	return g.life.pair(notes[0 if optional and hunting else number()],0).replace("[E]",g.vigil.hint(5))
 func route():
 	if not active():return Vector2.INF
-	if at_stop():return Vector2(344,218)
+	if at_mall() and not at_stop():return g.world.design.portals.get("floors",g.world.exits.exit)
+	if at_stop():return trace_point()
 	var here=g.world.kind
 	if g.world.exits.has(stop_id()):return g.world.exits[stop_id()]
 	if here not in D.ROUTE:return g.world.exits.get("exit",Vector2.INF)
@@ -210,15 +227,18 @@ func scan():
 	if g.expansion.at_case():g.expansion.inspect_scene();return
 	if hunting:return
 	if is_instance_valid(g.modal):g.close_modal()
+	if at_mall() and not at_stop():
+		g.life.toast(t("Sa pasilyo ng 1F, sa harap ng hagdan ang bakas.","Find the trace in the 1F hall, in front of the stairs."))
+		return
 	if not at_stop() or progress()%3!=1:
 		g.city.daily.monitor_room()
 		return
 	if s().clue:read(progress());return
-	if not g.time_button.is_night or (g.pos*S).distance_to(Vector2(344,218))>84:
+	if not g.time_button.is_night or (g.pos*S).distance_to(trace_point())>(38. if at_mall() else 84.):
 		g.life.toast(t("Gabi lang. Lumapit sa gitna ng lugar.","Night only. Stand near the middle."));return
 	start_hunt(false)
 func start_hunt(random_event):
-	if hunting:return
+	if hunting or not hunt_allowed():return
 	spawn()
 	optional=random_event
 	watching=false
@@ -235,6 +255,11 @@ func start_hunt(random_event):
 	var goal=Vector2.INF
 	# Both sides of the crossing stay on the bridge deck, clear of the river.
 	var candidates=[Vector2(266,278),Vector2(416,270),Vector2(344,298),Vector2(344,235)]
+	if g.world.kind=="mall":
+		# Stay in the open aisle below the benches, to the far side of the player.
+		spirit.position=Vector2(415 if previous.x<=344 else 273,292)
+		candidates=[Vector2(176,315),Vector2(512,315),Vector2(252,312),Vector2(436,312)]
+		if previous.x<344:candidates.reverse()
 	if g.world.kind=="bridge":
 		candidates=[Vector2(286,218),Vector2(402,218)]
 	for pt in candidates:
@@ -252,6 +277,9 @@ func start_hunt(random_event):
 	refuge.position=goal
 	refuge.visible=optional or number()!=2
 	refuge.z_index=584
+	if g.world.kind=="mall":
+		refuge.modulate.a=0.
+		refuge.create_tween().tween_property(refuge,"modulate:a",1.,.45)
 	if is_instance_valid(g.kit.route):g.kit.route.hide()
 	if is_instance_valid(g.prompt):g.prompt.hide()
 	view=g.text(g.ui,"",17,g.MINT)
@@ -264,13 +292,23 @@ func start_hunt(random_event):
 	update_hint()
 	g.mission.flicker()
 	if not optional and g.saves.slot>0 and DisplayServer.get_name()!="headless":
-		RenderingServer.frame_post_draw.connect(capture.bind(spirit),CONNECT_ONE_SHOT)
+		# The first rendered frame contains only mist. Tie the shutter to this hunt.
+		var shutter=refuge.create_tween()
+		shutter.tween_interval(spirit.Himay.RISE*.82)
+		shutter.tween_callback(arm_camera.bind(spirit))
+func arm_camera(source):
+	if hunting and is_instance_valid(source) and source==spirit:
+		RenderingServer.frame_post_draw.connect(capture.bind(source),CONNECT_ONE_SHOT)
 func capture(source):
 	if not hunting or not is_instance_valid(source) or source!=spirit:return
 	var shot=g.get_viewport().get_texture().get_image()
 	if shot==null or shot.is_empty():return
 	# Keep the evidence frame inside the play area, away from the HUD.
-	shot=shot.get_region(Rect2i(int(shot.get_width()*.24),int(shot.get_height()*.12),int(shot.get_width()*.52),int(shot.get_height()*.57)))
+	var frame:=Vector2i(shot.get_width()*.52,shot.get_height()*.57)
+	var focus:Vector2=(source.position-Vector2(0,23))*Vector2(shot.get_size())/Vector2(688,384)
+	var origin:=Vector2i(clampi(int(focus.x-frame.x*.5),0,shot.get_width()-frame.x),
+		clampi(int(focus.y-frame.y*.5),int(shot.get_height()*.1),int(shot.get_height()*.87)-frame.y))
+	shot=shot.get_region(Rect2i(origin,frame))
 	shot.resize(608,372,Image.INTERPOLATE_NEAREST)
 	pending_photo=shot
 func can_hide():return hunting
@@ -288,7 +326,7 @@ func hide_or_escape():
 	else:g.life.toast(t("Lapitan ang kublihan na may ilaw.","Reach the lit hiding spot."))
 func tick(dt):
 	if not hunting:
-		if not g.world.wild and g.world.is_indoor() and g.time_button.is_night and g.quest_step>=g.Step.DONE and not g.quiet_night() and not at_stop() and not g.expansion.at_case() and not g.expansion.inspecting:
+		if hunt_allowed() and not g.world.wild and g.world.is_indoor() and g.time_button.is_night and g.quest_step>=g.Step.DONE and not g.quiet_night() and not at_stop() and not g.expansion.at_case() and not g.expansion.inspecting:
 			idle-=dt
 			if idle<=0:
 				idle=randf_range(135,245)

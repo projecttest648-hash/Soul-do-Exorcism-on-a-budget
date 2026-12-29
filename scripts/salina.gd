@@ -5,7 +5,7 @@ const S=Vector2(6.88,3.84)
 const Art=preload("res://scripts/shore.gd")
 const DAYS=preload("res://scripts/neighborhood90.gd")
 const Trip=preload("res://scripts/pasada90.gd")
-const Point=[Vector2(233,169),Vector2(403,154),Vector2(344,174),Vector2(344,177),Vector2(310,171),Vector2(215,229),Vector2(351,175),Vector2(343,167),Vector2(274,223),Vector2(342,173)]
+const Point=[Vector2(233,169),Vector2(403,154),Vector2(344,174),Vector2(344,177),Vector2(310,171),Vector2(215,229),Vector2(351,175),Vector2(405,264),Vector2(274,223),Vector2(342,173)]
 const PATTERNS={1:[0,2,1],3:[0,0,1],7:[0,2,1]}
 var g
 var x={}
@@ -111,7 +111,8 @@ func unlocked():return g.city.s.arc==18 and g.ext.x.q3>=10
 func complete():return unlocked() and x.case==10
 func past_clara():return complete() and x.chapter==10
 func finished():return past_clara() and x.book==10
-func at_case():return unlocked() and x.case<10 and g.world.kind==file()[0]
+func at_case():
+	return unlocked() and x.case<10 and g.world.kind==file()[0] and not (g.world.design and g.world.design.in_annex())
 func file():return Data.FILES[mini(x.case,9)]
 func location(id):
 	var n=D.PORTS.keys().find(id)
@@ -131,7 +132,9 @@ func route():
 	if past_clara():return iv.route()
 	if complete():return community.route()
 	var here=g.world.kind
-	if at_case():return clue_pos if x.stage==1 else Vector2(344,210)
+	if at_case():
+		if x.stage==1:return clue_pos
+		return g.world.npc_positions.get(here,Vector2(344,210))
 	if here not in D.ROUTE:return g.world.exits.get("exit",Vector2.INF)
 	if g.world.exits.has(file()[0]):return g.world.exits[file()[0]]
 	return g.city.edge(D.parent(file()[0]))

@@ -63,11 +63,14 @@ class Station extends Node2D:
 		if before!=floori(time*6.):queue_redraw()
 	func _draw():
 		if occupied:
-			var nod:=roundf(sin(time*1.9))
-			var key:=floori(time*6.)%2
+			var phase:=fposmod(time,6.7)
+			var typing:=phase<3.9 or phase>5.8
+			var nod:=roundf(sin(time*1.9)) if typing else 1.
+			var key:=floori(time*6.)%2 if typing else 0
 			var shirt=Color(Walk.SHIRTS[identity])
 			for side in [-1,1]:
 				var hand=Vector2(15*side,-37+(key if side>0 else 1-key))
+				if not typing and side==1:hand+=Vector2(5+roundf(sin(time*4.)),3)
 				draw_line(Vector2(side*7,-29),hand,Color("211c2e"),6)
 				draw_line(Vector2(side*7,-29),hand,shirt,4)
 				draw_rect(Rect2(hand.x-2,hand.y-2,4,3),Color("e7a06c"))
@@ -187,6 +190,26 @@ func install(design):
 			patch(51,150,586,47,51,150,193)
 		else:patch(265,144,159,45,265,144,188)
 
+class Receipt extends Node2D:
+	var age:=0.
+	func _process(dt):
+		age+=dt
+		position.y=roundf(172.+11.*smoothstep(0.,.38,age))
+		modulate.a=1.-smoothstep(.85,1.15,age)
+		if age>=1.15:queue_free()
+	func _draw():
+		draw_rect(Rect2(-6,-10,12,16),Color("31283a"))
+		draw_rect(Rect2(-5,-9,10,14),Color("fff3d6"))
+		for y in [-7,-5,-3]:draw_rect(Rect2(-3,y,6,1),Color("72605c"))
+		draw_rect(Rect2(-3,1,4,2),Color("348377"))
+
+func sale():
+	if not clerk:return
+	var slip:=Receipt.new()
+	slip.position=Vector2(clerk.position.x+17,172)
+	slip.z_index=195
+	add_child(slip)
+
 func _process(dt):
 	clock+=dt
 	for i in actors.size():
@@ -196,6 +219,9 @@ func _process(dt):
 		else:
 			# Brief head and hand gestures, with quiet intervals between phrases.
 			var talking:bool=a==speaking or fposmod(clock+1.85*i,7.4+i*.24)<1.2
+			if a==clerk:
+				var glance:=fposmod(clock+float(a.identity)*.58,8.)
+				a.face(Vector2.LEFT if not talking and glance>6.8 else Vector2.DOWN)
 			a.rest(dt,talking)
 
 func covers_tag(rect:Rect2)->bool:

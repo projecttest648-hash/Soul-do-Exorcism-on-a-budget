@@ -33,9 +33,36 @@ func layer(asset:String,depth:int)->Sprite2D:
 	add_child(image)
 	return image
 
+# Each subroom has a shared district key and a distinct, validated art id.
+static func local_view(base:String,view:String)->String:
+	if view=="" or view==base:return base
+	match base:
+		"mall":
+			if view in FLOORS:return view
+			var floor_id:=view.get_slice("_",0)
+			if floor_id in FLOORS and view in [floor_id+"_0",floor_id+"_1",floor_id+"_2",floor_id+"_3"]:return view
+		"fair":
+			if view in RIDES:return view
+		"convent":
+			if view=="cloister":return view
+	return base
+
+func in_annex()->bool:
+	return id!=w.kind
+
+func local_label(game)->String:
+	match w.kind:
+		"mall":
+			var floor_no:=FLOORS.find(id.get_slice("_",0))
+			var nameplate:String=SHOPS[floor_no][int(id.right(1))].capitalize() if "_" in id else game.life.t("Pasilyo","Hall")
+			return "%dF · %s"%[floor_no+1,nameplate]
+		"fair":return STOPS[RIDES.find(id)]
+		"convent":return game.life.t("Loob ng kumbento","Cloister") if in_annex() else game.life.t("Patyo","Courtyard")
+	return ""
+
 func install(map,view:String):
 	w=map
-	id=view if view!="" else w.kind
+	id=local_view(w.kind,view)
 	var art:String={"hub":"kanto","apartment_map":"paupahan"}.get(id,id)
 	backdrop=layer(art,-32)
 	if id in FRAMES:
@@ -148,8 +175,7 @@ func install(map,view:String):
 		"terminal","busport","garage90","depot":
 			w.room_bounds=Rect2(42,181,604,167)
 			if id=="garage90":
-				w.room_bounds=Rect2(35,189,618,159)
-				block(52,256,580,63)
+				garage()
 			elif id=="terminal":
 				banks([224],165,233,46)
 				banks([283],166,154,30)
@@ -161,7 +187,8 @@ func install(map,view:String):
 			else:
 				banks([256],157,143,25)
 				banks([307],191,44,40)
-			host(315,203)
+			if id=="garage90":host(368,212)
+			else:host(315,203)
 		"center7":
 			for row in [122,232]:
 				for x in [65,193,373,501]:
@@ -240,6 +267,9 @@ func install(map,view:String):
 			elif id in RIDES:
 				w.room_bounds=Rect2(41,241 if id=="fair" else 276,606,108 if id=="fair" else 73)
 				portals.rides=Vector2(344,278)
+				if id=="fair":
+					for x in [38,558]:block(x,284,94,59)
+					for x in [202,441]:block(x,241,45,47)
 				host_if_parent(301,266)
 			else:
 				block(195,164,299,23)
@@ -253,6 +283,32 @@ func install(map,view:String):
 	for x in [115,225,295,412,475,580]:
 		for y in [170,213,269,312]:
 			w.walk_points.append(Vector2(x,y))
+
+# Keep the painted walk between A5 and A6 clear, even for a loaded save.
+const GARAGE_ENTRY=Vector2(288,322)
+func garage():
+	w.room_bounds=Rect2(35,148,618,200)
+	for shift in [0,133]:
+		for center in [111,229,347]:block(center-46,132+shift,92,44)
+		for center in [464,532,600]:block(center-30,137+shift,60,40)
+		block(400,114+shift,36,65)
+
+func _draw():
+	if id!="garage90":return
+	# A short pedestrian crossing links the exit to the clear section of the aisle.
+	var edge:=Color("e7bb6c")
+	var paint:=Color("d7d6ba")
+	for x in [278,297]:
+		draw_rect(Rect2(x,251,2,77),edge)
+	for y in range(254,325,9):
+		draw_rect(Rect2(282,y,13,4),paint)
+	for x in range(285,346,9):
+		draw_rect(Rect2(x,329,5,2),edge)
+		draw_rect(Rect2(x,343,5,2),edge)
+	for y in [236,242]:
+		for i in 4:
+			draw_rect(Rect2(287-2*i,y+i,2,2),paint)
+			draw_rect(Rect2(289+2*i,y+i,2,2),paint)
 
 func table(x:int,y:int,width:int,height:int):
 	# Chairs have a narrower footprint. The gap between two tables is usable.

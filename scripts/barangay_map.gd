@@ -214,6 +214,21 @@ func ground() -> void:
 			pad(rect,Color("d9b17a"))
 		return
 	if not outdoor:
+		if region in ["garage90","fair","mall","convent"] and region==game.world.kind and game.world.design:
+			var floor_area:Rect2=game.world.room_bounds
+			pad(floor_area.grow(6),Color("#94b6a8"))
+			pad(floor_area,Color("#435860"))
+			if region=="garage90":
+				pad(Rect2(278,245,20,99),Color("#a6b7ab"))
+				pad(Rect2(278,328,68,16),Color("#a6b7ab"))
+			for rect in game.world.solids:
+				pad(rect.grow(2),INK)
+				pad(rect,Color("#bf9c71"))
+			for door in game.world.design.portals.values():
+				diamond(pos(door),4 if compact else 7,INK)
+				diamond(pos(door),2.5 if compact else 5,MINT)
+			pad(Rect2(game.world.exits.exit-Vector2(14,7),Vector2(28,14)),MINT)
+			return
 		var extra:=66 if region=="municipio" else (26 if region in ["cinema","ligaya_2f"] or region in D.SCREENS else 0)
 		pad(Rect2(92-extra,82,504+2*extra,273),Color("#94b6a8"))
 		pad(Rect2(99-extra,91,490+2*extra,257),Color("#435860"))

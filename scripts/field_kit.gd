@@ -28,8 +28,11 @@ func arrange():
  sort_by_name=not sort_by_name
  bag_page=0
  show_bag()
-func belong(id):
- if market_items.has(id):return 1 if id.left(-1) not in ["flowers","books"] else 3
+func category_labels():
+ return [game.life.t("Lahat","All"),game.life.t("Suplay","Supplies"),game.life.t("Gamot","Medicine"),game.life.t("Iba pa","Other")]
+
+func belong(id,market_good:=false):
+ if market_good or market_items.has(id):return 1 if id.left(-1) not in ["flowers","books"] else 3
  if id in Inventory.MEDICINE:return 2
  if id in game.life.GOODS:return 1
  return 3
@@ -388,7 +391,7 @@ func supplies() -> void:
 
 func show_bag() -> void:
  refresh()
- var focus_purchase=unread and chosen in market_items
+ var focus_purchase=unread and (chosen in market_items or chosen in Inventory.STACKABLE)
  unread=false
  alert.hide()
  layout("bag",tr("BAG   /   %s") % game.player_name)
@@ -397,7 +400,7 @@ func show_bag() -> void:
  caption(root,"₱%d" % game.coins,Rect2(695,6,145,32),21,MINT)
  if not inventory.items.has(chosen) and not market_items.has(chosen): chosen="map"
  var i:=0
- var groups=[game.life.t("Lahat","All"),game.life.t("Suplay","Supplies"),game.life.t("Gamot","Medicine"),game.life.t("Iba pa","Other")]
+ var groups=category_labels()
  button(root,groups[category],Rect2(408,65,130,39),pick_group,category!=0)
  button(root,"A–Z" if not sort_by_name else game.life.t("Dami","Count"),Rect2(546,65,113,39),arrange)
  button(root,game.life.t("Kagamitan","Equipment"),Rect2(7,569,130,41),game.vigil.equipment)
