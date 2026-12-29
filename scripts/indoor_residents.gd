@@ -33,6 +33,9 @@ func populate(key: String, map, host_id: int) -> void:
    elif key=="doctor_office":actor=HumanWalk.Look.NENA
    elif key in D.HOSPITAL or key=="triage_er":actor=5
    add_host(actor,map.host_path,data[2],data[3],"district_host",62.0 if key in ["police","hospital","municipio","botika"] else 56.0)
+   if key=="convent":
+    people[0].sprite.set_identity(16)
+    map.design.VenueCast.robes(people[0].sprite,true)
    if key=="doctor_office":preload("res://scripts/ward_props.gd").equip_doctor(people[0].sprite)
    if D.patient(key):
     people[0].sprite.hide()
@@ -89,6 +92,7 @@ func at_clear_spot(p: Vector2, passing:=false) -> bool:
  if area=="hardware" and p.y<189:return false
  if area in ["church","wing_church"] and absf(p.x-344)<44:return false
  if area in ["cemetery","wing_cemetery"] and absf(p.x-344)<41:return false
+ if area=="cemetery" and world.design and not (p.y>=166 and p.y<=210):return false
  if area in D.HOSPITAL and (p.y<168 or absf(p.x-344)<35 or p.distance_to(Vector2(550,241))<46):return false
  if area in D.LUNTIAN and D.LIFT_ZONE.grow(12).has_point(p):return false
  return super.at_clear_spot(p,passing)

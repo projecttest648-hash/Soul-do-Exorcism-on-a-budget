@@ -807,6 +807,8 @@ func update_sprite(moving: bool) -> void:
 			if tag_box.intersects(Rect2(feet-Vector2(h*.25,h),Vector2(h*.5,h))):
 				tag.hide()
 				break
+		if world.design and world.design.cast and world.design.cast.covers_tag(Rect2(tag_box.position*.5,tag_box.size*.5)):
+			tag.hide()
 		if world.wild and world.wild.spirit.visible:
 			var feet:Vector2=world.wild.spirit.position*2.0
 			if tag_box.intersects(Rect2(feet-Vector2(h*.25,h),Vector2(h*.5,h))):tag.hide()

@@ -10,8 +10,8 @@ $exe = (Get-Item -LiteralPath (Join-Path $GameFolder 'Soul-do.exe')).FullName
 $target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 if (Test-Path -LiteralPath $target) { throw "Choose a new tester filename." }
 if ([IO.Path]::GetExtension($target) -ne '.exe') { throw 'Destination must be an .exe.' }
-if (!(Get-Content -LiteralPath (Join-Path $GameFolder 'CREDITS.txt') -TotalCount 1).StartsWith('Soul-do v235 ')) {
-    throw 'This tester is for the v235 release.'
+if (!(Get-Content -LiteralPath (Join-Path $GameFolder 'CREDITS.txt') -TotalCount 1).StartsWith('Soul-do v236 ')) {
+    throw 'This tester is for the v236 release.'
 }
 $work = Join-Path ([IO.Path]::GetTempPath()) ('soul-do-check-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $work

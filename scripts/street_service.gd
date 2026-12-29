@@ -40,6 +40,9 @@ class Pedestrian:
 	var endpoint=0.0
 	var delay=0.0
 	var pace=30.0
+	var leader:Pedestrian
+	var exit_side:=1
+const WALK_GAP:=15.
 var stripe_x=334.0
 var walkers_through=0
 var rider_routes=[-1,-1]
@@ -201,11 +204,13 @@ func sync_mode():
 	for j in walkers.size():
 		var p=walkers[j]
 		p.actor.hide()
+		p.leader=null
 		p.phase=Phase.AWAY
 		p.delay=j*.65
 		if j==0 and mode!=2:
 			p.side=-1
-			p.stripe=334.0
+			p.stripe=332.
+			p.exit_side=-1
 			p.phase=Phase.WAIT
 			p.pace=30.0
 			new_commuter(p.actor)
@@ -220,17 +225,38 @@ func wanted(i:int)->bool:
 	if traffic_mode==1:return i in [0,2,7] or (i==4 and g.game_minutes>=1080 and g.game_minutes<1320)
 	return i<8 or rush
 
+# Both curbs share the same two lanes. At rush hour a third pedestrian joins
+# a line and follows its leader through the turn instead of cutting across it.
 func arrive(p:Pedestrian,j:int):
-	# Give each walker their own band within the stripes, even in opposite directions.
-	p.stripe=[330.0,358.0,344.0][j]+randf_range(-2,2)
-	p.side=[-1,1].pick_random() if j==0 else -walkers[j-1].side
-	p.pace=randf_range(26,36)
+	if j==2:
+		var first:int=randi_range(0,1)
+		for i in [first,1-first]:
+			var head:Pedestrian=walkers[i]
+			if head.phase in [Phase.APPROACH,Phase.WAIT]:
+				p.leader=head
+				break
+		if not p.leader:
+			p.delay=.35
+			return
+		p.side=p.leader.side
+		p.exit_side=p.leader.exit_side
+		p.stripe=p.leader.stripe
+		p.pace=p.leader.pace
+		p.actor.position=w.sidewalk(p.leader.actor.position.x+p.exit_side*randf_range(19,26),p.side)
+	else:
+		if walkers[2].leader==p:return
+		p.exit_side=-1 if j==0 else 1
+		p.stripe=344.+p.exit_side*randf_range(10,14)
+		p.side=[-1,1].pick_random() if j==0 else -walkers[0].side
+		p.pace=randf_range(26,36)
+		p.actor.position=w.sidewalk(p.stripe+p.exit_side*randf_range(54,88),p.side)
 	p.phase=Phase.APPROACH
 	new_commuter(p.actor)
-	var approach=-1 if j==0 else (1 if j==1 else [-1,1].pick_random())
-	p.actor.position=w.sidewalk(p.stripe+approach*randf_range(54,94),p.side)
 	p.actor.modulate.a=0
 	p.actor.show()
+
+func can_advance(p:Pedestrian,point:Vector2)->bool:
+	return not p.leader or p.leader.phase==Phase.AWAY or point.distance_squared_to(p.leader.actor.position)>=WALK_GAP*WALK_GAP
 
 func step_pedestrian(dt,cycle,safe):
 	on_crosswalk=false
@@ -242,13 +268,18 @@ func step_pedestrian(dt,cycle,safe):
 			p.delay-=dt
 			if p.delay>0:continue
 			arrive(p,j)
+			if p.phase==Phase.AWAY:continue
 		var actor=p.actor
 		var before=actor.position
 		match p.phase:
 			Phase.APPROACH,Phase.LEAVE:
 				var goal=p.endpoint if p.phase==Phase.LEAVE else p.stripe
 				var px=move_toward(before.x,goal,dt*p.pace)
-				actor.position=w.sidewalk(px,p.side)
+				var candidate:Vector2=w.sidewalk(px,p.side)
+				if not can_advance(p,candidate):
+					actor.rest(dt,false)
+					continue
+				actor.position=candidate
 				if p.phase==Phase.APPROACH:
 					actor.modulate.a=minf(1,actor.modulate.a+dt*3)
 					if px==goal:p.phase=Phase.WAIT
@@ -256,6 +287,7 @@ func step_pedestrian(dt,cycle,safe):
 					actor.modulate.a=clampf(absf(goal-px)/17.0,0,1)
 					if px==goal:
 						actor.hide()
+						p.leader=null
 						p.phase=Phase.AWAY
 						p.delay=randf_range(2,5) if rush else randf_range(3,10)
 						if traffic_mode==1:p.delay+=randf_range(14,26)
@@ -268,15 +300,17 @@ func step_pedestrian(dt,cycle,safe):
 					if j==0:across=true
 			Phase.CROSS:
 				var goal=w.sidewalk(p.stripe,-p.side)
-				actor.position=before.move_toward(goal,dt*p.pace)
+				var candidate:Vector2=before.move_toward(goal,dt*p.pace)
+				if can_advance(p,candidate):actor.position=candidate
 				if actor.position==goal:
 					p.side=-p.side
 					walkers_through+=1
 					p.phase=Phase.LEAVE
-					p.endpoint=p.stripe+[-1,1].pick_random()*randf_range(62,112)
+					p.endpoint=p.stripe+p.exit_side*randf_range(62,101)
 		if p.phase==Phase.CROSS:on_crosswalk=true
 		actor.z_index=int(actor.position.y)
 		if before!=actor.position:actor.walk(actor.position-before)
+		elif actor.visible:actor.rest(dt,false)
 	stripe_x=walkers[0].stripe
 
 # Keep a single owner for each waiting passenger, including a queue of two

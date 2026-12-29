@@ -290,11 +290,10 @@ func seed_birds() -> void:
 		birds.append(bird)
 
 func play_ball_game(left: Vector2, right: Vector2) -> void:
-	var direction := right-left
-	for i in range(13):
-		if not world.free_at((left+direction*float(i)/12.0)/Vector2(6.88,3.84)):
-			push_warning("Skipped blocked play area in "+world.kind)
-			return
+	# Include both children and the lifted arc of the kick.
+	if not Routes.clear(world,left,right,Vector2(8,5)) or not Routes.clear(world,left+Vector2(7,-7),right-Vector2(7,7),Vector2(4,4)):
+		push_warning("Skipped blocked play area in "+world.kind)
+		return
 	play_spots = [left,right]
 	child_frames.clear()
 	child_offsets.clear()

@@ -27,6 +27,8 @@ var last_kind:=""
 var last_text:=""
 var next_poll:=0
 var last_metres:=-2
+var yielding_space:=false
+var expanded_area:=Rect2()
 
 func t(a,b):return g.life.t(a,b)
 func key(i):return g.vigil.hint(i)
@@ -148,7 +150,7 @@ func refresh():
 	var m=g.mission
 	var first:bool=g.quest_step<Step.DONE
 	var tips:bool=first and (m.lessons & m.GUIDE_OFF)==0
-	var compact:bool=g.kit.brief_closed
+	var compact:bool=g.kit.brief_closed or yielding_space
 	last_lessons=m.lessons
 	last_kind=g.world.kind
 	next_poll=Time.get_ticks_msec()+300
@@ -182,13 +184,22 @@ func refresh():
 		else:skip.position=Vector2(WIDTH-119,3)
 	size=Vector2(WIDTH,y)
 	arrange()
+	if not compact:expanded_area=get_global_rect()
 	queue_redraw()
 
 func track(point:Vector2):
 	if g.mission.lessons!=last_lessons or g.world.kind!=last_kind or Time.get_ticks_msec()>=next_poll:refresh()
-	var covered=get_global_rect().grow_individual(10,6,10,65).has_point(g.actor.position)
-	modulate.a=.18 if covered and not get_global_rect().has_point(get_global_mouse_position()) else 1.
-	if g.kit.brief_closed:return
+	# Compare the full body to the expanded card even while it is collapsed.
+	# Keep the manual minimize setting intact and avoid flicker along the edge.
+	var height:float=g.world.adult_height()*2.
+	var body:=Rect2(g.actor.position-Vector2(height*.35,height+6.),Vector2(height*.7,height+10.))
+	var hover:=get_global_rect().has_point(get_global_mouse_position())
+	var hide_tips:bool=not g.kit.brief_closed and not hover and expanded_area.grow(12. if yielding_space else 3.).intersects(body)
+	if hide_tips!=yielding_space:
+		yielding_space=hide_tips
+		refresh()
+	modulate.a=.12 if get_global_rect().intersects(body) and not hover else 1.
+	if g.kit.brief_closed or yielding_space:return
 	var metres:=-1
 	if info.target!="" and point.is_finite():
 		# Local map pixels, not viewport pixels. Indoors characters are drawn larger.

@@ -2,6 +2,8 @@ extends Node2D
 ## Art, footprints and local doors share the same 688 x 384 coordinate system.
 ## A visit to a shop inherits its parent case, district and return point.
 const D=preload("res://scripts/district_data.gd")
+const VenueCast=preload("res://scripts/venue_cast.gd")
+const Checkout=preload("res://scripts/mall_counter.gd")
 const Home=preload("res://scripts/apartment.gd")
 const ROOT="res://assets/isidro/"
 const KANTO={"store":Vector2(152,150),"hall":Vector2(345,150),"hardware":Vector2(551,150),"junk":Vector2(105,327),"home":Vector2(284,350),"court":Vector2(558,305)}
@@ -16,6 +18,8 @@ var backdrop:Sprite2D
 var motion:Sprite2D
 var age:=0.
 var portals:Dictionary={}
+var checkout_zone:=Rect2()
+var cast:VenueCast
 var w
 
 static func serves(key:String)->bool:
@@ -38,6 +42,7 @@ func install(map,view:String):
 		motion=layer(id+"_fx",-28)
 		motion.hframes=4
 		motion.vframes=ceili(FRAMES[id]/4.)
+		if id=="center7":set_process(false)
 	else:set_process(false)
 	if id in ["hub","apartment_map","court"]:
 		street()
@@ -93,8 +98,12 @@ func install(map,view:String):
 			w.exits.wing_cemetery=Vector2(573,207)
 			host(225,186)
 			w.room_bounds=Rect2(68,154,552,198)
-			banks([296],168,154,63)
-			banks([370],164,238,55)
+			banks([299],168,160,67)
+			banks([350],166,244,41)
+			banks([287],283,22,32)
+			# Visitors pause on the paved paths instead of between the graves.
+			for x in [95,150,233,438,497,544]:
+				w.walk_points.append(Vector2(x,188))
 		"police":
 			w.exits.precinct=Vector2(548,149)
 			host(155,168)
@@ -154,16 +163,23 @@ func install(map,view:String):
 				banks([307],191,44,40)
 			host(315,203)
 		"center7":
-			banks([200,308],190,248,78)
+			for row in [122,232]:
+				for x in [65,193,373,501]:
+					block(x,row,122,78)
+					block(x+41,row+72,41,14)
 			host(301,219)
 		"subdi","village":
 			w.room_bounds=Rect2(51,118,586,230)
 			if id=="subdi":
-				banks([162,338],159,172,114)
+				banks([158,328],166,178,113)
 				for x in [0,360]:
 					for y in [0,170]:
-						block(x+68,y+148,68,35)
-						block(x+201,y+148,52,35)
+						block(x+68,y+122,72,61)
+						block(x+199,y+122,56,61)
+						block(x+176,y+150,26,32)
+				block(389,65,88,93)
+				block(389,234,88,94)
+				block(51,234,68,94)
 				banks([224],266,16,20)
 			else:
 				banks([158,326],158,132,66)
@@ -197,36 +213,30 @@ func install(map,view:String):
 			w.room_bounds=Rect2(43,170,602,178)
 			portals.floors=Vector2(344,195)
 			for j in 4:portals[id+"_"+str(j)]=Vector2([132,255,433,556][j],174)
-			banks([266],151,152,26)
-			banks([272],229,20,17)
-			banks([196],82,19,18)
-			if id=="mall":
-				block(235,203,18,13)
-				block(434,212,17,13)
+			if id=="mall4":
+				for x in [94,212,476,594]:table(x,239,68,43)
+			else:
+				banks([272],153,114,32)
+				for x in [77,229,459,611]:block(x-10,252,21,21)
+			banks([199],84,30,24)
+			block(230,199,29,23)
+			block(428,208,29,23)
 			host_if_parent(301,228)
 		"convent":
 			portals.cloister=Vector2(344,158)
 			w.room_bounds=Rect2(46,166,596,182)
 			banks([261],140,117,28)
-			block(274,195,16,12)
-			block(392,176,16,13)
-			block(477,218,17,13)
-			block(216,241,18,16)
+			for x in [55,226,462,633]:block(x-14,237,28,22)
 			host(318,209)
 		"cloister":
-			banks([227,280],166,157,27)
+			banks([220,270],221,117,31)
+			banks([235],103,87,46)
+			banks([255],100,27,21)
+			banks([326],105,35,29)
+			block(278,114,132,37)
 		_:
 			if id.get_slice("_",0) in FLOORS:
-				# The storefronts share a central checkout. Food stalls have a
-				# continuous serving counter and two pairs of tables instead.
-				if id.begins_with("mall4_"):
-					block(51,145,585,50)
-					for center in [140,233]:banks([308],center,74,82)
-				else:
-					block(266,145,156,44)
-					if id=="mall_3":banks([228],160,28,36)
-					else:banks([242],160,170,52)
-					if id not in ["mall_3","mall2_0","mall3_0"]:banks([305],160,76,30)
+				shop_floor()
 			elif id in RIDES:
 				w.room_bounds=Rect2(41,241 if id=="fair" else 276,606,108 if id=="fair" else 73)
 				portals.rides=Vector2(344,278)
@@ -234,9 +244,53 @@ func install(map,view:String):
 			else:
 				block(195,164,299,23)
 				banks([265],137,89,27)
+	if id in ["center7","convent","cloister"] or id in FLOORS or checkout_zone.has_area():
+		cast=VenueCast.new()
+		cast.name="VenueCast"
+		add_child(cast)
+		cast.install(self)
+	if id=="cemetery":return
 	for x in [115,225,295,412,475,580]:
 		for y in [170,213,269,312]:
 			w.walk_points.append(Vector2(x,y))
+
+func table(x:int,y:int,width:int,height:int):
+	# Chairs have a narrower footprint. The gap between two tables is usable.
+	block(x-width*.5-2,y-2,width+4,height+4)
+	block(x-14,y-14,28,14)
+	block(x-14,y+height,28,23)
+
+func shop_floor():
+	var food:=id.begins_with("mall4_")
+	checkout_zone=Rect2(266,196 if food else 189,156,36)
+	banks([320],67,26,27)
+	if food:
+		w.room_bounds=Rect2(60,196,568,152)
+		block(51,145,585,51)
+		for x in [140,233,455,548]:table(x,238,74,46)
+		return
+	w.room_bounds=Rect2(60,150,568,198)
+	block(265,117,159,72)
+	if id=="mall_3":
+		banks([166],156,130,49)
+		banks([232],160,38,43)
+		return
+	if id=="mall2_0":
+		banks([244],160,148,86)
+		return
+	if id=="mall3_0":
+		for x in [106,474]:block(x,200,140,45)
+		return
+	var display_rect:Rect2={
+		"mall_0":Rect2(79,188,162,47),
+		"mall_1":Rect2(89,189,142,49),
+		"mall_2":Rect2(67,189,186,52),
+		"mall3_1":Rect2(77,196,166,51),
+		"mall3_2":Rect2(76,187,168,48),
+		"mall3_3":Rect2(78,192,164,50)
+	}.get(id,Rect2(76,188,168,57))
+	banks([display_rect.end.y],160,display_rect.size.x,display_rect.size.y)
+	banks([306],160,84,31)
 
 func host_if_parent(x,y):
 	if id==w.kind:host(x, y)
@@ -343,7 +397,7 @@ func street():
 		for key in w.exits:w.place_names[key]="Pumasok sa bahay"
 		for r in [Rect2(17,38,122,100),Rect2(257,39,119,99),Rect2(490,38,119,100),Rect2(460,128,37,13),
 				Rect2(80,249,116,96),Rect2(483,261,115,59),Rect2(370,287,38,16),Rect2(194,296,104,28),Rect2(0,291,75,23),
-				Rect2(140,104,40,24),Rect2(224,58,14,41),Rect2(373,102,50,29),Rect2(395,67,13,61),
+				Rect2(140,104,40,27),Rect2(224,58,14,41),Rect2(373,102,50,29),Rect2(395,67,13,61),
 				Rect2(502,119,26,10),Rect2(359,350,66,34),Rect2(593,297,95,20),Rect2(476,363,104,21),Rect2(10,369,96,15)]:
 			w.solids.append(r)
 	# Leave an open approach to each visible dirt track between the houses.
@@ -364,6 +418,11 @@ func near(game,p:Vector2):
 		game.nearby="local_return"
 		w.place_names.local_return=game.life.t("Bumalik","Return")
 		return
+	if checkout_zone.has_point(p) and game.nearby=="":
+		game.nearby="mall_service"
+		game.nearby_resident=null
+		w.place_names.mall_service=game.life.t("Kausapin ang kahera","Talk to cashier")
+	if cast:cast.near(game,p)
 	for key in portals:
 		if p.distance_to(portals[key])>32.:continue
 		game.nearby="visit_"+key
@@ -378,6 +437,12 @@ func near(game,p:Vector2):
 		return
 
 func interact(game,action:String)->bool:
+	if action=="parish_talk" and cast:
+		cast.talk(game)
+		return true
+	if action=="mall_service":
+		Checkout.open(game,id)
+		return true
 	if action=="local_return":
 		travel(game,id.get_slice("_",0) if "_" in id else w.kind)
 		return true
