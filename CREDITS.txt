@@ -1,4 +1,5 @@
-Soul-do v234   /   Local playtest
+Soul-do v235   /   Local playtest
+Eddie Hardware, animated residents and obstacle avoidance for pedestrians and pets.
 Street crossings, north trails, room layouts, resident routes and clock weather controls.
 San Isidro pixel art, spirit animation, floodwater, mall and fair update.
 First case tutorial, live quest distances and market food in Bag supplies.
