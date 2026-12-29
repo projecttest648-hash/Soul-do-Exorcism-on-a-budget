@@ -8,10 +8,19 @@ const WALK = preload("res://scripts/human_walk.gd")
 var kind: String
 var clock := 0.0
 
+static func draw_stand(canvas:CanvasItem,at:Vector2,time:float):
+	var edge:=14+roundi(sin(time*3.1))
+	for side in [-1,1]:
+		for end in [-1,1]:
+			var corner:=at+Vector2(side*edge,end*6)
+			var points:=PackedVector2Array([corner-Vector2(side*5,0),corner,corner-Vector2(0,end*3)])
+			canvas.draw_polyline(points,INK,3.)
+			canvas.draw_polyline(points,GOLD,1.)
+
 func _init(which: String) -> void:
 	kind=which
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	set_process(kind in ["glint","phone","shine"])
+	set_process(kind in ["glint","phone","shine","foot_mark"])
 
 func _process(delta: float) -> void:
 	clock+=delta
@@ -236,6 +245,35 @@ func _draw() -> void:
 			box(-10,-6,18,16,IVORY)
 			box(-9,-5,16,4,Color("#74402d"))
 			box(-10,4,18,3,Color("#699489"))
+		"foot_mark":
+			draw_stand(self,Vector2.ZERO,clock)
+		"ticket_stub":
+			box(-10,-6,20,12,INK)
+			box(-9,-5,18,10,IVORY)
+			box(-8,-4,4,8,Color("ae5836"))
+			for j in 3:box(-3,-4+j*3,1,2,INK)
+			box(0,-3,8,2,Color("346469"))
+			box(0,1,5,1,INK)
+		"fare_change":
+			for j in 3:
+				var x:=j*7-7
+				var y:=3 if j==1 else -2
+				draw_circle(Vector2(x,y),6,INK)
+				draw_circle(Vector2(x,y),5,Color("9a522e"))
+				draw_circle(Vector2(x,y-1),4,GOLD)
+				box(x-2,y-4,3,1,IVORY)
+				box(x,y-2,1,3,Color("945836"))
+		"wheel_rim":
+			# A steering wheel salvaged from Sinta's jeep on the boardwalk.
+			draw_circle(Vector2(0,3),13,Color("09182688"))
+			for j in 3:
+				draw_arc(Vector2.ZERO,11-j,0,TAU,24,[INK,Color("af764c"),INK][j],2.)
+			for end in [Vector2(-9,-3),Vector2(9,-3),Vector2(0,9)]:
+				draw_line(Vector2.ZERO,end,INK,4.)
+				draw_line(Vector2.ZERO,end,Color("b0bbb1"),1.5)
+			draw_circle(Vector2.ZERO,4,INK)
+			draw_circle(Vector2.ZERO,3,Color("a34735"))
+			box(-1,-2,2,2,IVORY)
 		"guide":
 			box(-7,-5,14,5,INK)
 			for i in 6:

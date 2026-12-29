@@ -1,4 +1,5 @@
 extends RefCounted
+const Himay=preload("res://scripts/himay.gd")
 # Saved gameplay state is separate from short-lived room and battle effects.
 var owner
 var book:
@@ -191,10 +192,8 @@ func guide(i=0,from_coast=false):
 	if i<6:
 		var key=records.GHOSTS.keys()[i]
 		var info=records.GHOSTS[key]
-		var picture=AtlasTexture.new()
-		picture.atlas=load(g.Haunting.SPIRIT_SHEET)
-		picture.region=g.Haunting.SOURCE_CELLS[[0,0,1,2,1,0][i]]
-		portrait.texture=picture
+		portrait.texture=Himay.portrait(g.Haunting.SPIRIT_NAMES.keys().find(key))
+		portrait.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 		g.text(notes,info[0]+"   ·   "+g.life.pair(records.LOCATIONS[i],0),21,g.GOLD)
 		g.text(notes,g.life.pair(info,1),18,g.PAPER)
 		clue=g.life.pair(info,7) if key in g.cleared_spirits else book.p(WEAK[i])

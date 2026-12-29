@@ -1,4 +1,5 @@
 extends Node
+const Himay=preload("res://scripts/himay.gd")
 ## Campaign state. UI nodes are recreated on each map, persistent values live in state.
 const D=preload("res://scripts/district_data.gd")
 const S=preload("res://scripts/story_data.gd").Step
@@ -35,7 +36,7 @@ var panel
 var info_area
 var page:=""
 var tired:=false
-var encounter:Node2D
+var encounter:Himay
 var encounter_left:=0.0
 var until_next:=53.0
 var last_minute:=-1
@@ -84,7 +85,7 @@ func restore(data):
 
 func leave_area():
 	badge=null
-	encounter=null
+	clear_encounter(false)
 	note=null
 	page=""
 	cases.marker=null
@@ -134,8 +135,11 @@ func tick(dt:float,fast:bool):
 		encounter_left-=dt
 		var p:Vector2=encounter.get_meta("anchor")
 		encounter.position=p+Vector2(sin(encounter_left*2)*6,cos(encounter_left*2.7)*3)
-		encounter.modulate.a=minf(1,encounter_left)
-		if encounter_left<0 or not g.time_button.is_night:clear_encounter()
+		var age:=19.-encounter_left
+		var leaving:=encounter_left<Himay.FALL
+		var power:=smoothstep(0.,Himay.FALL,encounter_left) if leaving else smoothstep(0.,Himay.RISE,age)
+		encounter.pose(age,power,leaving)
+		if encounter_left<=0 or not g.time_button.is_night:clear_encounter(encounter_left>0.)
 	elif not g.world.is_indoor() and g.time_button.is_night and g.world.kind!="court" and g.quest_step>=S.DONE and not g.quiet_night() and g.world.kind!="hub":
 		until_next-=dt
 		if until_next<=0:haunt()
@@ -145,17 +149,14 @@ func tick(dt:float,fast:bool):
 		if last_minute%15==0:cases.refresh()
 
 func haunt():
-	if g.quest_step<S.DONE or g.quiet_night():return
+	if g.quest_step<S.DONE or g.quiet_night() or is_instance_valid(encounter):return
 	until_next=randf_range(52,100)
 	var here:Vector2=g.pos*SCALE
 	for i in 16:
 		var p:=here+Vector2.from_angle(randf()*TAU)*randf_range(48,100)
 		if not g.world.free_at(p/SCALE):continue
-		encounter=Sprite2D.new()
-		encounter.texture=g.tex("barangay-spirits-v11.png")
-		encounter.region_enabled=true
-		encounter.region_rect=Rect2(g.Haunting.SOURCE_CELLS[randi_range(0,2)])
-		encounter.scale=Vector2.ONE*.099
+		encounter=Himay.new()
+		encounter.configure(randi_range(0,5),g.world.adult_height())
 		encounter.position=p
 		encounter.z_index=591
 		encounter.set_meta("anchor",p)
@@ -166,9 +167,19 @@ func haunt():
 		toast(t("May anino! Lumapit at gamitin ang gamit [T].","A shadow! Move closer and use your tool [T]."))
 		return
 
-func clear_encounter():
-	if is_instance_valid(encounter):encounter.queue_free()
+func clear_encounter(fade:=true):
+	var ghost:=encounter
 	encounter=null
+	if not is_instance_valid(ghost):return
+	if not fade or ghost.strength<=0. or not ghost.is_inside_tree():
+		ghost.queue_free()
+		return
+	# Stop tool and reward checks immediately. Let the world own the last wisps.
+	var start:=ghost.age
+	var power:=ghost.strength
+	var exit:=ghost.create_tween()
+	exit.tween_method(func(u:float):ghost.pose(start+u*Himay.FALL,power*(1.-smoothstep(0.,1.,u)),true),0.,1.,Himay.FALL)
+	exit.tween_callback(ghost.queue_free)
 
 func use_tool():
 	if state.battery<=0:

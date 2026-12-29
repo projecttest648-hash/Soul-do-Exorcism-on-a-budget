@@ -8,11 +8,11 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Soul-do Setup")]
 [assembly: AssemblyProduct("Soul-do")]
-[assembly: AssemblyVersion("240.0.0.0")]
+[assembly: AssemblyVersion("246.0.0.0")]
 
 internal static class Setup
 {
-    const string Title = "Soul-do v240";
+    const string Title = "Soul-do v246";
     const string Game = "Soul-do.exe";
     static readonly string[] Files = { Game, "GABAY.txt", "GODOT-NOTICES.txt", "CREDITS.txt" };
     static readonly Assembly Bundle = Assembly.GetExecutingAssembly();
@@ -25,7 +25,7 @@ internal static class Setup
         {
             if (!Path.IsPathRooted(local) || !Path.IsPathRooted(desktop))
                 throw new IOException("Windows did not provide a profile folder.");
-            Folder = Path.Combine(local, "Programs", "Soul-do-v240");
+            Folder = Path.Combine(local, "Programs", "Soul-do-v246");
             Shortcut = Path.Combine(desktop, Title + ".lnk");
             Target = Path.Combine(Folder, Game);
         }
@@ -252,7 +252,7 @@ internal static class Setup
         })
         {
             dialog.Controls.Add(new Label {
-                Text = "Soul-do v240 is installed.\nRepair restores missing files. Uninstall keeps your saves.",
+                Text = "Soul-do v246 is installed.\nRepair restores missing files. Uninstall keeps your saves.",
                 AutoSize = false, Left = 20, Top = 20, Width = 444, Height = 50
             });
             dialog.Controls.Add(new TextBox {
@@ -286,18 +286,18 @@ internal static class Setup
                 {
                     if (MessageBox.Show("Close Soul-do first. Remove the game files and desktop shortcut?\n\n"
                         + site.Folder + "\n\nYour saved games, evidence and settings will stay on this PC.",
-                        "Uninstall Soul-do v240", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                        "Uninstall Soul-do v246", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                         MessageBoxDefaultButton.Button2) != DialogResult.Yes) return 0;
                     Uninstall(site, true, "");
-                    MessageBox.Show("Soul-do v240 removed. Your saves are still on this PC.", Title);
+                    MessageBox.Show("Soul-do v246 removed. Your saves are still on this PC.", Title);
                     return 0;
                 }
             }
-            else if (MessageBox.Show("Install Soul-do v240 for this user?\n\n" + site.Folder
+            else if (MessageBox.Show("Install Soul-do v246 for this user?\n\n" + site.Folder
                 + "\n\nA desktop shortcut will be created. Your saved games stay in your profile.",
                 Title, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return 0;
             Install(site, true, "");
-            MessageBox.Show("Open Soul-do v240 from your desktop.\n\nKeep this setup file to repair or uninstall the game.", Title);
+            MessageBox.Show("Open Soul-do v246 from your desktop.\n\nKeep this setup file to repair or uninstall the game.", Title);
             return 0;
         }
         catch (Exception e)

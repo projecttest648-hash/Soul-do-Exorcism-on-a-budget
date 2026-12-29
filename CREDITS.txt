@@ -1,4 +1,7 @@
-Soul-do v235   /   Local playtest
+Soul-do v246   /   Local playtest
+Street and chapel investigations, current spirit portraits and encounters, staff and witness reactions.
+Interior checkpoints, parking and fair access, evidence photography and counter guidance.
+New shop interactions, furniture collision, parish and desk staff, pedestrian queues and tutorial clearance.
 Eddie Hardware, animated residents and obstacle avoidance for pedestrians and pets.
 Street crossings, north trails, room layouts, resident routes and clock weather controls.
 San Isidro pixel art, spirit animation, floodwater, mall and fair update.

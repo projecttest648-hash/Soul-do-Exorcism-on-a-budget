@@ -303,10 +303,10 @@ func show_map(local:=false) -> void:
   if D.district(game.world.kind) in ["avenida","central","rosario","bridge"]:game.district.east()
   else:game.district.regional()
   return
- layout("map","MAPA NG BARANGAY")
+ layout("map",tr("MAPA NG BARANGAY"))
  button(root,game.life.t("LABAS","OUTSKIRTS"),Rect2(396,0,148,41),game.district.outskirts)
- button(root,"BAYAN",Rect2(553,0,145,41),game.district.regional)
- button(root,"Ipakita lahat" if filtered else "Bukas lang",Rect2(707,0,155,41),filter_map)
+ button(root,tr("BAYAN"),Rect2(553,0,145,41),game.district.regional)
+ button(root,tr("Ipakita lahat" if filtered else "Bukas lang"),Rect2(707,0,155,41),filter_map)
  if selected=="" or (D.extra(selected) and selected not in game.expansion.community.HOMES): selected="hub"
  caption(root,tr("Mga bahay").to_upper()+"     ·     "+game.life.t("Hilaga papuntang Gubat ng mga Uwak","North to Crow Woods"),Rect2(6,71,555,27),16,MINT)
  caption(root,tr("Kanto ni Aling Nena").to_upper()+"     ·     "+game.life.t("Timog papuntang Hasyenda Eresa","South to Eresa Estate"),Rect2(581,71,555,27),16,MINT)
@@ -319,10 +319,10 @@ func show_map(local:=false) -> void:
   chart.picked.connect(select_place)
   charts.append(chart)
  button(root,game.life.t("Ipako","Pin route") if game.vigil.data.pin=="" else game.district.label(game.vigil.data.pin),Rect2(8,422,189,38),game.vigil.pins)
- button(root,game.life.t("Sa Laot","At Sea") if game.vigil.estate.resolved() else "Hasyenda Eresa" if game.vigil.estate.open() else game.life.t("Silangan","East district"),Rect2(207,422,178,38),game.vigil.book.index_page)
+ button(root,game.life.t("Sa Laot","At Sea") if game.vigil.estate.resolved() else game.life.t("Hasyenda Eresa","Eresa Estate") if game.vigil.estate.open() else game.life.t("Silangan","East district"),Rect2(207,422,178,38),game.vigil.book.index_page)
  var brief=glance.info
  caption(root,brief.code+"  ·  "+brief.place,Rect2(400,417,348,48),15,GOLD)
- caption(root,"Ipinapakita ang mga puwedeng puntahan." if filtered else "Kandado  ·  Saradong bahay o susunod na gawain",Rect2(759,428,380,41),14,MUTED)
+ caption(root,tr("Ipinapakita ang mga puwedeng puntahan." if filtered else "Kandado  ·  Saradong bahay o susunod na gawain"),Rect2(759,428,380,41),14,MUTED)
  var detail:PanelContainer=game.panel(root,Rect2(6,466,1134,137))
  var c:=Control.new()
  detail.add_child(c)

@@ -71,6 +71,8 @@ class Resident:
  var try_again := 0
  var alert:Label
  var alarmed:=false
+ var shock_time:=0.
+ var sight:=Vector2.ZERO
 
 var people: Array[Resident] = []
 var world
@@ -356,15 +358,16 @@ func closest_to(player: Vector2) -> Resident:
 
 func react(origin:Vector2,active:bool) -> void:
  for person in people:
-  var detect:=active and person.feet.position.distance_to(origin)<152
+  # Let a moving spirit travel a little farther before a witness relaxes.
+  var detect:=active and person.feet.position.distance_to(origin)<(167. if person.alarmed else 152.)
+  if detect:person.sight=origin
   if detect==person.alarmed:continue
   person.alarmed=detect
   person.sprite.startled=detect
+  person.shock_time=0.
+  person.sprite.rotation=0.
   if detect:
    person.sprite.face(origin-person.feet.position)
-   var flinch=person.sprite.create_tween()
-   flinch.tween_property(person.sprite,"position:y",person.sprite.position.y-3.,.09)
-   flinch.tween_property(person.sprite,"position:y",person.sprite.position.y,.21)
    if not is_instance_valid(person.alert):
     person.alert=Label.new()
     person.alert.text=["!","?!","…"][posmod(person.profile,3)]
@@ -374,6 +377,7 @@ func react(origin:Vector2,active:bool) -> void:
     person.alert.add_theme_font_size_override("font_size",13)
     person.feet.add_child(person.alert)
   person.alert.visible=detect
+  if not detect:person.sprite.face(Vector2.DOWN)
 
 # Reserve a dry spot under the bus stop or along a shopfront on this side.
 func rain_stops(storm:bool,shed:Vector2) -> void:
@@ -462,6 +466,17 @@ func update_people(delta: float, player: Vector2) -> void:
    person.sprite.face(Vector2(300,150)-current if alarm>1.15 else player-current)
    person.sprite.rotation=.065*sin(alarm*22.)*alarm/2.55
    person.sprite.rest(delta,true)
+   continue
+  if person.alarmed and person.sprite.sitting<=0.:
+   person.shock_time+=delta
+   var look:=person.sight-current
+   var pause:=1.5+float(person.sprite.identity%5)*.21
+   var glance:=person.shock_time>pause and fposmod(person.shock_time-pause,3.75)<.65
+   person.sprite.face(player-current if glance else look)
+   var flinch:=clampf(person.shock_time/.36,0.,1.)
+   person.sprite.rotation=signf(look.x)*.12*sin(flinch*PI)
+   person.sprite.rest(delta,false)
+   person.alert.visible=person.shock_time<1.1
    continue
   if person.feet.has_meta("at_home"):
    home_routine(person,delta,player)

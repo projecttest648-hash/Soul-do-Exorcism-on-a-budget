@@ -284,7 +284,9 @@ func nearby(at:Vector2) -> void:
 			else:
 				w.place_names[bay]=jeep_title(bay)
 			return
-	if w.service_area.has_point(at):
+	# Hardware belongs to the original barangay. Its live resident (Eddie)
+	# already supplies the NPC action and is not a district host.
+	if id in D.ROOMS and w.service_area.has_point(at):
 		game.nearby_resident=null
 		if id=="kapehan":
 			game.nearby="order_cafe"

@@ -17,6 +17,8 @@ var id:String
 var actors:Array[Walk]=[]
 var clerk:Walk
 var speaking:Walk
+var disturbance:=Vector2.INF
+var handover:=0.
 var clock:=0.
 var background:Texture2D
 
@@ -205,6 +207,7 @@ class Receipt extends Node2D:
 
 func sale():
 	if not clerk:return
+	handover=1.15
 	var slip:=Receipt.new()
 	slip.position=Vector2(clerk.position.x+17,172)
 	slip.z_index=195
@@ -212,17 +215,36 @@ func sale():
 
 func _process(dt):
 	clock+=dt
+	handover=maxf(0.,handover-dt)
 	for i in actors.size():
 		var a=actors[i]
 		if a.sitting>0.:
 			a.sit(dt,1 if a.position.x<344 else -1,true)
 		else:
-			# Brief head and hand gestures, with quiet intervals between phrases.
-			var talking:bool=a==speaking or fposmod(clock+1.85*i,7.4+i*.24)<1.2
+			var phase:=fposmod(clock+float(a.identity)*.58,7.4+float(a.identity%5)*.47)
+			var nearby:bool=a.position.distance_squared_to(disturbance)<(28000. if a.startled else 22500.)
+			if nearby:
+				a.startled=true
+				a.face(disturbance-a.position)
+				a.rest(dt,false)
+				continue
+			if a.startled:
+				a.startled=false
+				a.face(Vector2.DOWN)
+			var talking:bool=a==speaking or (a!=clerk and phase<1.2)
 			if a==clerk:
-				var glance:=fposmod(clock+float(a.identity)*.58,8.)
-				a.face(Vector2.LEFT if not talking and glance>6.8 else Vector2.DOWN)
+				# Check the till, glance at the stock, return to the customer.
+				var busy:=not talking and handover<=0.
+				var side:=Vector2.RIGHT if a.identity%2 else Vector2.LEFT
+				a.face(side if busy and phase>5.6 and phase<6.9 else Vector2.DOWN)
+				if handover>.7 or (busy and phase>2.2 and phase<2.65):
+					a.rest(dt,false)
+					a.display(36+Walk.MOODS[a.identity]*4+3)
+					continue
 			a.rest(dt,talking)
+
+func react(origin:Vector2,active:bool):
+	disturbance=origin if active else Vector2.INF
 
 func covers_tag(rect:Rect2)->bool:
 	for a in actors:

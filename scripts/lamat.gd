@@ -1,4 +1,5 @@
 extends Node2D
+const Himay=preload("res://scripts/himay.gd")
 var g
 var v
 var clock=0.
@@ -154,12 +155,12 @@ func _draw():
 		if v.data.haunt>0 and dark:
 			box(540,172,30,4,"9ccbbc99")
 	if event>=0 and timer>0:
-		var f=minf(1.,minf(timer,7.5-timer)*1.8)
+		var f=smoothstep(0.,1.15,minf(timer,7.5-timer))
 		if event in [0,1]:
 			var mirror=Vector2(1000 if event==0 else 339,132)
 			box(mirror.x-40,91,80,82,"523e33")
 			box(mirror.x-35,96,70,72,"263e49")
-			draw_texture_rect_region(g.tex("barangay-spirits-v11.png"),Rect2(mirror-Vector2(23,34),Vector2(46,64)),Rect2(g.Haunting.SOURCE_CELLS[2]),Color(.81,.95,1.,.76*f))
+			Himay.draw_figure(self,12,clock,mirror,54,Color(.81,.95,1.,.88*f))
 		elif event==4:
 			var spot=marker+Vector2(140-32*(7.5-timer),-70)
 			draw_texture_rect_region(preload("res://scripts/human_walk.gd").SHEET,Rect2(spot,Vector2(58,58)),Rect2(64*(int(clock*5+1)%4),256,64,64),Color(.68,.74,.83,f))
@@ -168,7 +169,7 @@ func _draw():
 			for i in 8:box(pt.x-9+i,pt.y+i,18-2*i,1,"dda156")
 		else:
 			var p=feet+Vector2(-84+sin(clock)*15,-70)
-			draw_texture_rect_region(g.tex("barangay-spirits-v11.png"),Rect2(p,Vector2(49,62)),Rect2(g.Haunting.SOURCE_CELLS[2]),Color(.04,.08,.11,.64*f))
+			Himay.draw_figure(self,11,clock,p+Vector2(25,31),58,Color(.04,.08,.11,.74*f))
 	if v.data.haunt>0 and dark and not home:
 		var m=feet+Vector2(40+sin(clock*2)*4,-36)
 		draw_circle(m,6,Color("61dcb62e"))

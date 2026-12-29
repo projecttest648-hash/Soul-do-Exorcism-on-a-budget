@@ -228,8 +228,15 @@ func advance(dt):
 		if street and (w.downpour or was_storm):g.population.rain_stops(w.downpour,shed)
 		was_storm=w.downpour
 		var aware=omen>0 or pool.life>0 or (is_instance_valid(g.life.encounter) and g.life.encounter.visible) or g.city.cases.hunting or (is_instance_valid(g.ext.view) and g.ext.view.haunted>0)
-		if is_instance_valid(g.indoor_residents):g.indoor_residents.react(g.pos*S,aware)
-		g.population.react(pool.position if pool.life>0 else g.pos*S,aware)
+		var source:Vector2=pool.position if pool.life>0 else g.pos*S
+		if g.city.cases.hunting and is_instance_valid(g.city.cases.spirit):
+			source=g.city.cases.spirit.position
+		elif is_instance_valid(g.life.encounter):
+			source=g.life.encounter.position
+		if is_instance_valid(g.indoor_residents) and g.indoor_residents!=g.population:
+			g.indoor_residents.react(source,aware)
+		g.population.react(source,aware)
+		if w.design and w.design.cast:w.design.cast.react(source,aware)
 	if is_instance_valid(hand):
 		hand.visible=gear.gear!=1 and (g.mission_active() or host.x.errand!="" or host.x.stage==1 or g.life.state.tool>0)
 		hand.position=Vector2(-14 if g.facing==1 else 14,-21)*w.adult_height()/26
@@ -325,8 +332,29 @@ func vigil_lights():
 
 func _draw():
 	if w.kind=="bayan" and g.vigil and g.vigil.data.has("eresa"):vigil_lights()
+	var trail=g.city.cases
+	if trail.at_stop() and trail.progress()%3==1 and not trail.hunting and g.time_button.is_night and not trail.s().clue:
+		var spot:Vector2=trail.trace_point()
+		preload("res://scripts/case_art.gd").draw_stand(self,spot,age)
+		var sparkle:=spot+Vector2(24,-35+round(sin(age*3)*2))
+		draw_circle(sparkle,10,Color("eabe5338"))
+		draw_rect(Rect2(sparkle-Vector2(1,6),Vector2(2,12)),Color("fff2ae"))
+		draw_rect(Rect2(sparkle-Vector2(4,1),Vector2(8,2)),Color("ffe095"))
 	if host.at_case() and host.x.stage==1 and omen<=0:
-		var p=host.clue_pos+Vector2(0,-12+sin(age*3)*3)
+		preload("res://scripts/case_art.gd").draw_stand(self,host.clue_pos,age)
+		var p=host.clue_pos+Vector2(23,-25+sin(age*3)*3)
+		if w.kind=="convent":
+			# Brass bell on the left arch, separate from the courtyard door.
+			var bell:Vector2=host.clue_pos+Vector2(26,-51)
+			draw_rect(Rect2(bell+Vector2(-12,-11),Vector2(24,4)),Color("362621"))
+			draw_circle(bell+Vector2(0,8),3,Color("d88839"))
+			for j in 7:
+				var width:=4+int(j*.55)
+				draw_rect(Rect2(bell+Vector2(-width-1,-7+2*j),Vector2(2*width+2,2)),Color("502820"))
+				draw_rect(Rect2(bell+Vector2(-width,-7+2*j),Vector2(2*width-2,2)),Color("c38b42"))
+				draw_rect(Rect2(bell+Vector2(1-width,-7+2*j),Vector2(2,2)),Color("ffe6a5"))
+			draw_rect(Rect2(bell+Vector2(-9,5),Vector2(18,2)),Color("f5bd65"))
+			p=bell+Vector2(0,-17+sin(age*3)*2)
 		draw_circle(p,7,Color("ffcc6334"))
 		draw_rect(Rect2(p-Vector2(1,5),Vector2(2,10)),Color("fff2ae"))
 		draw_rect(Rect2(p-Vector2(5,1),Vector2(10,2)),Color("ffe095"))

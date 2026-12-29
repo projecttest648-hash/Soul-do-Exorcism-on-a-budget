@@ -42,7 +42,9 @@ func at_stop():
 
 func trace_point()->Vector2:
 	# Keep the trace and its interaction radius south of the 1F stairs.
-	return Vector2(344,266) if at_mall() else Vector2(344,218)
+	if at_mall():return Vector2(344,266)
+	if stop_id()=="pier":return Vector2(365,276)
+	return Vector2(344,218)
 
 func in_range(p:Vector2)->bool:
 	return at_stop() and p.distance_to(trace_point())<(34. if at_mall() else 45.)
@@ -64,6 +66,7 @@ func tracker():
 	else:g.objective_label.text=objective()+"\n"+hint()
 func hint():
 	if not active():return ""
+	if progress()==7:return t("Sa harap ng Tulingan, pindutin ang ","In front of Tulingan, press ")+g.vigil.hint(24)+t(". Huwag gumalaw nang 4 na segundo.",". Stand still for 4 seconds.")
 	if progress()==1:return t("Sa gabi, siyasatin ang pasilyo sa 1F sa tapat ng hagdan. ","At night, inspect the 1F hall in front of the stairs. ")+g.vigil.hint(24)+"  "+instruction()
 	if progress()%3==1:return t("Sa gabi, kunan ang bakas sa gitna [Z]. ","At night photograph the center [Z]. ")+instruction()
 	if progress()%3==2:return t("Piliin ang sagot ayon sa naunang mga pahayag.","Use the witness accounts to answer.")
@@ -235,7 +238,7 @@ func scan():
 		return
 	if s().clue:read(progress());return
 	if not g.time_button.is_night or (g.pos*S).distance_to(trace_point())>(38. if at_mall() else 84.):
-		g.life.toast(t("Gabi lang. Lumapit sa gitna ng lugar.","Night only. Stand near the middle."));return
+		g.life.toast(t("Sa gabi, lumapit sa gintong marka.","At night, approach the gold marker."));return
 	start_hunt(false)
 func start_hunt(random_event):
 	if hunting or not hunt_allowed():return
@@ -260,6 +263,8 @@ func start_hunt(random_event):
 		spirit.position=Vector2(415 if previous.x<=344 else 273,292)
 		candidates=[Vector2(176,315),Vector2(512,315),Vector2(252,312),Vector2(436,312)]
 		if previous.x<344:candidates.reverse()
+	if g.world.kind=="pier":
+		spirit.position=Vector2(286 if previous.x>344 else 400,285)
 	if g.world.kind=="bridge":
 		candidates=[Vector2(286,218),Vector2(402,218)]
 	for pt in candidates:

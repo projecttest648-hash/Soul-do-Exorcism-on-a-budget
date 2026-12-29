@@ -7,6 +7,35 @@ const CENTER = [47,47,47,47,47,47,48,40,51,39,38,47,37,37,37,37]
 const TINT = ["ffd28d","92c7f8","81cee6","feb876","ffa188","ffd796","95f3e5","ec8886","9ceaf9","ffbc81","f6b06b","f9bd78","83ffea","d1afff","9eefff","ffb371"]
 const RISE = 1.36
 const FALL = 1.78
+# The journal stores episode numbers in discovery order. Use this same cast
+# for each reveal and its saved entry, even when cases were revisited.
+const EAST = [6,1,5,12,3,0,4,2,14,11]
+
+static func sheet(id:int)->Texture2D:
+	return ATLAS if id<12 else CAST
+
+static func region(id:int,t:float)->Rect2:
+	var frame:=int(t*(10 if id==7 else 7))%16
+	if id<12:return Rect2(id%6*100,(frame*2+int(id>=6))*82,100,82)
+	return Rect2((id-8)*64,frame*68,64,68)
+
+static func portrait(id:int)->AtlasTexture:
+	var image:=AtlasTexture.new()
+	image.atlas=sheet(id)
+	var frame:=region(id,.6)
+	image.region=Rect2(frame.position+Vector2(frame.size.x*.5-32,clampf(CENTER[id]-32,0,frame.size.y-64)),Vector2(64,64))
+	image.filter_clip=true
+	return image
+
+# Immediate-mode scenes share the world animation without creating a Sprite
+# every frame. Keep its native aspect ratio and register to the body centre.
+static func draw_figure(canvas:CanvasItem,id:int,t:float,center:Vector2,height:float,color:Color):
+	if color.a<=0.:return
+	var source:=region(id,t)
+	var unit:=height/52.
+	var origin:=center-Vector2(source.size.x*.5,CENTER[id])*unit
+	canvas.draw_texture_rect_region(sheet(id),Rect2(origin.round(),source.size*unit),source,color)
+
 static var haze:GradientTexture2D
 var figure := Sprite2D.new()
 var veil := ShaderMaterial.new()
@@ -36,8 +65,8 @@ func _init():
 func configure(id:int,height:float):
 	index=id
 	shade=Color(TINT[id])
-	figure.texture=ATLAS if id<12 else CAST
-	var cell:=Vector2(100,82) if id<12 else Vector2(64,68)
+	figure.texture=sheet(id)
+	var cell:=region(id,0.).size
 	veil.set_shader_parameter("cell",cell)
 	scale=Vector2.ONE*(height/52.)
 	previous=-1
@@ -46,16 +75,12 @@ func configure(id:int,height:float):
 func pose(t:float,power:float,leaving:bool):
 	age=t
 	strength=clampf(power,0.,1.)
-	withdrawing=leaving
-	var frame_id:=int(t*(10 if index==7 else 7))%16
 	var level:=int(t*30.)
-	if previous==level and is_equal_approx(last_power,strength):return
+	if previous==level and withdrawing==leaving and is_equal_approx(last_power,strength):return
+	withdrawing=leaving
 	last_power=strength
 	previous=level
-	if index<12:
-		figure.region_rect=Rect2(index%6*100,(frame_id*2+int(index>=6))*82,100,82)
-	else:
-		figure.region_rect=Rect2((index-8)*64,frame_id*68,64,68)
+	figure.region_rect=region(index,t)
 	veil.set_shader_parameter("reveal",1. if leaving else strength)
 	veil.set_shader_parameter("disperse",1.-strength if leaving else 0.)
 	var drift:=Vector2.ZERO if index==10 else Vector2(sin(t*1.24)*1.7,1.5*cos(t*2.1))

@@ -3,7 +3,7 @@ extends Control
 # Real room coordinates. Walking respects the furniture, but a shadow can pass through it.
 const S=Vector2(6.88,3.84)
 const TRAIL=[Vector2(154,214),Vector2(520,215),Vector2(344,148)]
-const SEALS=[Vector2(190,226),Vector2(496,226),Vector2(344,313),Vector2(344,148)]
+const SEALS=[Vector2(190,226),Vector2(496,226),Vector2(344,313),Vector2(344,197)]
 var slots
 var start_energy
 var start_tired

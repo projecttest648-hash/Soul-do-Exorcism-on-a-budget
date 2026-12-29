@@ -20,7 +20,16 @@ const STEPS=[
 var life
 var g
 var marker:Node2D
-var point:=Vector2(344,126)
+# The player stands on the approach side. Draw the object a little farther
+# back, so approaching it never means standing inside furniture or water.
+const STANDS = {
+ "terminal":Vector2(344,193), "cinema":Vector2(344,154), "net":Vector2(344,154),
+ "hospital":Vector2(344,154), "police":Vector2(344,154), "church":Vector2(344,164),
+ "cemetery":Vector2(344,164), "tower":Vector2(319,145), "old":Vector2(344,154),
+ "bank":Vector2(359,225)
+}
+var point:Vector2:
+ get:return STANDS[STEPS[clampi(st().q,0,STEPS.size()-1)][0]]
 var digits:=""
 var selected:=""
 var history:=-1
@@ -56,8 +65,13 @@ func setup_map():
  marker=Node2D.new()
  marker.z_index=594
  g.world.add_child(marker)
- g.mission.item(marker,["envelope","school","tape","phone","file","notes","key","school","page","letter","envelope"][st().q],point,1.15)
- g.mission.item(marker,"glint",point-Vector2(0,18),1.0)
+ var spot:=point+Vector2(26,-22)
+ if dest()=="terminal":spot=Vector2(370,140)
+ elif dest()=="bank":spot=Vector2(388,212)
+ var icon=["ticket_stub","school","tape","phone","file","notes","key","school","page","wheel_rim","fare_change"][st().q]
+ g.mission.item(marker,icon,spot,1.)
+ g.mission.item(marker,"glint",spot-Vector2(0,17),1.)
+ g.mission.item(marker,"foot_mark",point)
  refresh()
 func refresh():
  if is_instance_valid(marker):marker.visible=ready() and g.time_button.is_night

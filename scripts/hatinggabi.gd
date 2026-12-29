@@ -1,4 +1,5 @@
 extends RefCounted
+const Himay=preload("res://scripts/himay.gd")
 const Files=preload("res://scripts/salaysay.gd")
 const Scene=preload("res://scripts/silangan.gd")
 var v
@@ -362,10 +363,9 @@ func journal(tab=0,page=0):
 		if tab==1:
 			var hl=v.row(card)
 			var face=TextureRect.new()
-			var tex=AtlasTexture.new()
-			tex.atlas=g.tex("barangay-spirits-v11.png")
-			tex.region=Rect2(g.Haunting.SOURCE_CELLS[[0,0,1,2,1,0][i] if i<6 else i%3])
-			face.texture=tex
+			var count=g.Haunting.SPIRIT_NAMES.size()
+			face.texture=Himay.portrait(i if i<count else Himay.EAST[d.seen[i-count]])
+			face.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 			face.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 			face.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			face.custom_minimum_size=Vector2(45,45)

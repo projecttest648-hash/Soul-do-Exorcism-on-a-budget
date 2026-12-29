@@ -1,4 +1,5 @@
 extends Control
+const Himay=preload("res://scripts/himay.gd")
 const Walk=preload("res://scripts/human_walk.gd")
 const Data=preload("res://scripts/gunita_data.gd")
 const COVERS=[Vector2(88,129),Vector2(313,285),Vector2(525,126),Vector2(736,286)]
@@ -28,7 +29,6 @@ var moving=false
 var facing=2
 var sites=[]
 var props=[]
-var spirit
 var shelf
 var jeep
 var pet
@@ -48,7 +48,6 @@ func setup(game,is_dream):
 	custom_minimum_size=Vector2(805,378)
 	clip_contents=true
 	jeep=g.world.atlas(g.world.STREET_PROPS,3)
-	spirit=g.tex("barangay-spirits-v11.png")
 	shelf=g.world.atlas(g.world.INTERIOR,[8,15,1,5,6,7,4,3,5,6][file])
 	props=[g.world.atlas(g.world.INTERIOR,2),g.world.atlas(g.world.PROPS,0),g.world.atlas(g.world.PROPS,6),g.world.atlas(g.world.PROPS,14),g.world.atlas(g.world.PROPS,15)]
 	if g.expansion.x.training>0:pet=Walk.resident_cell(36 if g.expansion.x.pet=="dog" else 37,1)
@@ -278,9 +277,9 @@ func _draw():
 	else:draw_circle(hero,9,Color("b9f1d3"))
 	var shade=ghost+Vector2(0,sin(age*3)*4)
 	var tint=Color("ff7965" if alert>0 else "96ffde")
-	var cell=Rect2(g.Haunting.SOURCE_CELLS[[1,2,0][ritual]])
+	var shape:int=[6,11,8][ritual]
 	for j in 4:draw_circle(shade-Vector2(0,31),44-7*j,Color(tint,.04))
-	draw_texture_rect_region(spirit,Rect2(shade-Vector2(27,64),Vector2(54,60)),cell,Color(tint,.88+.1*sin(age*5)))
+	Himay.draw_figure(self,shape,age,shade-Vector2(0,33),58,Color(tint,.9+.08*sin(age*4)))
 	if alert>0:draw_arc(shade-Vector2(0,33),38,0,TAU,32,Color(tint,.72),2)
 	box(0,338,800,40,"0a1923")
 	var strip=tint if alert>0 else accent
@@ -301,7 +300,7 @@ func _draw():
 		var wake=frozen/4.5
 		box(0,0,800,378,Color("04091a",.32+.32*wake))
 		var echo=hero-Vector2(44,97+18*wake)
-		draw_texture_rect_region(spirit,Rect2(echo,Vector2(88,94)),cell,Color("8bcfc2",wake*.8))
+		Himay.draw_figure(self,shape,age,echo+Vector2(44,47),90,Color("8bcfc2",wake*.8))
 		box(0,295,800,83,"09131ff5")
 		caption(t("Bangungot    ·    Hindi ka makagalaw","Sleep paralysis    ·    You cannot move"),324,"f6c579")
 		caption(g.vigil.hint(5)+t("   Huminga para makawala","   Breathe to break free"),351,"dbffed")

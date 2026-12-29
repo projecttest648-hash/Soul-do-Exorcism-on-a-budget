@@ -1,4 +1,5 @@
 extends Control
+const Himay=preload("res://scripts/himay.gd")
 const Walk=preload("res://scripts/human_walk.gd")
 const NAVY=Color("091b29")
 const MINT=Color("8ce3c5")
@@ -29,7 +30,6 @@ var label_top
 var caption
 var hint
 var hero
-var shade
 var low
 var moved=0.
 var npc
@@ -46,7 +46,6 @@ func setup(book):
 	id=d.room
 	pal=Color(TONES[id])
 	hero=g.avatar.texture
-	shade=g.tex("barangay-spirits-v11.png")
 	npc=preload("res://scripts/human_walk.gd").SHEET
 	low=b.v.prefs.low
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
@@ -515,7 +514,7 @@ func _draw():
 				for j in 24:
 					var fleck=f+Vector2((j*17)%29-14+sin(ticks+j)*reveal*9,(j*7)%42-18-reveal*29)
 					draw_circle(fleck,1+reveal*4,Color(MINT,.24*sin(reveal*PI)))
-			draw_texture_rect_region(shade,Rect2(f-Vector2(19,24),Vector2(38,48)),Rect2(g.Haunting.SOURCE_CELLS[id%3]),Color(.83,1.,.94,reveal*(.87+.08*sin(ticks*2))))
+			Himay.draw_figure(self,Himay.EAST[id],ticks,f,44,Color(.87,1.,.96,reveal*(.92+.06*sin(ticks*2))))
 		var r=RECORD[id]-Vector2(0,14)
 		box(r.x-7,r.y-6,14,12,"543d33")
 		box(r.x-6,r.y-6,12,10,"e2cba2")

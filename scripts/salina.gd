@@ -5,7 +5,7 @@ const S=Vector2(6.88,3.84)
 const Art=preload("res://scripts/shore.gd")
 const DAYS=preload("res://scripts/neighborhood90.gd")
 const Trip=preload("res://scripts/pasada90.gd")
-const Point=[Vector2(233,169),Vector2(403,154),Vector2(344,174),Vector2(344,177),Vector2(310,171),Vector2(215,229),Vector2(351,175),Vector2(405,264),Vector2(274,223),Vector2(342,173)]
+const Point=[Vector2(233,169),Vector2(403,154),Vector2(344,174),Vector2(208,188),Vector2(310,171),Vector2(215,229),Vector2(351,175),Vector2(405,264),Vector2(274,223),Vector2(342,173)]
 const PATTERNS={1:[0,2,1],3:[0,0,1],7:[0,2,1]}
 var g
 var x={}
@@ -127,6 +127,8 @@ func objective():
 	if complete():return community.objective()
 	var dest=g.district.label(D.parent(file()[0]))
 	var a=[t("Kausapin si ","Talk to ")+file()[5]+" [H]",pair(file(),12)+" [Z]",t("Pagdugtungin ang ebidensiya [H]","Connect the evidence [H]")][x.stage]
+	if x.case==3 and x.stage==1:
+		a=t("Patyo • Kampana sa kaliwa ng pinto [Z]","Courtyard • Bell left of the door [Z]")
 	return dest+"   ·   "+location(file()[0])+"\n"+a
 func route():
 	if past_clara():return iv.route()

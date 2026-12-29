@@ -83,6 +83,8 @@ func main_case():
 		target=g.life.cases.dest()
 		hours=night
 		task=g.life.cases.title(g.life.state.q)+". "+key(5)+t(" sa kumikislap na bakas."," at the glowing clue.")
+		if target=="terminal":task=key(5)+" "+g.life.cases.title(g.life.state.q)+t(" sa harap ng counter."," at the ticket counter.")
+		if target=="bank":task=key(5)+t(" Siyasatin ang manibela sa pantalan gamit ang ilaw."," Inspect the steering wheel on the pier with the lamp.")
 	elif g.ext.x.q3<10:
 		code="003" if g.ext.x.q3<7 else "004"
 		target=g.ext.target()
@@ -148,7 +150,10 @@ func waypoint():
 		if here=="eresa_hall":
 			if target.begins_with("eresa_"):return t("Hagdan pa-2F","Stairs to 2F")
 			return t("Labasan","Exit")
-		if here=="eresa_landing":return t("Pasilyo sa 2F","2F hallway")
+		if here=="eresa_landing":
+			if target=="eresa_hall":return t("Bumaba sa 1F","Downstairs to 1F")
+			return t("2F · Pinto ng ","2F · Door to ")+g.district.label(target) if target.begins_with("eresa_") else t("Bumaba sa 1F","Downstairs to 1F")
+		if here.begins_with("eresa_") and here!="eresa_hall":return t("Balik sa pasilyo sa 2F","Back to 2F hallway")
 		return t("Susunod na daan","Next passage")
 	if target.begins_with("eresa") or target=="uwakan":
 		if here in ["hub","apartment_map"]:
@@ -156,7 +161,7 @@ func waypoint():
 	if D.hall(here) and D.school_room(target):
 		var n=int(here.right(1))
 		var goal=int(target.left(1))
-		if n!=goal:return t("Hagdan pa-%dF","Stairs to %dF")%(n+signi(goal-n))
+		if n!=goal:return t("%dF · Hagdan pa-%dF","%dF · Stairs to %dF")%[n,n+signi(goal-n)]
 		return t("Pinto ng silid %s","Door to room %s")%target
 	if target=="505" and here=="campus":return t("Pasukan ng paaralan","School entrance")
 	if target=="patient404" and here in D.HOSPITAL and here!="ward4":return "Elevator · 4F"
