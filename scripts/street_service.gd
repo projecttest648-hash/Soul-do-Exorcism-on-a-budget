@@ -296,9 +296,8 @@ func pickup(dt:float,i:int,remaining:float,dir:int,side:int):
 		var look=town.board(side) if is_instance_valid(town) and town.w==w else -1
 		if look>=0:
 			rider.first_frame=look*16
+			rider.set_identity(town.boarding_id)
 			rider.material=null
-		rider.set_meta("commute",look)
-		rider.set_meta("profile",last_profile)
 		rider.position=w.sidewalk(curb.x-dir*randf_range(22,39),-dir)
 		hand.direction=-dir
 		rider.show()
@@ -321,9 +320,7 @@ func pickup(dt:float,i:int,remaining:float,dir:int,side:int):
 		hand.queue_redraw()
 	elif elapsed>=.56 and elapsed<1.66:
 		if gear.boarding<0:
-			var who=People.NEIGHBORS[rider.get_meta("profile")]
-			var commute=rider.get_meta("commute",-1)
-			gear.take_step(rider,commute if commute>=0 else who[1],Color.WHITE if commute>=0 else Color(who[2]))
+			gear.take_step(rider)
 		gear.boarding=clampf((elapsed-.56)/1.10,0,1)
 		gear.queue_redraw()
 	elif elapsed>=1.66:

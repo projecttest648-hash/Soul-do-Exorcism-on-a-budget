@@ -7,10 +7,13 @@ const SOCIAL := "barangay-social-v10.png"
 const KIDS := "barangay-kids-v15.png"
 const WIND_LEAF_COUNT := 15
 
+const Routes=preload("res://scripts/walk_routes.gd")
+
 class Walker:
 	var sprite: Sprite2D
-	var frames: Array[AtlasTexture] = []
-	var offsets: Array[float] = []
+	var kind:int
+	var pad:Vector2
+	var facing:=Vector2.RIGHT
 	var route: Array[Vector2] = []
 	var target := 1
 	var direction := 1
@@ -23,7 +26,7 @@ class Walker:
 	var cover:Node2D
 
 class Idle:
-	var sprite: Sprite2D
+	var sprite: HumanWalk
 	var home := Vector2.ZERO
 	var phase := 0.0
 	var movement := 1.0
@@ -68,7 +71,7 @@ func populate(area: String, map, trees: Array[Sprite2D]) -> void:
 	match area:
 		"hub":
 			walker(2,[Vector2(193,335),Vector2(205,357),Vector2(316,358),Vector2(352,347)])
-			walker(3,[Vector2(331,250),Vector2(342,268),Vector2(351,308),Vector2(368,330)])
+			walker(3,[Vector2(341,252),Vector2(342,268),Vector2(351,308),Vector2(368,330)])
 		"apartment_map":
 			walker(2,[Vector2(310,262),Vector2(333,293),Vector2(355,319)])
 			walker(3,[Vector2(421,257),Vector2(427,290),Vector2(451,321)])
@@ -113,7 +116,7 @@ func sync_hour(hour: int, speaker: int) -> void:
 		"apartment_map":
 			if hour%3!=0: sitter(hour%2,Vector2(477,144))
 			conversation([Vector2(512,157),Vector2(188,155),Vector2(359,258)][hour%3])
-			if hour<10 or hour>=14: play_ball_game(Vector2(351,347),Vector2(393,347))
+			if hour<10 or hour>=14: play_ball_game(Vector2(293,345),Vector2(337,345))
 		"court":
 			if not Townsfolk.court_open(hour): return
 			sitter(hour%2,Vector2(67,233))
@@ -121,15 +124,18 @@ func sync_hour(hour: int, speaker: int) -> void:
 			conversation(Vector2(555 if hour%2 else 237,339))
 			if hour%2: play_ball_game(Vector2(269,342),Vector2(308,342))
 
-func walker(kind: int, route: Array[Vector2]) -> void:
-	for i in range(1,route.size()):
-		var count := maxi(1,ceili(route[i-1].distance_to(route[i])/3.0))
-		for step in range(count+1):
-			var point := route[i-1].lerp(route[i],float(step)/count)
-			if not world.free_at(point/Vector2(6.88,3.84)):
-				push_warning("Skipped blocked ambient route in %s at %s" % [world.kind,point])
-				return
-	var walker_state := Walker.new()
+func walker(kind:int,stops:Array[Vector2])->void:
+	var walker_state:=Walker.new()
+	walker_state.kind=kind
+	walker_state.pad=Routes.PERSON if kind<2 else (Routes.DOG if kind==2 else Routes.CAT)
+	var route:Array[Vector2]=[]
+	for stop in stops:
+		var point:=Routes.nearest(world,stop,walker_state.pad)
+		if not point.is_finite():continue
+		if route.is_empty():route.append(point)
+		elif not point.is_equal_approx(route.back()):
+			for leg in Routes.path(world,route.back(),point,walker_state.pad):route.append(leg)
+	if route.size()<2:return
 	var sizes := [Vector2(29,34),Vector2(29,34),Vector2(29,20),Vector2(20,15)]
 	var dimensions: Vector2 = sizes[kind]
 	var start := route[0]
@@ -152,9 +158,6 @@ func walker(kind: int, route: Array[Vector2]) -> void:
 			roof.z_index=int(route[0].y)+1
 			roof.draw.connect(draw_cover.bind(roof))
 			roof.hide()
-		for frame in range(4):
-			walker_state.frames.append(HumanWalk.resident_cell(34+kind,1+frame*2))
-			walker_state.offsets.append(-39.0)
 	walker_state.sprite.name = "AmbientWalker"
 	walker_state.shadow = OvalShadow.new(dimensions.x*0.25,2.5)
 	add_child(walker_state.shadow)
@@ -201,7 +204,9 @@ func update_walker(w: Walker, delta: float) -> void:
 	var target := w.route[w.target]
 	var before := w.sprite.position
 	var after := before.move_toward(target,w.speed*delta)
-	if not world.free_at(after/Vector2(6.88,3.84)):
+	if not Routes.clear(world,before,after,w.pad):
+		w.direction=-w.direction
+		w.target=clampi(w.target+w.direction,0,w.route.size()-1)
 		w.rest=.45
 		return
 	w.sprite.position = after
@@ -218,18 +223,18 @@ func update_walker(w: Walker, delta: float) -> void:
 		if w.rest > 0.0 or delta == 0.0: person.face(target-before)
 		else: person.walk(after-before)
 		return
-	if absf(target.x-before.x) > 0.2: w.sprite.flip_h = target.x < before.x
-	w.distance += before.distance_to(after)
-	var frame := 1 if w.rest > 0.0 else int(w.distance/2.8)%4
-	w.sprite.texture = w.frames[frame]
-	w.sprite.offset.y = w.offsets[frame]
+	if not after.is_equal_approx(before):
+		w.facing=after-before
+		w.distance+=before.distance_to(after)
+	var step:=8 if w.rest>0 or after.is_equal_approx(before) else int(w.distance/1.9)%8
+	HumanWalk.pet_pose(w.sprite,w.kind==2,w.facing,step)
 
 func sitter(id: int, point: Vector2) -> void:
 	idle(id,point,0.45,world.adult_height())
 
 func conversation(point: Vector2) -> void:
 	for i in 2:
-		if not world.free_at((point+Vector2(i*17,i))/Vector2(6.88,3.84)):return
+		if not Routes.fits(world,point+Vector2(i*17,i),Routes.PERSON):return
 	for i in range(2):
 		var profile := (first_speaker+i)%Townsfolk.NEIGHBORS.size()
 		var speaker := HumanWalk.new(Townsfolk.NEIGHBORS[profile][1],world.adult_height())
@@ -294,8 +299,9 @@ func play_ball_game(left: Vector2, right: Vector2) -> void:
 	child_frames.clear()
 	child_offsets.clear()
 	for id in range(8):
-		child_frames.append(HumanWalk.resident_cell(30+int(id>=4),1+(id%4)*2))
-		child_offsets.append(-39.0)
+		var pair:=0 if world.kind=="hub" else (2 if world.kind=="apartment_map" else 4)
+		child_frames.append(HumanWalk.tile(30+pair+int(id>=4),[34,16,18,20][id%4]))
+		child_offsets.append(-27.0)
 	for i in range(2):
 		var child:=Sprite2D.new()
 		child.scale=Vector2.ONE*.49
@@ -343,6 +349,8 @@ func _process(delta: float) -> void:
 	for resident in idles:
 		var gesture := sin(clock*1.75+resident.phase)
 		resident.sprite.position = resident.home+Vector2(gesture*0.35,-absf(gesture)*0.45)*resident.movement
+		if resident.sprite.sitting<=0.:
+			resident.sprite.rest(delta,gesture>.22)
 		resident.sprite.rotation = gesture*0.025*resident.movement
 	for i in range(swaying.size()):
 		swaying[i].rotation = (sin(clock*1.4+i*0.6)*0.012+sin(clock*0.54)*0.007)*world.gust_strength

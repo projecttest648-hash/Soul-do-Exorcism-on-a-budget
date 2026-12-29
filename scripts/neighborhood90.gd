@@ -1,4 +1,5 @@
 extends Node2D
+const Routes=preload("res://scripts/walk_routes.gd")
 const S=Vector2(6.88,3.84)
 const Art=preload("res://scripts/shore.gd")
 const D=preload("res://scripts/district_data.gd")
@@ -74,10 +75,12 @@ func setup(system):
 		if is_instance_valid(q) and q.street:q.service.works=work_zone
 		for i in 3:
 			var a=Art.art(w,"person",shed+Vector2(-17+12*i,3),int(shed.y)+2)
-			a.motion=(i+g.life.state.day)%8
+			a.identity=4+posmod(7*i+g.life.state.day+w.kind.hash(),24)
 			seats.append(a)
 		for j in 4:
-			children.append(Art.art(w,"school" if j<3 else "family",Vector2.ZERO,188))
+			var child=Art.art(w,"school" if j<3 else "family",Vector2.ZERO,188)
+			child.identity=[31,32,35,8][j]
+			children.append(child)
 		if w.kind in ["bayan","hub"]:
 			for shop in (["kapehan","botika"] if w.kind=="bayan" else ["store","hardware"]):
 				shutters[shop]=Art.art(w,"shutter90",w.exits[shop]-Vector2(0,9),153)
@@ -150,6 +153,7 @@ func advance(dt):
 				actor.position=Vector2(a[0].position.x+19,a[0].position.y)
 				actor.z_index=int(actor.position.y)+3
 				actor.kind="exchange"
+				actor.identity=seats[0].identity
 				actor.time=age
 				actor.motion=a[3]
 				actor.queue_redraw()
@@ -170,7 +174,9 @@ func advance(dt):
 		for i in seats.size():
 			seats[i].visible=not quiet and (not n or (minute<1320 and minute>=1080 and i==0)) and (not bus_near or i>0)
 			seats[i].ghost=false
-			if not bus_near and active_ride:seats[i].motion=(int(seats[i].motion)+1)%8
+			seats[i].time=age
+			if not bus_near and active_ride and i==0:
+				seats[i].identity=4+posmod(seats[i].identity-4+6,24)
 			seats[i].queue_redraw()
 		active_ride=bus_near
 		var evacuation=wet and q.level>=3 and host.x.safe_day!=g.life.state.day
@@ -193,12 +199,18 @@ func advance(dt):
 				p.modulate.a=1-smoothstep(.92,1,k)
 				sign_dir*=(1 if j%2==0 else -1)
 			# Keep children on the pavement, including both ends of the bridge.
-			if not w.free_at(p.position/S):
-				var adjusted=w.sidewalk(p.position.x,1 if family else -1,26)
-				if not w.free_at(adjusted/S):
+			var pad:=Vector2(15,3) if family else Vector2(5,3)
+			if not Routes.fits(w,p.position,pad):
+				var found:=false
+				for inset in [27,34,37,41,45]:
+					var adjusted:Vector2=w.sidewalk(p.position.x,1 if family else -1,inset)
+					if Routes.fits(w,adjusted,pad):
+						p.position=adjusted
+						found=true
+						break
+				if not found:
 					p.hide()
 					continue
-				p.position=adjusted
 			p.z_index=int(p.position.y)
 			p.time=age
 			p.motion=0 if family and evacuation else sign_dir

@@ -93,8 +93,8 @@ func install(map,view:String):
 			w.exits.wing_cemetery=Vector2(573,207)
 			host(225,186)
 			w.room_bounds=Rect2(68,154,552,198)
-			banks([277],231,148,59)
-			banks([336],153,151,28)
+			banks([296],168,154,63)
+			banks([370],164,238,55)
 		"police":
 			w.exits.precinct=Vector2(548,149)
 			host(155,168)
@@ -106,7 +106,8 @@ func install(map,view:String):
 		"tower":
 			w.exits.wing_tower=Vector2(536,132)
 			counter(267,148,156,37)
-			banks([304],163,102,72)
+			banks([316],163,102,84)
+			for x in [79,465]:block(x,206,24,17)
 			host(309,147)
 		"net","202","old":
 			for x in [132,235,453,556]:
@@ -145,21 +146,30 @@ func install(map,view:String):
 				banks([283],166,154,30)
 				banks([329],123,111,27)
 				banks([270],265,43,32)
-			elif id=="busport":banks([280,338],160,196,27)
+			elif id=="busport":
+				banks([280,338],160,196,27)
+				banks([332],275,10,81)
 			else:
 				banks([256],157,143,25)
 				banks([307],191,44,40)
 			host(315,203)
 		"center7":
-			banks([191,303],175,214,74)
+			banks([200,308],190,248,78)
 			host(301,219)
 		"subdi","village":
 			w.room_bounds=Rect2(51,118,586,230)
 			if id=="subdi":
 				banks([162,338],159,172,114)
+				for x in [0,360]:
+					for y in [0,170]:
+						block(x+68,y+148,68,35)
+						block(x+201,y+148,52,35)
+				banks([224],266,16,20)
 			else:
 				banks([158,326],158,132,66)
-				banks([222],266,16,21)
+				banks([225],266,16,21)
+				block(100,165,103,16)
+				block(592,280,23,44)
 		"woods":
 			w.room_bounds=Rect2(81,136,526,212)
 			block(80,136,92,86)
@@ -188,16 +198,36 @@ func install(map,view:String):
 			portals.floors=Vector2(344,195)
 			for j in 4:portals[id+"_"+str(j)]=Vector2([132,255,433,556][j],174)
 			banks([266],151,152,26)
+			banks([272],229,20,17)
+			banks([196],82,19,18)
+			if id=="mall":
+				block(235,203,18,13)
+				block(434,212,17,13)
 			host_if_parent(301,228)
 		"convent":
 			portals.cloister=Vector2(344,158)
 			w.room_bounds=Rect2(46,166,596,182)
 			banks([261],140,117,28)
+			block(274,195,16,12)
+			block(392,176,16,13)
+			block(477,218,17,13)
+			block(216,241,18,16)
 			host(318,209)
 		"cloister":
 			banks([227,280],166,157,27)
 		_:
-			if id in RIDES:
+			if id.get_slice("_",0) in FLOORS:
+				# The storefronts share a central checkout. Food stalls have a
+				# continuous serving counter and two pairs of tables instead.
+				if id.begins_with("mall4_"):
+					block(51,145,585,50)
+					for center in [140,233]:banks([308],center,74,82)
+				else:
+					block(266,145,156,44)
+					if id=="mall_3":banks([228],160,28,36)
+					else:banks([242],160,170,52)
+					if id not in ["mall_3","mall2_0","mall3_0"]:banks([305],160,76,30)
+			elif id in RIDES:
 				w.room_bounds=Rect2(41,241 if id=="fair" else 276,606,108 if id=="fair" else 73)
 				portals.rides=Vector2(344,278)
 				host_if_parent(301,266)
@@ -278,6 +308,8 @@ func hoops(slab:Rect2):
 func north_step(p:Vector2,dy:float)->Vector2:
 	var x:int=w.Wild.gate_at(id,p.x,true)
 	if x<0 or p.y>170:return p+Vector2(0,dy)
+	# Bend through the gap between the east garden wall and the tree.
+	if id=="hub" and x==450 and p.y>99:x=460
 	var change:=Vector2(clampf(x-p.x,dy,-dy),dy).limit_length(-dy)
 	return p+change
 
@@ -302,15 +334,17 @@ func street():
 		w.exits=KANTO.duplicate()
 		w.place_names={"store":"Tindahan ni Aling Nena","hall":"Barangay Hall","hardware":"Hardware","junk":"Junk Shop","home":"Paupahan","court":"Barangay Court"}
 		for r in [Rect2(0,0,57,143),Rect2(62,62,116,80),Rect2(268,23,152,117),Rect2(486,63,124,79),Rect2(632,45,56,95),
-				Rect2(74,259,99,60),Rect2(214,248,111,96),Rect2(188,129,30,14),Rect2(417,274,39,16),Rect2(380,285,14,39),
+				Rect2(74,259,99,60),Rect2(214,248,111,96),Rect2(188,129,30,14),Rect2(417,274,39,16),Rect2(380,270,15,58),
+				Rect2(233,82,12,45),Rect2(467,80,13,37),Rect2(417,107,36,22),
 				Rect2(171,288,44,20),Rect2(0,293,65,17),Rect2(218,366,73,18)]:
 			w.solids.append(r)
 	else:
 		w.exits={"apartment":Vector2(340,147),"maya_home":Vector2(572,147),"albularyo_home":Vector2(103,147),"driver_home":Vector2(559,328),"nico_home":Vector2(161,350)}
 		for key in w.exits:w.place_names[key]="Pumasok sa bahay"
 		for r in [Rect2(17,38,122,100),Rect2(257,39,119,99),Rect2(490,38,119,100),Rect2(460,128,37,13),
-				Rect2(80,249,116,96),Rect2(483,261,115,59),Rect2(370,287,38,16),Rect2(194,296,102,24),Rect2(0,291,75,23),
-				Rect2(593,297,95,20),Rect2(476,363,104,21),Rect2(10,369,96,15)]:
+				Rect2(80,249,116,96),Rect2(483,261,115,59),Rect2(370,287,38,16),Rect2(194,296,104,28),Rect2(0,291,75,23),
+				Rect2(140,104,40,24),Rect2(224,58,14,41),Rect2(373,102,50,29),Rect2(395,67,13,61),
+				Rect2(502,119,26,10),Rect2(359,350,66,34),Rect2(593,297,95,20),Rect2(476,363,104,21),Rect2(10,369,96,15)]:
 			w.solids.append(r)
 	# Leave an open approach to each visible dirt track between the houses.
 	for r in [Rect2(0,0,193,63),Rect2(244,0,184,40),Rect2(474,0,214,64)]:

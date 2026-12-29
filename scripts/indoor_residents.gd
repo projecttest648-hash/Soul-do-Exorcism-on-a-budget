@@ -53,6 +53,7 @@ func populate(key: String, map, host_id: int) -> void:
    var host_look:int=[HumanWalk.Look.LITA,HumanWalk.Look.NENA,HumanWalk.Look.EDDIE,HumanWalk.Look.EDDIE,HumanWalk.Look.LITA,HumanWalk.Look.NENA,HumanWalk.Look.EDDIE,HumanWalk.Look.EDDIE,HumanWalk.Look.LITA][k]
    add_host(host_look,[map.npc_positions[key],Vector2(297,235),Vector2(311,268)],data[2],data[3],"district_host",36.0)
    add_host([1,4,2,3,6,1,3,5,4][k],[Vector2(399,177),Vector2(395,262),Vector2(389,180)],["Lina","Toto","Luis","Toni","Dino","Mila","Nilo","Nina","Joey"][k],"","relative101",28)
+   people[1].sprite.set_identity(HumanWalk.FAMILY[k])
   else:
    add_host(look,[Vector2(333,178),Vector2(356,228),Vector2(333,256)],data[2],data[3],"district_host",45.0)
   dress(people[0].sprite,(index*7)%NEIGHBORS.size())
@@ -65,7 +66,7 @@ func populate(key: String, map, host_id: int) -> void:
   "store":
    add_host(host_id,[start,Vector2(226,182),Vector2(287,182)],"Aling Nena","Ikaw ba ang pinapunta ni Dado?","npc",60.0)
   "hardware":
-   add_host(host_id,[start,Vector2(373,199),Vector2(337,217),Vector2(370,236)],"Mang Eddie","Sandali, ibababa ko muna ang tools.","npc")
+   add_host(host_id,[start,Vector2(322,144),Vector2(365,144)],"Mang Eddie","Sandali, ibababa ko muna ang tools.","npc",64.0)
   "junk":
    add_host(host_id,[start,Vector2(394,180),Vector2(443,193),Vector2(436,231)],"Mang Boy","Naghahanap ka ba ng lumang talaan?","npc")
 
@@ -85,6 +86,7 @@ func visitors(h:int) -> int:
  return super.visitors(h)
 
 func at_clear_spot(p: Vector2, passing:=false) -> bool:
+ if area=="hardware" and p.y<189:return false
  if area in ["church","wing_church"] and absf(p.x-344)<44:return false
  if area in ["cemetery","wing_cemetery"] and absf(p.x-344)<41:return false
  if area in D.HOSPITAL and (p.y<168 or absf(p.x-344)<35 or p.distance_to(Vector2(550,241))<46):return false

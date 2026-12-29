@@ -58,7 +58,10 @@ const TABLES={
 	"albularyo_home":Vector2(344,207),"driver_home":Vector2(525,267)
 }
 func stool(first:bool)->Vector2:
-	return TABLES[room_id]+Vector2(-46 if first else 46,20)
+	# Keep both feet inside the wall at the outermost chair.
+	var seat:Vector2=TABLES[room_id]+Vector2(-46 if first else 46,20)
+	seat.x=clampf(seat.x,120,568)
+	return seat
 
 func mat_position(first:bool)->Vector2:
 	return point(Vector2(526,172 if first else 209))

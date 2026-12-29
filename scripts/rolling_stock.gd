@@ -121,6 +121,7 @@ func bar(x,y,w,h,color):
 # a hair style and a shirt. All coordinates here are in the vehicle's art cell.
 const Walk=preload("res://scripts/human_walk.gd")
 var passenger_look:=7
+var passenger_id:=-1
 var passenger_color:=Color("#cc765e")
 var passenger_sheet:Texture2D
 var driver_look:=4
@@ -133,20 +134,24 @@ var settle:=0.0
 func empty_cabin():
 	load_count=0
 	passenger_sheet=null
+	passenger_id=-1
 	boarding=-1
 	settle=0
 	queue_redraw()
 
 func seat_player(sheet:Texture2D,driver:int):
 	passenger_sheet=sheet
+	passenger_id=-1
 	driver_look=driver
 	load_count=1
 	parked=false
 	queue_redraw()
 
-func take_step(rider:Sprite2D,look:int,shirt:Color):
-	passenger_look=look
-	passenger_color=shirt
+func take_step(rider:Walk):
+	passenger_id=rider.identity
+	passenger_sheet=null
+	passenger_look=floori(rider.first_frame/16.)
+	passenger_color=Color(Walk.SHIRTS[passenger_id])
 	boarding_from=to_local(rider.global_position)+Vector2(156.75,0)
 	boarding_size=(rider.global_scale/global_scale).abs()
 	boarding=0
@@ -167,12 +172,15 @@ func pane(x,y,width,height,rise,tint):
 
 # Head and shoulders only, behind the window rail. Keep the face in the
 # front-facing pose even when the road sprite is mirrored.
-func portrait(x,y,width,height,look,shirt,hero:Texture2D=null):
+func portrait(x,y,width,height,look,shirt,hero:Texture2D=null,identity:=-1):
 	var sheet=hero if hero else Walk.SHEET
 	var src=Rect2(79,2 if hero else look*256+2,34,36)
+	if identity>=0:
+		sheet=Walk.tile(identity,32)
+		src=Rect2(15,2,34,36)
 	var dst=Rect2(x-156.75-width*.5,y,width,height)
 	draw_texture_rect_region(sheet,dst,src,Color("#ffebd3") if lit else Color("#fff4e6"))
-	if hero==null:
+	if hero==null and identity<0:
 		pane(x-width*.28,y+height*.79,width*.56,height*.24,0,shirt.darkened(.25))
 		bar(x-width*.17,y+height*.81,width*.26,height*.16,shirt)
 		line(x-width*.12,y+height*.78,x+width*.05,y+height*.88,"ebbb86",2.4)
@@ -218,7 +226,11 @@ func boarding_pose(foot:Vector2,t:float,jeep:bool):
 	var row=1 if jeep else 2
 	var sheet=passenger_sheet if passenger_sheet else Walk.SHEET
 	var source_row=row if passenger_sheet else passenger_look*4+row
-	draw_texture_rect_region(sheet,Rect2(head+Vector2(-18,-2),Vector2(36,31)),Rect2(78,source_row*64,36,31))
+	var src=Rect2(78,source_row*64,36,31)
+	if passenger_id>=0:
+		sheet=Walk.tile(passenger_id,32+row)
+		src=Rect2(14,0,36,31)
+	draw_texture_rect_region(sheet,Rect2(head+Vector2(-18,-2),Vector2(36,31)),src)
 	var shoulder=head+Vector2(0,27)
 	var hand=shoulder+Vector2(dir*(5+6*stride),10-14*stride)
 	var rail=295.0 if jeep else 84.0
@@ -297,9 +309,9 @@ func _draw():
 	if kind in [2,3]:
 		if kind==3:
 			if front_seat>=0:portrait(182,foot-135,26,33,front_seat,Color("#ca8043"))
-			if load_count>0:portrait(244,foot-139+2*settle,29,34,passenger_look,passenger_color,passenger_sheet)
+			if load_count>0:portrait(244,foot-139+2*settle,29,34,passenger_look,passenger_color,passenger_sheet,passenger_id)
 			if hitchhiker>0:haunted_seat(foot)
-		elif load_count>0:portrait(117,foot-125+2*settle,39,39,passenger_look,passenger_color,passenger_sheet)
+		elif load_count>0:portrait(117,foot-125+2*settle,39,39,passenger_look,passenger_color,passenger_sheet,passenger_id)
 		if boarding>=0:board()
 		if braking:bar(292 if kind==3 else 38,foot-52,9,10,"ff6239")
 		lamp(18 if left else 272,foot-52,not left)

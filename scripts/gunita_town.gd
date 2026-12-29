@@ -6,6 +6,7 @@ const WORK=["hub","bayan","palengke","hub","palengke","bayan","palengke","hub","
 const LOOK=[1,4,2,3,6,1,3,5,4]
 const DEST=[201,311,251,349,571,479,414,535,199]
 var commuters={}
+var boarding_id:=-1
 var family_time=""
 var mats=[]
 class Banig extends Node2D:
@@ -43,6 +44,7 @@ func setup(game):
 	if w.kind=="apartment_map" or w.kind in WORK:
 		for i in SHIFT.size():
 			var worker=Walk.new(LOOK[i],w.adult_height())
+			worker.set_identity(Walk.FAMILY[i])
 			w.add_child(worker)
 			worker.hide()
 			actors.append(worker)
@@ -90,6 +92,7 @@ func board(side):
 		if commuters[j]==side and actors[j].visible:
 			x.boarded|=ticket(j)
 			actors[j].hide()
+			boarding_id=actors[j].identity
 			return LOOK[j]
 	return -1
 

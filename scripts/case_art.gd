@@ -5,7 +5,6 @@ const IVORY := Color("#fff0c6")
 const GOLD := Color("#f0c571")
 const MINT := Color("#98e3c5")
 const WALK = preload("res://scripts/human_walk.gd")
-const SHIRT = preload("res://scripts/resident_clothes.gdshader")
 var kind: String
 var clock := 0.0
 
@@ -338,16 +337,6 @@ func _draw() -> void:
 				for i in range(5): box(-9+i*4,8+i%3,3,3,Color("#89ada7"))
 			else:
 				box(5,5,3,3,Color("#b65c46"))
-		"cap":
-			box(-7,-25,14,3,INK)
-			box(-6,-27,10,4,Color("#3c9285"))
-			box(-8,-24,16,2,Color("#255653"))
-			box(-3,-27,4,1,MINT)
-		"band":
-			box(-5,-23,11,2,Color("#cf4837"))
-			box(-5,-23,9,1,Color("#fb9667"))
-			box(-7,-23,3,2,Color("#9d372e"))
-			box(-8,-21,3,2,Color("#c75741"))
 		"crate":
 			box(-21,-13,42,26,INK)
 			box(-20,-12,40,23,Color("#a8754b"))
@@ -361,12 +350,6 @@ func _draw() -> void:
 static func witness(who: String, height: float, pose: Vector2) -> Sprite2D:
 	var bogs := who=="Bogs"
 	var npc := WALK.new(WALK.Look.PEDESTRIAN if bogs else WALK.Look.BEN,height)
-	var mat := ShaderMaterial.new()
-	mat.shader = SHIRT
-	mat.set_shader_parameter("shirt",Color("#ed6951") if bogs else Color("#50acaf"))
-	npc.material=mat
+	npc.set_identity(28 if bogs else 29)
 	npc.face(pose)
-	var hat = load("res://scripts/case_art.gd").new("band" if bogs else "cap")
-	hat.scale=Vector2.ONE*(56.0/26.0)
-	npc.add_child(hat)
 	return npc

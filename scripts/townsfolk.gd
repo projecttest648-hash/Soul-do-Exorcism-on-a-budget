@@ -3,6 +3,7 @@ extends Node2D
 ## are in map pixels, with an inset for shelves, house fronts and street poles.
 const HumanWalk = preload("res://scripts/human_walk.gd")
 const CLOTHES = preload("res://scripts/resident_clothes.gdshader")
+const Routes=preload("res://scripts/walk_routes.gd")
 const ROOM_SIZE := Vector2(6.88,3.84)
 const Calendar=preload("res://scripts/neighbors.gd")
 const FIRST := {"apartment":0,"driver_home":4,"maya_home":8,"nico_home":12,"albularyo_home":16,
@@ -45,7 +46,7 @@ const SPOTS := {
  "nico_home":[Vector2(211,192),Vector2(294,228),Vector2(396,189),Vector2(455,276),Vector2(529,229),Vector2(312,278),Vector2(205,275)],
  "hall":[Vector2(240,265),Vector2(235,191),Vector2(302,223),Vector2(428,265),Vector2(389,218),Vector2(462,168),Vector2(264,149),Vector2(305,282),Vector2(437,212)],
  "store":[Vector2(185,239),Vector2(281,259),Vector2(351,213),Vector2(449,235),Vector2(394,166),Vector2(207,285),Vector2(471,292),Vector2(335,261)],
- "hardware":[Vector2(254,190),Vector2(318,210),Vector2(410,285),Vector2(488,186),Vector2(299,280),Vector2(464,290)],
+ "hardware":[Vector2(234,221),Vector2(453,302),Vector2(448,226),Vector2(265,278),Vector2(398,285),Vector2(310,216)],
  "junk":[Vector2(207,178),Vector2(334,256),Vector2(470,268),Vector2(193,256),Vector2(320,182),Vector2(405,290)]
 }
 
@@ -63,6 +64,7 @@ class Resident:
  var route: Array[Vector2] = []
  var recent: Array[Vector2] = []
  var next_stop := 0
+ var detour:=PackedVector2Array()
  var rest := 0.0
  var pace := 1.0
  var cover := Vector2.INF
@@ -136,11 +138,10 @@ func at_clear_spot(p: Vector2, passing:=false) -> bool:
   if area=="municipio" and p.y<181:return false
   if world.exits.has("rest") and p.distance_to(world.exits.rest)<40: return false
   if world.npc_positions.has(area) and p.distance_to(world.npc_positions[area])<51: return false
- for offset in [Vector2.ZERO,Vector2(-6,0),Vector2(6,0),Vector2(0,-4),Vector2(0,4)]:
-  if not world.free_at((p+offset)/ROOM_SIZE): return false
- return true
+ return Routes.fits(world,p,Routes.PERSON)
 
 func clear_line(a: Vector2, b: Vector2) -> bool:
+ if not Routes.clear(world,a,b,Routes.PERSON):return false
  var steps := ceili(a.distance_to(b)/3.0)
  for i in range(1,steps):
   var p:=a.lerp(b,float(i)/steps)
@@ -178,9 +179,11 @@ func sync_hour(h: int, player: Vector2, day:=1) -> void:
   roster.append(id)
  # Background visitors borrow art and greetings, never a named resident's identity.
  var target_count=mini(count,12)
- for i in 12:
+ for i in NEIGHBORS.size():
   if roster.size()>=target_count:break
-  roster.append(NEIGHBORS.size()+(first+i)%NEIGHBORS.size())
+  var index:=(first+i)%NEIGHBORS.size()
+  if index in roster or (bea_missing and index==22):continue
+  roster.append(NEIGHBORS.size()+index)
  for person in people.duplicate():
   if person.profile<0: continue
   if person.profile in roster and room_for(person.feet.position,person,0) and (not street or at_clear_spot(person.feet.position)):
@@ -210,7 +213,7 @@ func sync_hour(h: int, player: Vector2, day:=1) -> void:
    var radius := 67 if world.is_indoor() else 112
    for option: Vector2 in spots:
     if point.distance_to(option)>radius or point.distance_to(option)<24: continue
-    if at_clear_spot(option) and clear_line(point,option): person.route.append(option)
+    if at_clear_spot(option):person.route.append(option)
    # Offset destinations give each person some room along the same sidewalk.
    for attempt in range(32):
     if person.route.size()>=8: break
@@ -223,10 +226,12 @@ func sync_hour(h: int, player: Vector2, day:=1) -> void:
    person.feet.create_tween().tween_property(person.feet,"modulate:a",1.0,0.45)
 
 static func dress(sprite: HumanWalk, id: int) -> void:
- sprite.style_for(HumanWalk.PROFILES[id%HumanWalk.PROFILES.size()],3 if id==0 else -1)
+ sprite.set_identity(4+id%NEIGHBORS.size())
  var outfit := ShaderMaterial.new()
  outfit.shader = CLOTHES
- outfit.set_shader_parameter("shirt",Color(NEIGHBORS[id][2]))
+ var color:=Color(HumanWalk.SHIRTS[sprite.identity])
+ outfit.set_shader_parameter("shirt",color)
+ outfit.set_shader_parameter("natural_shirt",color)
  sprite.material = outfit
 
 func add_resident(id: int, point: Vector2, display_name: String, greeting: String) -> Resident:
@@ -252,6 +257,7 @@ func add_resident(id: int, point: Vector2, display_name: String, greeting: Strin
 # Pick a fresh route from the current position instead of shuttling between
 # the same two markers. A street resident never cuts across traffic.
 func plan_walk(person: Resident) -> void:
+ person.detour.clear()
  var at := person.feet.position
  var candidates: Array[Vector2] = []
  var reach := rng.randf_range(97.0,201.0)
@@ -262,6 +268,7 @@ func plan_walk(person: Resident) -> void:
   if not room_for(point,person,21):continue
   candidates.append(point)
  var fallback := Vector2.INF
+ var around:=Vector2.INF
  while not candidates.is_empty():
   var point: Vector2 = candidates.pop_at(rng.randi_range(0,candidates.size()-1))
   var recent := false
@@ -271,7 +278,10 @@ func plan_walk(person: Resident) -> void:
    # Never turn straight back to the last stop or repeat a two-stop circuit.
    if fallback.is_finite():continue
    if person.recent.slice(-2).any(func(p):return p.distance_squared_to(point)<24*24):continue
-  if not at_clear_spot(point) or not clear_line(at,point): continue
+  if not at_clear_spot(point):continue
+  if not clear_line(at,point):
+   if not recent and not around.is_finite():around=point
+   continue
   var blocked:=false
   for other in people:
    if other==person:continue
@@ -281,6 +291,9 @@ func plan_walk(person: Resident) -> void:
   if blocked:continue
   fallback=point
   if not recent:break
+ if not fallback.is_finite() and around.is_finite():
+  person.detour=waypoints(person,around)
+  if not person.detour.is_empty():fallback=around
  if not fallback.is_finite():
   # At the end of a block, step into a free forecourt rather than pacing.
   for attempt in 10:
@@ -298,7 +311,18 @@ func plan_walk(person: Resident) -> void:
   person.route[0]=at
   person.rest=rng.randf_range(2.0,5.0)
 
+func waypoints(person:Resident,target:Vector2)->PackedVector2Array:
+ var at:=person.feet.position
+ # Clerks have narrow, fixed lanes behind their counters.
+ var pad:=Vector2.ZERO if person.profile<0 else Routes.PERSON
+ var path:=Routes.path(world,at,target,pad)
+ for point in path:
+  if person.profile>=0 and not clear_line(at,point):return PackedVector2Array()
+  at=point
+ return path
+
 func choose_stop(person: Resident) -> void:
+ person.detour.clear()
  if street:
   plan_walk(person)
   return
@@ -306,16 +330,19 @@ func choose_stop(person: Resident) -> void:
  var choices: Array[int] = []
  for i in range(person.route.size()):
   var target := person.route[i]
-  if i==person.next_stop or current.distance_to(target)<13 or not room_for(target,person,22): continue
-  if person.profile<0 or clear_line(current,target): choices.append(i)
+  if i==person.next_stop or current.distance_to(target)<(6 if person.profile<0 else 13):continue
+  if room_for(target,person,22):choices.append(i)
  for old in person.recent:
   if choices.size()>1:choices.erase(person.route.find(old))
- if choices.is_empty():
-  person.rest = 0.8
+ while not choices.is_empty():
+  var index:int=choices.pop_at(rng.randi_range(0,choices.size()-1))
+  person.detour=waypoints(person,person.route[index])
+  if person.detour.is_empty():continue
+  person.recent.push_front(current)
+  if person.recent.size()>2:person.recent.pop_back()
+  person.next_stop=index
   return
- person.recent.push_front(current)
- if person.recent.size()>2:person.recent.pop_back()
- person.next_stop = choices[rng.randi_range(0,choices.size()-1)]
+ person.rest=.8
 
 func closest_to(player: Vector2) -> Resident:
  var choice: Resident
@@ -332,6 +359,7 @@ func react(origin:Vector2,active:bool) -> void:
   var detect:=active and person.feet.position.distance_to(origin)<152
   if detect==person.alarmed:continue
   person.alarmed=detect
+  person.sprite.startled=detect
   if detect:
    person.sprite.face(origin-person.feet.position)
    var flinch=person.sprite.create_tween()
@@ -374,23 +402,10 @@ func rain_stops(storm:bool,shed:Vector2) -> void:
    if people.any(func(other):return other.cover.distance_to(point)<18):continue
    best=distance
    person.cover=point
+   person.detour.clear()
   if not person.cover.is_finite():person.try_again=40
 
 var alarm:=0.
-var room_grid:AStarGrid2D
-func room_path(start:Vector2,dest:Vector2)->PackedVector2Array:
- if not room_grid:
-  room_grid=AStarGrid2D.new()
-  room_grid.region=Rect2i(28,29,116,57)
-  room_grid.cell_size=Vector2(4,4)
-  room_grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-  room_grid.update()
-  for x in range(28,144):
-   for y in range(29,86):
-    if not world.free_at(Vector2(x*4,y*4)/ROOM_SIZE):room_grid.set_point_solid(Vector2i(x,y))
- var route=room_grid.get_point_path(Vector2i((start/4.).round()),Vector2i((dest/4.).round()))
- if not route.is_empty():route.append(dest)
- return route
 
 func home_routine(person:Resident,dt:float,player:Vector2):
  var current:=person.feet.position
@@ -418,12 +433,12 @@ func home_routine(person:Resident,dt:float,player:Vector2):
   return
  if target!=person.home_goal:
   person.home_goal=target
-  person.home_path=room_path(current,target)
+  person.home_path=Routes.path(world,current,target,Routes.PERSON)
  var remaining=HumanWalk.SPEED*dt
  var p:=current
  while remaining>.001 and not person.home_path.is_empty():
   var next=p.move_toward(person.home_path[0],remaining)
-  if not world.free_at(next/ROOM_SIZE):break
+  if next==p or not Routes.clear(world,p,next,Routes.PERSON):break
   remaining-=p.distance_to(next)
   p=next
   if p.is_equal_approx(person.home_path[0]):person.home_path.remove_at(0)
@@ -438,12 +453,12 @@ func update_people(delta: float, player: Vector2) -> void:
   var current := person.feet.position
   if person.feet.has_meta("taken101"):continue
   if person.feet.has_meta("startled"):
-   person.sprite.worried=false
+   person.sprite.startled=person.alarmed
    person.sprite.rotation=0.
    person.feet.remove_meta("startled")
   if alarm>0 and person.sprite.sitting<=0.:
    person.feet.set_meta("startled",true)
-   person.sprite.worried=true
+   person.sprite.startled=true
    person.sprite.face(Vector2(300,150)-current if alarm>1.15 else player-current)
    person.sprite.rotation=.065*sin(alarm*22.)*alarm/2.55
    person.sprite.rest(delta,true)
@@ -482,9 +497,9 @@ func update_people(delta: float, player: Vector2) -> void:
   if current.is_equal_approx(person.route[person.next_stop]):
    choose_stop(person)
    if person.rest>0: continue
-  var target := person.route[person.next_stop]
+  var target:Vector2=person.route[person.next_stop] if person.detour.is_empty() else person.detour[0]
   var next := current.move_toward(target,HumanWalk.SPEED*person.pace*delta)
-  var blocked=not world.free_at(next/ROOM_SIZE) if person.profile<0 else (not at_clear_spot(next,true) or not clear_line(current,next))
+  var blocked=not Routes.clear(world,current,next,Vector2.ZERO) if person.profile<0 else (not at_clear_spot(next,true) or not clear_line(current,next))
   if blocked or not room_for(next,person,21 if world.is_indoor() else 18):
    person.sprite.face(target-current)
    person.rest=rng.randf_range(0.6,1.6)
@@ -493,6 +508,10 @@ func update_people(delta: float, player: Vector2) -> void:
   person.feet.position = next
   person.feet.z_index = int(next.y)
   if next.is_equal_approx(target):
+   if not person.detour.is_empty():person.detour.remove_at(0)
+   if not person.detour.is_empty():
+    person.sprite.walk(next-current)
+    continue
    person.sprite.face(target-current)
    person.rest=rng.randf_range(0.6,2.2) if person.profile<0 else rng.randf_range(1.4,6.0)
   else:

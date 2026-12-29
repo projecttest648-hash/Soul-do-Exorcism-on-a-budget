@@ -241,7 +241,9 @@ func build(which: String,view:="") -> void:
 		add_child(wild)
 		wild.setup(self,kind)
 		return
-	if Isidro.serves(kind):
+	if kind=="hardware":
+		hardware_room()
+	elif Isidro.serves(kind):
 		design=Isidro.new()
 		add_child(design)
 		design.install(self,view)
@@ -322,7 +324,6 @@ func room(which: String, shell_only:=false) -> void:
 	match which:
 		"hall": hall_room()
 		"store": store_room()
-		"hardware": hardware_room()
 		"junk": junk_room()
 
 func rect_points(r: Rect2) -> PackedVector2Array:
@@ -365,17 +366,24 @@ func store_room() -> void:
 	npc_positions.store = Vector2(258,182)
 
 func hardware_room() -> void:
-	furnishing(INTERIOR,13,Vector2(153,155),Vector2(79,82),Vector2(66,32))
-	for x in [231,457,535]:
-		furnishing(PROPS,9,Vector2(x,150),Vector2(79,87),Vector2(59,29))
-	furnishing(INTERIOR,13,Vector2(319,151),Vector2(77,82),Vector2(65,30))
-	furnishing(INTERIOR,12,Vector2(174,231),Vector2(116,89),Vector2(87,44))
-	furnishing(INTERIOR,12,Vector2(493,231),Vector2(120,88),Vector2(83,37))
-	furnishing(INTERIOR,10,Vector2(142,310),Vector2(70,59),Vector2(48,29))
-	furnishing(INTERIOR,9,Vector2(220,310),Vector2(68,56),Vector2(49,26))
-	furnishing(INTERIOR,10,Vector2(266,231),Vector2(66,52),Vector2(49,24))
-	furnishing(INTERIOR,13,Vector2(532,310),Vector2(58,76),Vector2(43,26))
-	npc_positions.hardware = Vector2(408,211)
+	var shop=preload("res://scripts/hardware_shop.gd").new()
+	shop.z_index=-32
+	add_child(shop)
+	# The cashier stands between the tool wall and the front of the counter.
+	var front=preload("res://scripts/hardware_shop.gd").new()
+	front.cash=true
+	front.position.y=7
+	front.z_index=165
+	add_child(front)
+	room_bounds=Rect2(61,116,566,230)
+	exits.exit=Vector2(344,338)
+	place_names.exit="Lumabas"
+	npc_positions.hardware=Vector2(344,144)
+	service_area=Rect2(230,115,228,60)
+	for r in [Rect2(67,70,149,68),Rect2(470,70,150,68),Rect2(230,149,228,25),
+			Rect2(74,165,138,70),Rect2(475,165,139,70),
+			Rect2(76,274,138,51),Rect2(475,252,139,70)]:
+		solids.append(r)
 
 func junk_room() -> void:
 	furnishing(INTERIOR,5,Vector2(147,151),Vector2(76,87),Vector2(54,30))

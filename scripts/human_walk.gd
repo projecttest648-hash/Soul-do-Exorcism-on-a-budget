@@ -1,93 +1,66 @@
 extends Sprite2D
 
-# Each resident has the same four rows of four poses as a playable character.
-const CAST=[4,25,9,5,1,15,7,2]
-const STUDY_ID=[0,1,2,-1,-1,3,-1,-1]
-# Passengers, seats and narrative inserts share the same faces as walkers.
-static var SHEET:Texture2D:
- get:
-  if not SHEET:
-   var joined:=Image.create(256,2048,false,Image.FORMAT_RGBA8)
-   for row in CAST.size():
-    joined.blit_rect(poses(CAST[row],STUDY_ID[row]),Rect2i(0,0,256,256),Vector2i(0,row*256))
-   SHEET=ImageTexture.create_from_image(joined)
-  return SHEET
+# Identity rows in galaw.png. Each has 32 steps, four rests and six expressions
+# with idle, blink and two speech poses each. Column 60 holds pets, 61 and 62 are side speech.
+const ART=preload("res://assets/isidro/galaw.png")
+const CAST=[1,0,2,3,5,4,7,6]
+# The same nine relatives can be seen at home, on the sidewalk and boarding.
+const FAMILY=[18,5,13,7,16,21,11,12,27]
+const MOODS=[3,2,1,4,1,3,5,4,2,0,5,1,4,1,3,1,3,2,0,2,4,1,5,0,4,3,1,2,5,2,3,2,4,0,1,5]
+const SHIRTS=["355783","2c7e70","96523b","77864b","21827b","6093b3","ecae43","438670","9566a7","859c5a","338d90","cf5643","788cc7","4e84a8","d49233","b64b68","aa7356","ca6c54","4668aa","d1832e","9e6240","60977c","8861a9","d09c35","49958d","44829e","87ac66","b84942","e06548","33a3a1","e98725","c34e67","f4e8ce","238982","568bc1","985eac"]
+const RESIDENTS=preload("res://assets/isidro/people.png")
 const FRAME_SECONDS := 0.18
 const SPEED := 34.56
 const HEIGHT := 56.0
 enum Look { NENA, DADO, EDDIE, BOY, BEN, LITA, PEDESTRIAN, COMMUTER }
 
-# Rows stay compatible with the four direction / four pose controller.
-# Rebuild only the selected resident's 16 cells, then share that atlas.
-const RESIDENTS=preload("res://assets/isidro/people.png")
-const STUDY=preload("res://assets/isidro/study.png")
-const PROFILES=[15,1,2,3,4,5,6,7,0,9,10,11,12,13,14,17,16,20,18,19,22,21,26,23]
-static var looks:Dictionary={}
-static var locals:Image
-static var portraits:Image
-var new_face:=-1
+
+# Older cutscenes and passengers address a single sheet by look and direction.
+static var SHEET:Texture2D:
+ get:
+  if not SHEET:
+   var source:=ART.get_image()
+   var joined:=Image.create(256,2048,false,Image.FORMAT_RGBA8)
+   for row in CAST.size():
+    for d in 4:
+     for j in 4:
+      var col:=32+d if j==1 else d*8+j*2
+      joined.blit_rect(source,Rect2i(col*64,CAST[row]*64,64,64),Vector2i(j*64,row*256+d*64))
+   SHEET=ImageTexture.create_from_image(joined)
+  return SHEET
+
+static var cells:Dictionary={}
+static func cell(sheet:Texture2D,rect:Rect2i,slot:=-1)->AtlasTexture:
+ var key:=Vector3i(rect.position.x,rect.position.y,slot)
+ if not cells.has(key):
+  var pic:=AtlasTexture.new()
+  pic.atlas=sheet
+  pic.region=rect
+  # Preserve the existing 4 x 32 frame address used by seats and uniforms.
+  if slot>=0:pic.margin=Rect2(slot%4*64,floori(slot/4.)*64,192,1984)
+  cells[key]=pic
+ return cells[key]
+
+static func tile(id:int,col:int,slot:=-1)->AtlasTexture:
+ return cell(ART,Rect2i(col*64,id*64,64,64),slot)
+
 static func resident_cell(id:int,k:int)->AtlasTexture:
- var pic=AtlasTexture.new()
- pic.atlas=RESIDENTS
- pic.region=Rect2(k*96,id*92,96,92)
- return pic
+ return cell(RESIDENTS,Rect2i(k*96,id*92,96,92),-2)
 
-# Keep the head outline, hat, sleeves and shoes of this particular resident.
-static func rear(front:Image)->Image:
- var back:=front.duplicate() as Image
- var hair:=Color("312734")
- var top:=front.get_used_rect().position.y
- var crown:=front.get_pixel(32,top+5)
- if crown.a>.9 and crown.v<.6:hair=crown
- for y in range(top+10,30):
-  var radius:=11 if y<26 else 10-(y-26)
-  for x in range(32-radius,32+radius):
-   if front.get_pixel(x,y).a<.5:continue
-   var dark:=y>26 or x==32-radius or x==31+radius
-   back.set_pixel(x,y,hair.darkened(.34 if dark else (.13 if (x+int(y*.3))%7<2 else 0.)))
- var shirt:=front.get_pixel(35,37)
- if shirt.a>.9:
-  for y in range(33,44):
-   for x in range(26,38):
-    if front.get_pixel(x,y).a>.9:back.set_pixel(x,y,shirt.darkened(.22 if y>41 else .06))
- return back
+static func pet_pose(animal:Sprite2D,dog:bool,direction:Vector2,step:int,size:=1.):
+ if absf(direction.y)>absf(direction.x):
+  var row:=(18 if dog else 0)+(9 if direction.y<0 else 0)+step
+  animal.texture=cell(ART,Rect2i(60*64,row*64,52,37))
+  animal.offset.y=-17.5
+  animal.flip_h=false
+  animal.scale=Vector2.ONE*size
+ else:
+  animal.texture=resident_cell(36 if dog else 37,1+(step%8))
+  animal.flip_h=direction.x<0
+  animal.offset.y=-39
+  animal.scale=Vector2.ONE*(.6 if dog else .48)*size
 
-static func poses(id:int,portrait_id:int)->Image:
- if not locals:
-  locals=RESIDENTS.get_image()
-  portraits=STUDY.get_image()
- var atlas:=Image.create(256,256,false,Image.FORMAT_RGBA8)
- for j in 4:
-  var front:=locals.get_region(Rect2i(16,id*92+26,64,64))
-  if portrait_id>=0:front=portraits.get_region(Rect2i(portrait_id*64,4+68*j,64,64))
-  var gait:=int(j==0 or j==2)
-  var right:=locals.get_region(Rect2i(16+96*(1+2*j),id*92+26,64,64))
-  atlas.blit_rect(right,Rect2i(0,0,64,64),Vector2i(j*64,128))
-  right.flip_x()
-  atlas.blit_rect(right,Rect2i(0,0,64,64),Vector2i(j*64,64))
-  var back:=rear(front)
-  for offset in [0,192]:
-   var pose:Image=front if offset==0 else back
-   atlas.blit_rect(pose,Rect2i(0,0,64,47),Vector2i(j*64,offset-gait))
-   for side in 2:
-    var step:=2 if gait and j==side*2 else 0
-    atlas.blit_rect(pose,Rect2i(side*32,47,32,17),Vector2i(j*64+side*32,offset+47-step))
- return atlas
-
-func style_for(profile:int,portrait_id:=-1):
- var id:=posmod(profile,30)
- var row:=floori(first_frame/16.)
- var key:=Vector3i(id,row,portrait_id)
- new_face=portrait_id
- if not looks.has(key):
-  var atlas:=poses(id,portrait_id)
-  var sheet:=AtlasTexture.new()
-  sheet.atlas=ImageTexture.create_from_image(atlas)
-  sheet.region=Rect2(0,0,256,256)
-  sheet.margin=Rect2(0,row*256,0,1792)
-  looks[key]=sheet
- texture=looks[key]
-
+var identity:=0
 var first_frame: int
 var travel_time := 0.0
 var rhythm := 0.0
@@ -95,42 +68,48 @@ var base_y := 1.0
 var tilt := 0.0
 var responding := false
 var blink := false
-const EYES := [Vector3i(-5,2,-39), Vector3i(-5,2,-39), Vector3i(-5,2,-39), Vector3i(-5,2,-39),
- Vector3i(-4,2,-43), Vector3i(-4,3,-44), Vector3i(-4,2,-41), Vector3i(-5,2,-44)]
-# Keep motion local to the sprite. Routes and the parent's ground contact stay fixed.
-func rest(delta: float, talking: bool) -> void:
- rhythm += delta
- if talking and not responding:tilt=.42
+var speaking=false
+var worried=false
+var startled:=false
+var greeting:=0.
+
+func set_identity(id:int):
+ identity=id
+ face(Vector2.DOWN)
+
+func display(col:int):
+ # The shuttle may temporarily borrow the player sprite with a 4 x 4 sheet.
+ if vframes==32:texture=tile(identity,col,frame)
+
+func expression():
+ var mood:int=MOODS[identity]
+ var state:=0
+ if startled:mood=5
+ elif worried:mood=4
+ elif greeting>.85:mood=1 if mood in [0,3,4] else 2
+ if blink:state=1
+ elif talking_frame():
+  # Short gestures on a phrase, hands down while listening.
+  state=3 if (greeting>.6 and greeting<.95) or (speaking and fposmod(rhythm,2.6)<.38) else 2
+ display(36+mood*4+state)
+
+func talking_frame()->bool:
+ return (speaking or greeting>0.) and not startled and fposmod(rhythm*(4.2+.13*(identity%6)),1.)<.48
+
+func rest(delta:float,talking:bool):
+ rhythm+=delta
+ if talking and not responding:
+  tilt=.42
+  greeting=1.65
+ greeting=maxf(0.,greeting-delta) if talking else 0.
  responding=talking
  tilt=maxf(0.,tilt-delta)
  scale.y=scale.x*(1.+.012*sin(rhythm*2.9)-.035*sin(tilt*PI/.42))
- var shut := fposmod(rhythm,4.65)>4.49 and frame==first_frame+1
- if responding or speaking or was_talking:
-  was_talking=responding or speaking
-  queue_redraw()
- if shut!=blink:
-  blink=shut
-  queue_redraw()
-
-var speaking=false
-var worried=false
-var was_talking=false
-func _draw() -> void:
- if frame!=first_frame+1 or has_node("Payong"):return
- if first_frame<0 or first_frame>=EYES.size()*16:return
- if speaking or responding:
-  var eyes:Vector3i=EYES[floori(first_frame/16.)]
-  for side in [-1,1]:
-   var brow=Vector2(eyes.x if side<0 else eyes.y+2,eyes.z-2)
-   draw_line(brow,brow+Vector2(-side*3,-1 if worried else 1),Color("432b31"),1)
-  var mouth=Vector2(0,eyes.z+7)
-  draw_rect(Rect2(mouth-Vector2(2,0),Vector2(4,2 if sin(rhythm*18.)>.15 else 1)),Color("693f39"))
- if not blink or new_face>=0:return
- var slot := floori(first_frame/16.)
- var at:Vector3i=EYES[slot]
- for x in [at.x,at.y]:
-  draw_rect(Rect2(x-1,at.z,5,4),Color("eab586") if slot<4 else Color("cd9d7c"))
-  draw_rect(Rect2(x-1,at.z+2,4,1),Color("482e2b"))
+ blink=fposmod(rhythm,3.3+.26*(identity%7))<.12
+ if frame==first_frame+1:expression()
+ elif frame-first_frame in [5,9]:
+  var row:=1 if frame-first_frame==5 else 2
+  display((60 if talking_frame() else 32)+row)
 
 static func direction_row(direction: Vector2) -> int:
  if absf(direction.x) > absf(direction.y):
@@ -141,7 +120,6 @@ static func pose(row: int, seconds: float, moving: bool) -> int:
  return row*4+(int(seconds/FRAME_SECONDS)%4 if moving else 1)
 
 func _init(look: int, height: float) -> void:
- texture = SHEET
  texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
  hframes = 4
  vframes = 32
@@ -150,8 +128,7 @@ func _init(look: int, height: float) -> void:
  rhythm=fposmod(get_instance_id()*.317,4.65)
  scale = Vector2.ONE*base_y
  offset.y = -27
- face(Vector2.DOWN)
- style_for(CAST[look],STUDY_ID[look])
+ set_identity(CAST[look])
 
 # Keep the resident's own head, shirt and sleeve. Fold the legs at the stool.
 var sitting:=0.
@@ -199,14 +176,17 @@ func draw_seated():
  R.draw_rect(Rect2(hand-Vector2(4,5),Vector2(8,2)),Color("fff0c4"))
 
 func walk(displacement: Vector2) -> void:
- if displacement.is_zero_approx(): return
- if responding or blink:
-  responding=false
-  blink=false
-  queue_redraw()
+ if displacement.is_zero_approx():return
+ responding=false
+ blink=false
  scale.y=scale.x
- travel_time += displacement.length()/SPEED
- frame = first_frame+pose(direction_row(displacement),travel_time,true)
+ travel_time+=displacement.length()/SPEED
+ var row:=direction_row(displacement)
+ frame=first_frame+pose(row,travel_time,true)
+ display(row*8+int(travel_time*2./FRAME_SECONDS)%8)
 
 func face(direction: Vector2) -> void:
- frame = first_frame+pose(direction_row(direction),travel_time,false)
+ var row:=direction_row(direction)
+ frame=first_frame+pose(row,travel_time,false)
+ if row==0:expression()
+ else:display(32+row)

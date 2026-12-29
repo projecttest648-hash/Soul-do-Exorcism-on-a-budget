@@ -65,7 +65,7 @@ const ROLES := ["Raketero","Albularyo","Drayber","Maya","Nico"]
 const ROLE_SLUG := {"Raketero":"raketero","Albularyo":"albularyo","Drayber":"drayber","Maya":"maya","Nico":"nico"}
 const DESCRIPTIONS := ["Diskarte at tapang. DIY vacuum at tsinelas.","Tawas, insenso at mga lumang orasyon.","Flashlight at buntot pagi. Kabisa ang kanto.","Barangay volunteer. Mapagmasid at mahinahon.","Night courier. Handang tumulong sa bawat gig."]
 const NAMES := {"store":"Tindahan ni Aling Nena","hall":"Barangay Hall","hardware":"Hardware","junk":"Junk Shop","home":"Apartment","court":"Basketball Court"}
-const NPCS := {"store":[0,Vector2(37.5,47.91)],"hall":[1,Vector2(50,41.4)],"hardware":[2,Vector2(59.3,54.95)],"junk":[3,Vector2(52.3,51.04)]}
+const NPCS := {"store":[0,Vector2(37.5,47.91)],"hall":[1,Vector2(50,41.4)],"hardware":[2,Vector2(50,37.5)],"junk":[3,Vector2(52.3,51.04)]}
 var ui: Control
 var art: Control
 var modal: Control

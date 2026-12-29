@@ -6,6 +6,7 @@ const BUS=preload("res://scripts/city_traffic.gd")
 const INK="1c2534"
 const GOLD="f2c974"
 var kind=""
+var identity:=-1
 var time=0.0
 var motion=0.0
 var ghost=false
@@ -116,6 +117,12 @@ func person(pt,look=2,side=0,moving=false,sz=30.0,tex=null):
 	var frame=Walk.pose(side,time,moving)
 	var row=side+(0 if tex else 4*look)
 	draw_texture_rect_region(tex if tex else Walk.SHEET,Rect2(pt-Vector2(sz*.5,sz*.92),Vector2(sz,sz)),Rect2((frame%4)*64,row*64,64,64))
+func resident(pt:Vector2,id:int,side:=0,moving:=false,sz:=30.):
+	var col:=side*8+int(time*11.)%8 if moving else 32+side
+	if not moving and side==0 and fposmod(time+id*.67,4.8)<.12:
+		col=37+4*Walk.MOODS[id]
+	draw_texture_rect(Walk.tile(id,col),Rect2(pt-Vector2(sz*.5,sz*.92),Vector2.ONE*sz),false)
+
 func train(x,y):
 	for car in 3:
 		var a=x+car*137
@@ -298,13 +305,12 @@ func _draw():
 				box(-49+i*11,-69,1,72,"869399")
 			for y in [-67,-7]:box(-50,y,102,4,"677071")
 		"person":
-			if ghost:rain_walker(int(motion),0,false,30)
-			else:person(Vector2.ZERO,int(motion),0)
+			resident(Vector2.ZERO,identity)
 		"exchange":
 			if motion<1.12:
-				person(Vector2(0,-14).lerp(Vector2(45,-31),smoothstep(0,1.12,motion)),5,2,true)
+				resident(Vector2(0,-14).lerp(Vector2(45,-31),smoothstep(0,1.12,motion)),4+posmod(identity,24),2,true)
 			else:
-				person(Vector2(4,-28).lerp(Vector2(0,-14),smoothstep(1.12,2.25,motion)),1,3,true)
+				resident(Vector2(4,-28).lerp(Vector2(0,-14),smoothstep(1.12,2.25,motion)),identity,3,true)
 		"school","family":
 			var side=0 if motion==0 else (2 if motion>0 else 1)
 			if ghost:
@@ -312,7 +318,7 @@ func _draw():
 					var child_side:=1 if side==1 else -1
 					var kid_frame:=6*16+Walk.pose(side,time,motion!=0)
 					draw_set_transform(Vector2(11*child_side,1),0,Vector2.ONE*19.0/64.0)
-					Rain.body(self,kid_frame)
+					Rain.body(self,kid_frame,Walk.tile(34,side*8+int(time*11.)%8 if motion!=0 else 32+side,kid_frame))
 					draw_set_transform(Vector2.ZERO)
 					# Join both sleeves at one clasp under the shared canopy.
 					var clasp:=Vector2(7*child_side,-8)
@@ -327,12 +333,13 @@ func _draw():
 					rain_walker(5,side,motion!=0,30,true)
 				else:rain_walker(2,side,true,24)
 			elif kind=="school":
-				person(Vector2(0,0),2,side,true,24)
+				resident(Vector2.ZERO,identity,side,true,24)
 				school_bag()
 			else:
-				person(Vector2.ZERO,5,side,motion!=0)
-				person(Vector2(11,1),6,side,motion!=0,19)
-				link(Vector2(3,-11),Vector2(9,-7),"f2c298",2)
+				var follow:=1 if side==1 else -1
+				resident(Vector2.ZERO,identity,side,motion!=0)
+				resident(Vector2(11*follow,1),34,side,motion!=0,19)
+				link(Vector2(3*follow,-11),Vector2(9*follow,-7),"f2c298",2)
 		"vendor":
 			person(Vector2(-12,0),4,0)
 			box(-7,-18,21,14,INK)
@@ -380,12 +387,12 @@ func rain_walker(look:int,side:int,moving:bool,size_px:float,shared:=false) -> v
 	var frame:=look*16+Walk.pose(side,time,moving)
 	var ratio:=Vector2.ONE*size_px/64.0
 	draw_set_transform(Vector2.ZERO,0,ratio)
-	Rain.body(self,frame)
+	Rain.body(self,frame,Walk.tile(identity,side*8+int(time*11.)%8 if moving else 32+side,frame))
 	if kind=="school":
 		draw_set_transform(Vector2.ZERO)
 		school_bag()
 		draw_set_transform(Vector2.ZERO,0,ratio)
-	Rain.held(self,frame,0,Color("#eae4ce") if kind=="school" else Rain.CLOTH[look],shared)
+	Rain.held(self,frame,0,Color("#eae4ce") if kind=="school" else Color(Walk.SHIRTS[identity]),shared)
 	draw_set_transform(Vector2.ZERO)
 
 func cart_canopy(x,y):

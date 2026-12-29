@@ -20,6 +20,7 @@ static func equip(actor:Sprite2D, wet:bool, tint:int, breeze:=0) -> void:
 		if pose!=null:
 			actor.self_modulate=pose.dry_color
 			actor.frame_changed.disconnect(pose.refresh)
+			actor.texture_changed.disconnect(pose.refresh)
 			actor.remove_child(pose)
 			pose.queue_free()
 		return
@@ -45,6 +46,7 @@ static func equip(actor:Sprite2D, wet:bool, tint:int, breeze:=0) -> void:
 	pose.torso.draw.connect(pose.paint_body)
 	actor.add_child(pose)
 	actor.frame_changed.connect(pose.refresh)
+	actor.texture_changed.connect(pose.refresh)
 	pose.refresh()
 
 func refresh() -> void:
@@ -77,7 +79,9 @@ static func body(c:CanvasItem,frame:int,skin:Texture2D=null) -> void:
 		# A steady upper body replaces the swinging side arm, while the original
 		# leg frames keep the same stride and speed as the uncovered walk.
 		var hip:=48 if frame<16 else 45
-		part(c,skin,Vector2(64,cell.y),0,0,64,hip-lift,lift)
+		if skin is AtlasTexture and skin.atlas==Walk.ART:
+			part(c,skin.atlas,Vector2((32+side)*64,skin.region.position.y),0,0,64,hip-lift,lift)
+		else:part(c,skin,Vector2(64,cell.y),0,0,64,hip-lift,lift)
 		part(c,skin,cell,0,hip,64,64-hip)
 	else:
 		# Leave the free arm moving. Remove only the hand on the carrying side.

@@ -17,7 +17,11 @@ var home=Vector2.ZERO
 var age=0.
 var stride=0.
 var next=0.
-var frames=[]
+const Routes=preload("res://scripts/walk_routes.gd")
+var footprint:Vector2
+var pet_facing:=Vector2.RIGHT
+var plan_after:=0.
+var paw_distance:=0.
 var prior_clear=false
 func setup(game):
 	g=game
@@ -33,42 +37,66 @@ func add_pet():
 	var dog=x.pet=="dog"
 	pet=Sprite2D.new()
 	w.add_child(pet)
-	pet.offset.y=-39
-	pet.scale=Vector2.ONE*(.6 if dog else .48)*(1.4 if w.is_indoor() else 1.)
+	footprint=(Routes.DOG if dog else Routes.CAT)*(1.4 if w.is_indoor() else 1.)
 	pet.position=g.pos*S
-	for j in 4:frames.append(Walk.resident_cell(36 if dog else 37,1+2*j))
-	pet.texture=frames[0]
+	place_pet(pet.position)
+	Walk.pet_pose(pet,dog,pet_facing,8,1.4 if w.is_indoor() else 1.)
 
-# Follow the player's footprint trail instead of cutting across a house at corners.
+func place_pet(feet:Vector2):
+	paw_path.clear()
+	var point:=Routes.nearest(w,feet,footprint)
+	pet.visible=point.is_finite()
+	if pet.visible:pet.position=point
+	pet.z_index=int(pet.position.y)
+
+# Keep the current route while going around a house. Never jump straight
+# to the owner just because the detour put the animal further away.
 func follow_pet(feet:Vector2,dt:float):
-	var anchor:Vector2=pet.position if paw_path.is_empty() else paw_path.back()
-	if anchor.distance_to(feet)>70. or not w.free_at(pet.position/S):
-		# The player changed entrance or arrived by vehicle.
-		paw_path.clear()
-		pet.position=feet
-	elif anchor.distance_to(feet)>=2.:
-		paw_path.append(feet)
+	plan_after-=dt
+	if not pet.visible:
+		if plan_after<=0:
+			place_pet(feet)
+			plan_after=.25
+		return
 	var before:Vector2=pet.position
-	var budget=dt*(110. if paw_path.size()>20 else 56.)
-	while budget>0. and not paw_path.is_empty() and (paw_path.size()>12 or pet.position.distance_to(feet)>26.):
-		var pt:Vector2=pet.position.move_toward(paw_path[0],minf(2.,budget))
-		if not w.free_at(pt/S):
+	var distance:=before.distance_to(feet)
+	if plan_after<=0. and (distance>26. or not paw_path.is_empty()):
+		plan_after=.22
+		var goal:=Routes.nearest(w,feet,footprint)
+		if goal.is_finite():
+			var route:=Routes.path(w,before,goal,footprint)
+			if not route.is_empty():paw_path.assign(route)
+	var budget:=minf(dt,.2)*(100. if distance>62. else 56.)
+	# A subpixel remainder can round back to the same Vector2 at high frame rates.
+	for j in 12:
+		if budget<.001 or paw_path.is_empty():break
+		if pet.position.distance_to(feet)<=24. and Routes.clear(w,pet.position,feet,Vector2.ZERO):
 			paw_path.clear()
 			break
-		budget-=pet.position.distance_to(pt)
+		var pt:Vector2=pet.position.move_toward(paw_path[0],minf(2.,budget))
+		if not Routes.clear(w,pet.position,pt,footprint):
+			paw_path.clear()
+			break
+		var moved:float=pet.position.distance_to(pt)
 		pet.position=pt
 		if pt.is_equal_approx(paw_path[0]):paw_path.pop_front()
-	if absf(pet.position.x-before.x)>.1:pet.flip_h=pet.position.x<before.x
+		if moved<.0001:break
+		budget-=moved
+	var delta:Vector2=pet.position-before
+	if not delta.is_zero_approx():
+		pet_facing=delta
+		paw_distance+=delta.length()
 	pet.z_index=int(pet.position.y)
-	pet.texture=frames[0 if before.is_equal_approx(pet.position) else int(age*7)%4]
+	Walk.pet_pose(pet,x.pet=="dog",pet_facing,8 if delta.is_zero_approx() else int(paw_distance/2.5)%8,1.4 if w.is_indoor() else 1.)
+
 func advance(dt):
 	age+=dt
 	var feet=g.pos*S
 	var moved=feet.distance_to(last)
 	last=feet
 	if is_instance_valid(pet):
-		pet.visible=not g.city.road.driving
-		follow_pet(feet,dt)
+		if g.city.road.driving:pet.hide()
+		else:follow_pet(feet,dt)
 	var cleanup=not w.is_indoor() and w.kind in g.expansion.D.ROUTE and x.cleanup>0 and not w.downpour
 	if cleanup:
 		if crew.is_empty():
