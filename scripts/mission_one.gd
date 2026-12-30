@@ -17,6 +17,7 @@ const MINT := Color("#91d8bb")
 const MUTED := Color("#adc4bf")
 const BENCH := Vector2(84,224)
 const CENTER := Vector2(344,225)
+const BOARD_MAIL := Vector2(445,64.5)
 const WITNESS_SPOTS: Array[Vector2] = [Vector2(150,160),Vector2(182,160)]
 const SEARCH := {
 	"cabinet":[1,"Lumang kabinet",Vector2(147,172),Vector2(147,121),""],
@@ -235,8 +236,12 @@ func marker(id: String, label: String, stand: Vector2, at: Vector2, icon: String
 		props.add_child(court_ball)
 		ball_glint=item(props,"glint",at+Vector2(0,-23),0.68)
 		return
+	if icon=="pinned_mail":
+		item(props,icon,at)
+		item(props,"glint",at+Vector2(8,-6.5),0.5)
+		return
 	if icon != "":
-		var size: float = {"envelope":0.72,"crate":0.81,"key":0.55}.get(icon,0.6)
+		var size: float = {"crate":0.81,"key":0.55}.get(icon,0.6)
 		item(props,icon,at,size)
 	if id!="elena" and (id!="folder" or found==7): item(props,"glint",at+Vector2(0,-15),0.86)
 
@@ -253,8 +258,8 @@ func refresh_props() -> void:
 	match game.world.kind:
 		"hall":
 			if step in [Step.HALL,Step.ENVELOPE,Step.PAY]:
-				if step == Step.HALL: item(props,"envelope",Vector2(445,63),0.72)
-				else: marker("mail","Kunin ang bayad" if step==Step.PAY else "Buksan ang itim na sobre",Vector2(445,121),Vector2(445,63),"envelope",45)
+				if step == Step.HALL: item(props,"pinned_mail",BOARD_MAIL)
+				else: marker("mail","Kunin ang bayad" if step==Step.PAY else "Buksan ang itim na sobre",Vector2(445,121),BOARD_MAIL,"pinned_mail",45)
 		"junk":
 			if step == Step.SEARCH:
 				for key in SEARCH:
@@ -560,9 +565,9 @@ func envelope() -> void:
 	row.add_theme_constant_override("separation",17)
 	v.add_child(row)
 	var slot := Control.new()
-	slot.custom_minimum_size = Vector2(96,78)
+	slot.custom_minimum_size = Vector2(68,58)
 	row.add_child(slot)
-	item(slot,"envelope",Vector2(48,39),2.15)
+	item(slot,"envelope",Vector2(34,29),2.0)
 	var caption: VBoxContainer = game.column(row,4)
 	caption.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	game.text(caption,"ANG ILAW SA COURT",22,MINT)

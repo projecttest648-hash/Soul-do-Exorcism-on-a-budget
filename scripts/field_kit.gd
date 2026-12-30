@@ -442,7 +442,7 @@ func show_bag() -> void:
   game.Silay.attach(cell,"cell")
   cell.tooltip_text=tr(data[1])
   if id==chosen: cell.add_theme_stylebox_override("normal",game.style(Color("#123b49"),MINT,4))
-  game.mission.item(cell,data[0],Vector2(79,28),1.36)
+  game.mission.item(cell,data[0],Vector2(79,28),1.5 if data[0]=="envelope" else 1.36)
   var l:=caption(cell,data[1],Rect2(4,52,150,37),14,GOLD if id==chosen else PAPER)
   l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
   if quantity(id)>1: caption(cell,"×%d" % quantity(id),Rect2(107,6,48,26),14,MINT)
@@ -452,7 +452,7 @@ func show_bag() -> void:
  var c:=Control.new()
  detail.add_child(c)
  var content:Array=record(chosen)
- game.mission.item(c,content[0],Vector2(201,95),4.1)
+ game.mission.item(c,content[0],Vector2(201,95),3.0 if content[0]=="envelope" else 4.1)
  var name_label:=caption(c,content[1],Rect2(2,188,398,61),23,GOLD)
  name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  game.menu_rule(c,Rect2(21,239,360,1),Color("#425e5c"))

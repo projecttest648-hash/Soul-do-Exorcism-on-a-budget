@@ -1,6 +1,7 @@
 extends Control
 
 const Elena=preload("res://scripts/elena.gd")
+const Art=preload("res://scripts/case_art.gd")
 const Walk=preload("res://scripts/human_walk.gd")
 const Story=preload("res://scripts/story_data.gd")
 const Homes=preload("res://assets/barangay-homes-v10.png")
@@ -253,11 +254,21 @@ func hoop():
 	box(90,165,28,3,"c75539")
 
 func letter(x,y):
-	box(x-15,y-8,30,17,"563d3c")
-	box(x-14,y-7,28,14,"ffdda0")
-	line(x-14,y-7,x,y+2,"ba8565")
-	line(x+14,y-7,x,y+2,"ba8565")
-	box(x-2,y,5,4,"a33938")
+	Art.draw_letter(self,Vector2(round(x),round(y)+.5),Art.PROP_SCALE,true)
+
+# Anchor the grip to the sprite's lowered hand. Only the thumb overlaps the paper.
+func hold_letter(x,y,receiver_x:=0,giver_x:=0):
+	var skin=g.ext.skin_color(Color("d69360"))*dawn_color
+	var other=Color("c18458")*dawn_color
+	if receiver_x:
+		box(receiver_x,y+1,x-4-receiver_x,5,INK)
+		box(receiver_x+1,y+2,x-6-receiver_x,3,skin)
+	if giver_x:
+		box(x+4,y+1,giver_x-x-4,5,INK)
+		box(x+5,y+2,giver_x-x-6,3,other)
+	letter(x,y)
+	if receiver_x:box(x-8,y+1,3,2,skin)
+	if giver_x:box(x+5,y+1,3,2,other)
 
 func keepsake(id,x,y):
 	var floor_y=y+56
@@ -276,7 +287,7 @@ func keepsake(id,x,y):
 		2,3:
 			tile(Stores,4,x,y+45,100,100,2)
 			actor(-1,x-18,floor_y,2)
-			letter(x+11,y+26)
+			hold_letter(x-6,y+35,x-18)
 		4:
 			tile(Homes,2,x,y+56,98,96,2)
 			actor(-1,x,floor_y,0)
@@ -368,11 +379,11 @@ func sequence():
 			1:
 				gate()
 				actor(5,417,251,1)
-				actor(-1,191+166*u,251,2,u<1)
-				var hand=smoothstep(6.8,8.4,time)
-				var hand_x=405-36*hand
-				line(410,230,hand_x+4,232,"b57e5e",4)
-				letter(hand_x,232-3*sin(PI*hand))
+				actor(-1,191+189*u,251,2,u<1)
+				var hand=smoothstep(7.,8.4,time)
+				var hand_x=round(404-12*hand)
+				var hand_y=round(232-3*sin(PI*hand))
+				hold_letter(hand_x,hand_y,382 if hand>=.36 else 0,415 if hand<=.64 else 0)
 				for j in 5:
 					var x=74+j*132
 					if u>j*.19:box(x,143,9,10,"ffe6a0")
@@ -397,7 +408,7 @@ func sequence():
 			var drift=clampf((time-18.-(i%7)*.25)/4.,0,1)
 			if drift>0 and drift<1:box(381+i%25+drift*(i%9-4)*12,237-i%41-drift*66,2,2,Color(.66,1,.84,1-drift))
 		if time<22:
-			if g.ending_choice!="gentle" and time<16:letter(310,222)
+			if g.ending_choice!="gentle" and time<16:hold_letter(308,233,296)
 			for j in 6:draw_circle(Vector2(394,220),46-j*5,Color(.55,1,.89,.044*elena.modulate.a))
 			text_at("ELENA REYES",318,11,MINT)
 			var words=Story.SCENES["gentle"][2][1] if g.ending_choice=="gentle" else Story.SCENES["evidence"][1][1]
@@ -430,22 +441,19 @@ func sequence():
 		text_at(credit[mini(4,phase)],333,13,MINT)
 
 func secret():
-	var reveal=smoothstep(49.,51.,time)
-	var y=210-45*reveal
-	var px=344-157*smoothstep(50.,54.,time)
+	# Start fully hidden behind the photograph, then separate the two keepsakes.
+	var reveal=smoothstep(49.6,52.,time)
+	var px=round(344-60*reveal)
+	var center=Vector2(round(344+62*reveal),round(168-7*sin(PI*reveal)))
+	var extent=Art.LETTER_SIZE*3.
+	draw_rect(Rect2(center-extent*.5+Vector2(2,3),extent),Color("030811"))
+	Art.draw_letter(self,center,3.)
 	box(px-51,110,102,119,"e6d8b5")
 	box(px-47,114,94,96,"304157")
 	tile(Homes,2,px,210,94,88,2)
 	actor(-1,px,210,0)
 	box(px-47,114,94,96,"1e24375e")
 	text_at("001",223,10,"503935",px,88)
-	box(229,y-53,230,108,"050914")
-	box(234,y-49,220,98,"253544")
-	box(237,y-46,214,92,"152331")
-	line(237,y-46,344,y+7,"63707a",2)
-	line(451,y-46,344,y+7,"63707a",2)
-	draw_circle(Vector2(344,y+6),12,Color("923a34"))
-	text_at("?",y+11,14,GOLD)
 	if time<57:
 		text_at(p("Isang sobre ang dumulas mula sa likod ng litrato.|An envelope slips out from behind the photograph."),261,13)
 		if time>=52:text_at(g.tr(Story.SCENES["photo"][1][1]),300,15,MINT)

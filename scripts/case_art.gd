@@ -55,6 +55,56 @@ const FRUIT := {
 		"..#gggggggggg#..","...##########...","................","................"]
 }
 
+# One pixel drawing for the actual prop, its inventory view and the finale.
+# The cream variant is the ordinary letter. The sealed black one carries the sender's mark.
+const LETTER := [
+	".##########################.",
+	"#hhhhgggggggggggggggggggggd#",
+	"#ghhllllllllllllllllllllggd#",
+	"#gblhhmmmmmmmmmmmmmmmmgglbd#",
+	"#lbblggmmmmmmmmmmmmmmgglbbd#",
+	"#lbmbblggmmmmmmmmmmgglbbmbd#",
+	"#lbmmmbbggmmmmmmmmggbbmmmbd#",
+	"#lbmmmmmbbh######gbbmmmmmbd#",
+	"#lbmmmmmb#ssRRRrrr#bmmmmmbd#",
+	"#lbmmmlbb#RhRYYYrr#bblmmmbd#",
+	"#lbmglbmm#RrrdrYrd#mmbllmbd#",
+	"#lbglbmmm#RrrrYrrd#mmmbllbd#",
+	"#ggbmmmmm#Rrrrrrdd#mmmmmbgd#",
+	"#gbmmmmmmm#RrrYdd#mmmmmmmbd#",
+	"#glmmmmmmmb######bmmmmmmmlb#",
+	"#gllllllmmmmmbbmmmmlllllllb#",
+	"#aaaaaaaaaaaaaaaaaaaaaaaaaa#",
+	".##########################.",
+]
+const LETTER_SIZE := Vector2(28,18)
+const PROP_SCALE := 0.5
+static var letters := {}
+
+static func letter_texture(cream:bool) -> Texture2D:
+	if not letters.has(cream):
+		var colors := {
+			"#": Color("11131e"), "h": Color("ffe6a5"), "g": Color("dba05a"),
+			"l": Color("495669"), "m": Color("253247"), "b": Color("131b2b"),
+			"s": Color("ff9760"), "R": Color("ec5c39"), "r": Color("ac2e2a"),
+			"d": Color("5a282c"), "a": Color("111a28"), "Y": Color("ffdd85"),
+		}
+		if cream:
+			colors.merge({"l":Color("e5b77a"),"m":Color("ffe3ae"),"b":Color("ac7053"),
+				"g":Color("be814b"),"a":Color("835047"),"Y":Color("da462f")},true)
+		var img:=Image.create(int(LETTER_SIZE.x),int(LETTER_SIZE.y),false,Image.FORMAT_RGBA8)
+		for y in LETTER.size():
+			for x in LETTER[y].length():
+				var key:String=LETTER[y][x]
+				if key!=".":img.set_pixel(x,y,colors[key])
+		letters[cream]=ImageTexture.create_from_image(img)
+	return letters[cream]
+
+static func draw_letter(canvas:CanvasItem,center:Vector2,zoom:float,cream:=false):
+	var extent:=LETTER_SIZE*zoom
+	var rect:=Rect2(center-extent*.5,extent)
+	canvas.draw_texture_rect(letter_texture(cream),rect,false)
+
 func _draw() -> void:
 	if kind in FRUIT:
 		for y in 16:
@@ -308,20 +358,13 @@ func _draw() -> void:
 					box(12*d,-6,1,7,GOLD)
 					box(15*d,-8,1,11,MINT)
 		"envelope":
-			box(-20,-13,40,26,INK)
-			box(-19,-12,38,24,GOLD)
-			box(-18,-11,36,22,Color("#17202a"))
-			for d in [-1,1]:
-				line(18*d,-10,0,2,GOLD)
-				line(18*d,10,6*d,0,Color("#866a43"))
-			draw_circle(Vector2(0,2),6,INK)
-			draw_circle(Vector2(0,2),5,Color("#b7833f"))
-			draw_circle(Vector2(0,2),4,Color("#754329"))
-			box(-2,-1,1,7,IVORY)
-			box(-1,-1,3,1,IVORY)
-			box(1,0,1,3,IVORY)
-			box(-2,2,4,1,IVORY)
-			box(-3,0,6,1,GOLD)
+			draw_letter(self,Vector2.ZERO,1.)
+		"pinned_mail":
+			box(-6,-3,14,9,Color("1b111799"))
+			draw_letter(self,Vector2.ZERO,PROP_SCALE)
+			box(-1,-6,2,2,Color("50252a"))
+			box(-1,-6,2,1,Color("ffa55b"))
+			box(-1,-6,1,1,IVORY)
 		"key":
 			draw_circle(Vector2(-9,0),7,INK)
 			draw_circle(Vector2(-9,0),6,GOLD)
