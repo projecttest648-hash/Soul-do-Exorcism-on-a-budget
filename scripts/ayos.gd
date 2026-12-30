@@ -164,7 +164,8 @@ func annex():
 					if x==201 or id!="floor4a":
 						prop(w.INTERIOR,13,x-46,145,72,70,55,20)
 						prop(w.INTERIOR,12,x+37,146,95,66,76,22)
-					prop(w.ORIGIN_PROPS,2,x,221,111,73,90,26)
+					if id=="wing_terminal" and x==201:item("pasada",x,224,107,26,"316068",.92)
+					else:prop(w.ORIGIN_PROPS,2,x,221,111,73,90,26)
 					if id=="wing_terminal":
 						prop(w.INTERIOR,15,x-41,302,82,70,65,20)
 						prop(w.ORIGIN_PROPS,3,x+44,302,65,56,50,22)

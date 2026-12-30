@@ -36,10 +36,8 @@ var npc
 const LOOK=[0,2,5,3,4,7,0,6,7,5]
 var active=true
 func t(a,c):return b.t(a,c)
-var painter=preload("res://scripts/gamit.gd").new()
+var painter=preload("res://scripts/gamit_art.gd").new()
 func setup(book):
-	add_child(painter)
-	painter.hide()
 	b=book
 	g=b.g
 	d=b.d
@@ -83,7 +81,7 @@ func fixture(what,x,y,width,depth,style="",sz=.82):
 	if width>0:walls.append(Rect2(x-width*.5,y-depth,width,depth))
 func ornament(what,x,y,style="",sz=.82):
 	draw_set_transform(Vector2(x,y),0.,Vector2.ONE*sz)
-	painter.paint(self,what,style)
+	painter.paint(self,what,style,floori(ticks*4.),Vector2(x,y))
 	draw_set_transform(Vector2.ZERO)
 func furnish():
 	match id:

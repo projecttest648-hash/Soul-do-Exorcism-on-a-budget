@@ -1,4 +1,5 @@
-Soul-do v249   /   Local playtest
+Soul-do v250   /   Local playtest
+San Isidro furnishings, animated supplies and clear walking lanes in the six Eresa interiors.
 Articulated letter handoff, courtyard lighting and street scenery in the finale.
 Hand-sized sealed letters, a pinned Hall notice and a matching inventory view.
 Local save recovery, evidence restoration and shared map art on return visits.

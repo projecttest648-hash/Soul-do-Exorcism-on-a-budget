@@ -420,15 +420,13 @@ func _draw() -> void:
 			elif region in World.Wild.ROOMS:
 				pad(World.Wild.ROOM_FLOOR,path_color)
 				pad(World.Wild.ROOM_EXIT,path_color)
-				for fixture:Rect2 in World.Wild.ROOMS[region].fixtures:
-					pad(fixture,Color("554347"))
+			if wild.in_manor():
+				for footprint in wild.interior_feet:pad(footprint,Color("554347"))
 			for key in wild.points:
 				var at:=pos(wild.points[key])
 				draw_circle(at,4,INK)
 				draw_circle(at,2.5,MINT if wild.passage(key) else GOLD)
 			if wild.area=="eresa_hall" and game.vigil.estate.open() and game.vigil.estate.x.n>=6:draw_circle(pos(Vector2(290,150)),2.5,MINT)
-			if wild.in_manor():
-				for footprint in wild.interior_feet:pad(footprint,Color("554347"))
 		else:
 			draw_texture_rect(wild.scenery.texture,Rect2(Vector2.ZERO,size),false)
 			if region=="eresa":route([Vector2(521,0),Vector2(520,129),Vector2(535,180)],29,Color("46444a"))

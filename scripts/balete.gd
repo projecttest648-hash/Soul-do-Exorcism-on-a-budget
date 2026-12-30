@@ -15,19 +15,15 @@ const ROOM_FLOOR := Rect2(63,132,562,210)
 const ROOM_EXIT := Rect2(321,342,46,26)
 const ROOMS = {
 	"eresa_suite":{
-		"fixtures":[Rect2(151,100,82,107),Rect2(104,146,32,29),Rect2(371,78,51,69),Rect2(484,99,74,79),Rect2(505,170,26,31)],
 		"clues":{"pillow":Vector2(244,155),"vanity":Vector2(546,189)},
 		"echoes":[Vector2(365,198),Vector2(534,180),Vector2(137,284)]},
 	"eresa_nursery":{
-		"fixtures":[Rect2(88,92,48,79),Rect2(459,118,64,18),Rect2(557,120,35,32)],
 		"clues":{"cradle":Vector2(180,145),"horse":Vector2(490,138)},
 		"echoes":[Vector2(310,197),Vector2(196,180),Vector2(480,216)]},
 	"eresa_library":{
-		"fixtures":[Rect2(119,128,117,55),Rect2(181,170,27,28),Rect2(484,150,53,27),Rect2(395,116,29,38)],
 		"clues":{"ledger":Vector2(155,190),"globe":Vector2(516,185)},
 		"echoes":[Vector2(408,208),Vector2(186,184),Vector2(551,227)]},
 	"eresa_chapel":{
-		"fixtures":[Rect2(47,126,38,105),Rect2(603,126,39,105),Rect2(266,115,156,55)],
 		"clues":{"altar":Vector2(345,174),"pew":Vector2(145,218)},
 		"echoes":[Vector2(343,183),Vector2(115,219),Vector2(552,217)]}
 }
@@ -274,7 +270,7 @@ func setup(world, key:String):
 			perches = [Vector2(31,65),Vector2(188,48),Vector2(597,70),Vector2(658,86),Vector2(143,198),Vector2(30,197),Vector2(597,216)]
 			echoes = [Vector2(125,184),Vector2(344,211),Vector2(344,284),Vector2(232,236),Vector2(508,201)]
 		"eresa_hall":
-			points = {"outside":Vector2(344,362),"piano":Vector2(164,161),"glass":Vector2(480,159),"clock":Vector2(559,149),"stairs":Vector2(344,105)}
+			points = {"outside":Vector2(344,362),"piano":Vector2(164,161),"glass":Vector2(480,159),"clock":Vector2(559,156),"stairs":Vector2(344,105)}
 			echoes = [Vector2(344,225),Vector2(462,157),Vector2(190,166),Vector2(344,127),Vector2(532,265)]
 		"eresa_landing":
 			points = DOORS.duplicate()
@@ -305,34 +301,23 @@ func setup(world, key:String):
 	add_child(spirit)
 	z_index = 1
 
-# Occluding furniture is sampled at its actual position in each room.
-# Each footprint defines collision, minimap location and the sprite's sorting row.
-const FURNITURE = {
-	"eresa_hall":[Rect2(114,228,116,27),Rect2(65,231,34,24),Rect2(459,228,116,27),Rect2(587,231,34,24),Rect2(146,165,27,18),Rect2(467,269,46,27)],
-	"eresa_landing":[Rect2(76,249,37,26),Rect2(574,249,38,26)],
-	"eresa_suite":[Rect2(435,264,117,25),Rect2(118,273,45,32)],
-	"eresa_nursery":[Rect2(86,148,52,23),Rect2(128,217,111,26)],
-	"eresa_library":[Rect2(119,150,117,33),Rect2(493,270,44,36)],
-	"eresa_chapel":[Rect2(111,182,126,26),Rect2(449,182,126,26),Rect2(111,240,126,26),Rect2(487,251,44,31),Rect2(111,298,126,26),Rect2(449,298,126,26)]
-}
+# Each footprint ends at its own depth row. The walkable floor around it
+# must never become foreground. Small toys and papers stay underfoot.
+const Fittings=preload("res://scripts/eresa_fittings.gd")
 var interior_feet:Array[Rect2]=[]
 func manor_fittings():
-	for foot:Rect2 in FURNITURE[area]:
-		interior_feet.append(foot)
-		get_parent().solids.append(foot)
-	var rows:Array=FURNITURE[area]
-	for rect:Rect2 in rows:
-		var layer:=Sprite2D.new()
-		var bottom:=roundi(rect.end.y)
-		var tall:=78 if rect.size.y>40 else 60
-		layer.texture=scenery.texture
-		layer.centered=false
-		layer.position=Vector2(rect.position.x-2,bottom-tall)
-		layer.region_enabled=true
-		layer.region_rect=Rect2(layer.position,Vector2(rect.size.x+4,tall+1))
-		layer.material=light
-		layer.z_index=bottom-1
-		get_parent().add_child(layer)
+	var world=get_parent()
+	if area=="eresa_hall":
+		scenery.texture=Fittings.hall_layout(scenery.texture)
+	for part in Fittings.ROOMS[area]:
+		var bounds:Rect2=part[1]
+		for foot in Fittings.footprints(part):
+			interior_feet.append(foot)
+			world.solids.append(foot)
+		if part[0]=="floor":continue
+		var layer:=Fittings.new()
+		layer.setup(part[0],bounds,scenery.texture,light)
+		world.add_child(layer)
 
 # Extend the estate's broken stone lane up to the north boundary.
 func draw_link(link:Node2D):
@@ -373,7 +358,7 @@ func trail_step(feet:Vector2,dy:float)->Vector2:
 
 func walkable(p:Vector2) -> bool:
 	for rect in interior_feet:
-		if rect.has_point(p):return false
+		if rect.grow_individual(4,1,4,2).has_point(p):return false
 	if p.y < 30 or p.y >= 368: return false
 	if area=="eresa_landing":
 		if p.y>292: return absf(p.x-344)<53
@@ -381,14 +366,12 @@ func walkable(p:Vector2) -> bool:
 	if area in ROOMS:
 		if ROOM_EXIT.has_point(p):return true
 		if not ROOM_FLOOR.has_point(p):return false
-		for fixture:Rect2 in ROOMS[area].fixtures:
-			if fixture.has_point(p):return false
 		return true
 	if area=="eresa_hall":
 		if p.y>304: return absf(p.x-344)<39
 		if p.y<146 and absf(p.x-344)<39:return p.y>102
 		if p.y<146:return p.y>=142 and p.x>=434 and p.x<=560
-		return p.x>58 and p.x<630 and not Rect2(109,95,101,62).has_point(p) and not Rect2(455,118,50,37).has_point(p)
+		return p.x>58 and p.x<630
 	if area=="uwakan" and ((p.x<265 and p.y<182) or (p.x>479 and p.y<144)):return false
 	if area=="eresa":
 		if p.x<160 and p.y<152:return false

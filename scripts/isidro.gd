@@ -1,6 +1,7 @@
 extends Node2D
 ## Art, footprints and local doors share the same 688 x 384 coordinate system.
 ## A visit to a shop inherits its parent case, district and return point.
+const Props=preload("res://scripts/gamit.gd")
 const D=preload("res://scripts/district_data.gd")
 const VenueCast=preload("res://scripts/venue_cast.gd")
 const Checkout=preload("res://scripts/mall_counter.gd")
@@ -117,6 +118,7 @@ func install(map,view:String):
 			counter(122,125,446,34)
 			banks([230,318],166,136,46)
 		"church":
+			Props.put(w,"runner",344,343,0,0,"773646",1.,-6).scale=Vector2(1.18,.85)
 			w.exits.wing_church=Vector2(498,161)
 			host(289,207)
 			banks([197,239,281,323],169,166,26)
@@ -145,10 +147,25 @@ func install(map,view:String):
 			banks([316],163,102,84)
 			for x in [79,465]:block(x,206,24,17)
 			host(309,147)
-		"net","202","old":
+		"net":
+			for left in [66,400]:
+				clear_tiles(left,93,222,24,47)
+				clear_tiles(left,117,222,87,47,92)
+				clear_tiles(left,204,222,118,47)
+				w.box(Rect2(left-1,83,224,14),Color("17182b"),-30)
+				w.box(Rect2(left,84,222,11),Color("274154"),-29)
+				w.box(Rect2(left,84,222,1),Color("617988"),-28)
+				for col in range(left+3,left+220,8):
+					w.box(Rect2(col,87,5,6),Color("142433"),-28)
+			for x in [127,238,447,559]:
+				for y in [151,226,301]:
+					Props.put(w,"desk",x,y,84,27,"game",1.03)
+					Props.put(w,"seat",x-6,y+20,24,14,"41596c",.89)
+			host(310,156)
+		"202","old":
 			for x in [132,235,453,556]:
-				for y in [151,221,290] if id=="net" else [193,278]:
-					block(x-43,y-24,86,49 if id=="net" else 31)
+				for y in [193,278]:
+					block(x-43,y-24,86,31)
 			host(310,156)
 		"warehouse":
 			banks([218],154,135,82)
@@ -159,6 +176,10 @@ func install(map,view:String):
 				for y in [159,265]:block(x-59,y-14,118,37)
 			banks([310],231,46,56)
 		"mansion","motel","hotel90":
+			if id=="hotel90":
+				Props.put(w,"deskbell",302,135,0,0,"",.8,172)
+				Props.put(w,"end",208,231,34,18,"",.9)
+				Props.put(w,"mirror",453,231,43,14,"",.83)
 			banks([237],155,109,36)
 			banks([275],157,87,29)
 			if id!="motel":
@@ -274,6 +295,24 @@ func install(map,view:String):
 			else:
 				block(195,164,299,23)
 				banks([265],137,89,27)
+	# These are painted rooms. Keep additions outside the walking lanes.
+	match id:
+		"fair":
+			for x in [107,581]:Props.put(w,"banderitas",x,83,0,0,"",.78,-22)
+		"tiangge":
+			Props.put(w,"laruan",426,257,0,0,"",1.06,-21)
+		"pier":
+			Props.put(w,"banka",225,95,0,0,"ae5639",.74,-24)
+		"mall_0","mall2_2":
+			for x in [160,528]:
+				var medicine:=id=="mall_0"
+				if medicine:
+					clear_tiles(x-92,158,184,35,242,-23)
+					clear_tiles(x-92,193,184,53,242)
+				else:
+					clear_tiles(x-92,158,184,88,246,0,13)
+				var stand=Props.put(w,"showcase",x,233 if medicine else 242,0,0,"rx" if medicine else "bag")
+				stand.scale=Vector2(1.36,1.15)
 	if id in ["center7","convent","cloister"] or id in FLOORS or checkout_zone.has_area():
 		cast=VenueCast.new()
 		cast.name="VenueCast"
@@ -309,6 +348,18 @@ func _draw():
 		for i in 4:
 			draw_rect(Rect2(287-2*i,y+i,2,2),paint)
 			draw_rect(Rect2(289+2*i,y+i,2,2),paint)
+
+# Tile clean wall/floor strips from the same room underneath the new pieces.
+# Draw them behind people, never as foreground rectangles.
+func clear_tiles(x:int,y:int,width:int,height:int,sample:int,dy:=0,pitch:=23):
+	var patch:=Node2D.new()
+	patch.z_index=-31
+	patch.draw.connect(func():
+		for offset in range(0,width,pitch):
+			var span:=mini(width-offset,pitch)
+			patch.draw_texture_rect_region(backdrop.texture,Rect2(x+offset,y,span,height),Rect2(sample,y+dy,span,height))
+	)
+	add_child(patch)
 
 func table(x:int,y:int,width:int,height:int):
 	# Chairs have a narrower footprint. The gap between two tables is usable.

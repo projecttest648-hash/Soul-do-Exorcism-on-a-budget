@@ -238,23 +238,8 @@ func _draw():
 				r(x+1,176-fill,6,fill,["69b2bb","518f9c","438692"][i])
 				r(x,161,5,1,"82334a")
 		"wing_cinema":
-			for x in [188,212,471,494]:
-				for i in 4:
-					var angle=i*PI/2+t*(3. if projector else .42)
-					r(x+6*cos(angle)-1,164+6*sin(angle)-1,3,3,"a5b0af")
 			if projector:
-				draw_colored_polygon(PackedVector2Array([Vector2(237,177),Vector2(394,129),Vector2(394,219),Vector2(237,183)]),Color("ffdc852a"))
-		"net":
-			for x in [159,253,433,526]:
-				for y in [92,172,252]:
-					var offset=int(x+y)
-					r(x-17,y-8,35,15,"142333")
-					for i in 9:
-						var h=3+posmod(i*7+offset,9)
-						r(x-17+i*4,y+6-h,3,h,"314e6e")
-						r(x-16+i*4,y+7-h,1,2,"ffbe73")
-					r(x-17+fposmod(t*12+offset,31.),y+2,4,3,SEA)
-					r(x-16,y-7,10,1,"e57565")
+				draw_colored_polygon(PackedVector2Array([Vector2(239,178),Vector2(394,129),Vector2(394,219),Vector2(239,184)]),Color("ffdc852a"))
 		"church":
 			for i in 5:
 				var p=Vector2(163+i*9,115+i%2*7)

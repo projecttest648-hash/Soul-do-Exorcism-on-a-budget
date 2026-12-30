@@ -727,14 +727,7 @@ func _draw() -> void:
 			for i in 26: b(i-14,-42+i*0.63,5,8,BLUE if i%12>2 else INK)
 			frame(-16,-45,8,11,DARK)
 		"shelf":
-			frame(-21,-50,42,49,WOOD)
-			for row in 3:
-				for col in 7:
-					var x:=-18+col*5
-					var y:=-46+row*15
-					b(x,y,4,11,[BLUE,BRICK,TEAL,GOLD,CREAM][(row*3+col+k)%5])
-					b(x,y+2,4,1,WHITE)
-				b(-20,-34+row*15,40,2,MID)
+			preload("res://scripts/gamit_art.gd").new().paint(self,"shelf","",0,position)
 		"ball":
 			frame(-31,-6,62,5,DARK)
 

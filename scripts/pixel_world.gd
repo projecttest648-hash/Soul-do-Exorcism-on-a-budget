@@ -133,6 +133,17 @@ func has_wheels(file:String,id:int) -> bool:
 	return file==STREET_PROPS and id in preload("res://scripts/rolling_stock.gd").TYRES
 
 func object(file: String, id: int, feet: Vector2, dimensions := Vector2(64,64)) -> Sprite2D:
+	if (file==INTERIOR and id==7) or (file==STREET_PROPS and id in [9,10]):
+		var style:="school"
+		if file==STREET_PROPS:
+			style="snake" if id==9 or feet.x>300 else "leaf"
+			if id==10 and feet.y>310:style="pink"
+		var prop:=preload("res://scripts/tubig.gd").new("cool" if file==INTERIOR else "plant",style)
+		prop.compact=is_indoor()
+		prop.position=feet
+		prop.z_index=int(feet.y)
+		add_child(prop)
+		return prop
 	var sprite := Sprite2D.new()
 	sprite.texture = atlas(file,id)
 	if file in [BUILDINGS,HOMES]:

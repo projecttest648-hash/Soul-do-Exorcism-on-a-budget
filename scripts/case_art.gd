@@ -5,6 +5,7 @@ const IVORY := Color("#fff0c6")
 const GOLD := Color("#f0c571")
 const MINT := Color("#98e3c5")
 const WALK = preload("res://scripts/human_walk.gd")
+const Art=preload("res://scripts/gamit_art.gd")
 var kind: String
 var clock := 0.0
 
@@ -20,10 +21,14 @@ static func draw_stand(canvas:CanvasItem,at:Vector2,time:float):
 func _init(which: String) -> void:
 	kind=which
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-	set_process(kind in ["glint","phone","shine","foot_mark"])
+
+func _ready():
+	set_process(kind in Art.MOVING_ICONS or kind in ["glint","shine","foot_mark"])
 
 func _process(delta: float) -> void:
+	var frame:=floori(clock*5.0)
 	clock+=delta
+	if kind in Art.MOVING_ICONS and frame==floori(clock*5.0):return
 	queue_redraw()
 
 func box(x: float,y: float,w: float,h: float,color: Color) -> void:
@@ -106,6 +111,9 @@ static func draw_letter(canvas:CanvasItem,center:Vector2,zoom:float,cream:=false
 	canvas.draw_texture_rect(letter_texture(cream),rect,false)
 
 func _draw() -> void:
+	if kind in Art.ICONS:
+		Art.new().icon(self,kind,floori(clock*5.0))
+		return
 	if kind in FRUIT:
 		for y in 16:
 			var row:String=FRUIT[kind][y]
@@ -113,102 +121,12 @@ func _draw() -> void:
 				if row[x]!=".":box(x*2-16,y*2-16,2,2,FRUIT_INK[row[x]])
 		return
 	match kind:
-		"fish":
-			for j in range(-2,3):
-				var half:=10-absi(j)*2
-				box(-half,j*2,half*2+3,2,IVORY if j>0 else MINT)
-				box(-14,j*2,6-absi(j)*2,2,Color("509591"))
-			box(6,-2,2,2,INK)
-			box(-1,-2,3,5,Color("4b8e9c"))
-		"flowers":
-			for at in [Vector2i(-7,-1),Vector2i(0,-7),Vector2i(7,0)]:
-				line(0,12,at.x,at.y,Color("6baf61"),3)
-				box(at.x-5,at.y-2,10,5,IVORY)
-				box(at.x-2,at.y-5,5,10,IVORY)
-				box(at.x-1,at.y-1,3,3,GOLD)
-			box(-4,6,9,3,Color("e48764"))
-		"books":
-			for j in 3:
-				var y:=3-j*7
-				box(-11+j,y,23,7,[Color("549892"),Color("d97858"),Color("eec072")][j])
-				box(-7+j,y+2,18,3,IVORY)
-		"bag":
-			box(-8,-17,16,10,INK)
-			box(-6,-15,12,5,Color("#ae7650"))
-			box(-4,-14,8,4,Color("#17353a"))
-			box(-15,-11,30,26,INK)
-			box(-13,-9,26,22,Color("#995338"))
-			box(-11,-4,22,15,Color("#c18349"))
-			box(-15,-10,30,12,INK)
-			box(-13,-9,26,9,Color("#e3aa60"))
-			box(-12,-8,24,1,IVORY)
-			for x in [-9,5]:
-				box(x,-9,4,19,Color("#7b4735"))
-				box(x,0,4,4,GOLD)
-				box(x+1,1,2,2,INK)
-		"map":
-			for i in 3:
-				var x: int=-17+11*i
-				var y: int=-12+3*(i%2)
-				box(x,y,13,25,INK)
-				box(x+1,y+1,11,23,IVORY if i!=1 else Color("#d6c193"))
-				box(x+2,y+3,8,9,Color("#82ab76"))
-				box(x+4,y+9,5,7,Color("#82ab76"))
-				box(x+2,y+17,7,3,Color("#87bebf"))
-			line(-15,1,-3,4,Color("#914831"),2)
-			line(-3,4,9,-3,Color("#914831"),2)
-			box(6,-7,6,6,Color("#b93e30"))
-			box(8,-5,2,2,IVORY)
-		"notes":
-			box(-12,-15,24,30,INK)
-			box(-10,-13,20,26,IVORY)
-			box(-10,-13,20,23,Color("#466f65"))
-			box(-8,-13,2,23,Color("#284443"))
-			box(-4,-8,11,7,IVORY)
-			box(-2,-6,7,1,INK)
-			box(-2,-4,4,1,INK)
-			box(3,7,3,9,Color("#dd744a"))
-		"tape":
-			box(-16,-11,32,22,INK)
-			box(-14,-9,28,13,IVORY)
-			box(-14,-9,28,3,Color("#d57454"))
-			box(-11,-4,22,6,Color("#55454b"))
-			for x in [-8,6]: box(x,-3,3,4,MINT)
-			box(-10,6,20,3,GOLD)
-		"recorder":
-			box(-10,-12,20,24,INK)
-			box(-9,-11,18,22,Color("506885"))
-			box(-6,-16,2,6,IVORY)
-			box(3,-14,4,4,GOLD)
-			box(-7,-8,14,6,INK)
-			box(-6,-7,12,4,MINT)
-			box(1,-7,1,4,Color("ba6649"))
-			for i in 3:box(-6,1+3*i,8,2,INK)
-			box(4,2,3,5,GOLD)
-		"lens":
-			box(-14,-8,28,18,INK)
-			box(-8,-11,11,4,INK)
-			box(-12,-6,24,4,Color("8faabc"))
-			box(-12,-2,24,10,Color("364963"))
-			box(-10,-5,5,2,IVORY)
-			box(8,-10,4,2,GOLD)
-			for r in [8,6,4]:draw_circle(Vector2(2,1),r,{8:INK,6:MINT,4:Color("183551")}[r])
-			box(0,-1,3,2,IVORY)
-		"torch":
-			box(-5,-3,10,17,INK)
-			box(-3,-2,6,14,Color("426176"))
-			box(-8,-10,16,10,INK)
-			box(-6,-8,12,6,Color("5c808e"))
-			box(-9,-12,18,5,INK)
-			box(-7,-11,14,3,IVORY)
-			box(-1,2,3,4,GOLD)
-			box(-3,9,6,2,MINT)
-		"grain","salt":
+		"grain":
 			box(-7,-13,14,3,IVORY)
 			box(-5,-10,10,3,Color("966149"))
 			box(-9,-7,18,18,Color("b98451"))
-			box(-7,-7,13,17,Color("efc790") if kind=="grain" else Color("bbd4e3"))
-			box(-9,-3,18,10,Color("90513b") if kind=="grain" else Color("397286"))
+			box(-7,-7,13,17,Color("efc790"))
+			box(-9,-3,18,10,Color("90513b"))
 			for i in 3:box(-4+i*3,0+i%2,2,3,IVORY)
 		"egg":
 			for i in [0,1]:
@@ -222,12 +140,6 @@ func _draw() -> void:
 			box(-7,-8,14,16,Color("b44d4d") if kind=="thread" else Color("b7c4bd"))
 			for i in 4:box(-6,-7+i*4,10,2,Color("ff9480") if kind=="thread" else IVORY)
 			box(7,5,3,8,GOLD)
-		"ward":
-			for i in range(-11,12):
-				var w=12-absi(i)
-				box(-w,i,w*2,1,GOLD if w<=4 else Color("cb7745"))
-			box(-5,-1,10,2,IVORY)
-			box(-1,-5,2,10,IVORY)
 		"broth","silog":
 			box(-13,-3,26,10,Color("528e99"))
 			box(-9,6,18,3,MINT)
@@ -280,39 +192,8 @@ func _draw() -> void:
 			for row in [[11,INK],[9,IVORY],[7,Color("#d8b77f")],[5,IVORY],[3,INK]]:
 				draw_circle(Vector2(4,0),row[0],row[1])
 			box(-4,-5,2,5,Color.WHITE)
-		"cell":
-			box(-4,-15,8,3,INK)
-			box(-8,-12,16,27,INK)
-			box(-6,-10,12,7,GOLD)
-			box(-6,-2,12,15,Color("#428780"))
-			box(-1,0,2,9,IVORY)
-			box(-4,3,8,2,IVORY)
-		"coffee":
-			box(5,-5,11,12,INK)
-			box(6,-3,8,8,IVORY)
-			box(8,-1,4,4,INK)
-			box(-12,-8,22,20,INK)
-			box(-10,-6,18,16,IVORY)
-			box(-9,-5,16,4,Color("#74402d"))
-			box(-10,4,18,3,Color("#699489"))
 		"foot_mark":
 			draw_stand(self,Vector2.ZERO,clock)
-		"ticket_stub":
-			box(-10,-6,20,12,INK)
-			box(-9,-5,18,10,IVORY)
-			box(-8,-4,4,8,Color("ae5836"))
-			for j in 3:box(-3,-4+j*3,1,2,INK)
-			box(0,-3,8,2,Color("346469"))
-			box(0,1,5,1,INK)
-		"fare_change":
-			for j in 3:
-				var x:=j*7-7
-				var y:=3 if j==1 else -2
-				draw_circle(Vector2(x,y),6,INK)
-				draw_circle(Vector2(x,y),5,Color("9a522e"))
-				draw_circle(Vector2(x,y-1),4,GOLD)
-				box(x-2,y-4,3,1,IVORY)
-				box(x,y-2,1,3,Color("945836"))
 		"wheel_rim":
 			# A steering wheel salvaged from Sinta's jeep on the boardwalk.
 			draw_circle(Vector2(0,3),13,Color("09182688"))
@@ -341,22 +222,6 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([Vector2(-3,-2),Vector2(3,-2),Vector2(-38,28),Vector2(-59,16)]),Color(1,0.84,0.43,0.29*a))
 			draw_circle(Vector2.ZERO,8,Color(1,0.9,0.5,0.28*a))
 			draw_circle(Vector2.ZERO,3,IVORY)
-		"phone":
-			box(-10,-16,20,32,INK)
-			box(-9,-15,18,30,Color("#688581"))
-			box(-8,-14,16,28,INK)
-			box(-7,-11,14,21,Color("#26545c"))
-			box(-3,-13,6,1,GOLD)
-			box(-1,11,2,2,MINT)
-			box(-5,-7,10,6,MINT)
-			box(-4,-2,2,3,MINT)
-			box(-3,-5,6,1,INK)
-			box(-4,3,9,1,GOLD)
-			box(-4,6,7,1,IVORY)
-			if sin(clock*6)>-0.25:
-				for d in [-1,1]:
-					box(12*d,-6,1,7,GOLD)
-					box(15*d,-8,1,11,MINT)
 		"envelope":
 			draw_letter(self,Vector2.ZERO,1.)
 		"pinned_mail":
@@ -365,14 +230,6 @@ func _draw() -> void:
 			box(-1,-6,2,2,Color("50252a"))
 			box(-1,-6,2,1,Color("ffa55b"))
 			box(-1,-6,1,1,IVORY)
-		"key":
-			draw_circle(Vector2(-9,0),7,INK)
-			draw_circle(Vector2(-9,0),6,GOLD)
-			draw_circle(Vector2(-9,0),3,INK)
-			box(-5,-2,21,5,INK)
-			box(-5,-1,20,3,GOLD)
-			box(7,0,3,5,GOLD)
-			box(12,0,3,7,GOLD)
 		"school","secret":
 			box(-21,-15,42,31,INK)
 			box(-20,-14,40,29,IVORY)

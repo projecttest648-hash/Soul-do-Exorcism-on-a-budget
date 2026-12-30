@@ -313,16 +313,7 @@ func server():
 		r(16,y+2,2,2,MINT)
 	r(-19,-4,38,2,INK)
 func archive():
-	wood(-30,-63,60,63)
-	for j in 3:
-		var y=-59+j*18
-		frame(-27,y,54,17,DARK)
-		for i in 6:
-			var c=["b5a16c","6c8d84","66798b","a36a4a"][posmod(i+j,4)]
-			r(-25+i*8,y+2,7,14,c)
-			r(-24+i*8,y+4,5,4,PAPER)
-			r(-23+i*8,y+12,3,1,DARK)
-	wood(-32,-65,64,5)
+	preload("res://scripts/gamit_art.gd").new().paint(self,"archive","",0,position)
 func sewing():
 	wood(-29,-24,58,24)
 	panel(-26,-21,52,17,"80472e")

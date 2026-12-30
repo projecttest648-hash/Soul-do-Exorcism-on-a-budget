@@ -7,9 +7,14 @@ var kind:String
 var variant:int
 
 static func put(w,what:String,x:int,y:int,width:int=0,depth:int=0,style:int=0):
-	var prop=new()
-	prop.kind=what
-	prop.variant=style
+	var prop
+	if what in ["dispenser","orchid"]:
+		var art=preload("res://scripts/tubig.gd")
+		prop=art.new("cool","clinic") if what=="dispenser" else art.new("plant","orchid")
+	else:
+		prop=new()
+		prop.kind=what
+		prop.variant=style
 	prop.position=Vector2(x,y)
 	prop.name=what.capitalize().replace(" ","")
 	prop.z_index=y if width else -2
@@ -21,8 +26,6 @@ static func put(w,what:String,x:int,y:int,width:int=0,depth:int=0,style:int=0):
 
 func _draw():
 	match kind:
-		"dispenser":cooler()
-		"orchid":orchid()
 		"landscape":landscape()
 		"exam":exam_table()
 		"certificate":certificate()
@@ -81,76 +84,6 @@ func white_coat():
 	r(4,-18,4,4,"608596")
 	r(4,-17,4,2,"fffadd")
 	r(5,-17,2,1,"bd5d57")
-
-func cooler():
-	# White cabinet, inset drip tray, two taps and louvred service panel.
-	r(-10,-2,20,2,INK)
-	box(-11,-34,22,33,SHADOW)
-	r(-10,-33,17,29,PORCELAIN)
-	r(-9,-32,1,27,"fffff2")
-	r(8,-31,1,26,"c1d1cf")
-	box(-8,-30,15,14,"546c78")
-	r(-7,-28,13,10,"405564")
-	r(-6,-20,11,2,"68828c")
-	for x in [-6,1]:
-		r(x,-30,5,6,INK)
-		r(x+1,-29,3,3,"eb785b" if x<0 else "64bded")
-		r(x+2,-26,2,3,PORCELAIN)
-	r(-8,-17,15,1,"b7cacc")
-	for x in range(-6,7,3):r(x,-18,1,1,INK)
-	r(-10,-15,17,1,SHADOW)
-	r(-4,-13,7,2,"5297a2")
-	for y in [-9,-7,-5]:r(-6,y,11,1,SHADOW)
-	# Inverted refill jug with visible water line, glass ribs and a socket.
-	box(-6,-38,12,5,"557a93")
-	r(-8,-52,16,14,INK)
-	r(-6,-54,12,18,INK)
-	r(-5,-53,10,16,"4f92bc")
-	r(-7,-51,14,12,"83c2d3")
-	r(-6,-47,12,8,"3479aa")
-	r(-6,-47,12,1,"d0f6f3")
-	r(4,-50,2,11,"35658f")
-	for y in [-50,-42]:
-		r(-7,y,14,1,"a3dbea")
-		r(-7,y+1,14,1,"386f9b")
-	r(-5,-51,2,7,"caeeec")
-	r(-5,-43,1,4,"8ccee6")
-	r(-3,-52,5,1,"e3faf2")
-	r(-10,-34,20,1,INK)
-	r(-9,-33,18,1,"fffdf0")
-
-func orchid():
-	# Broad leaves, arched flowering stems, glazed ceramic pot.
-	var palette=[["994353","dd6871","ffb697"],["834366","cf6797","ffc6d8"],["b57036","efab4e","ffe69a"]][variant%3]
-	for side in [-1,1]:
-		for i in 12:
-			var x=side*(i-1)
-			var y=-13-mini(i,6)+maxi(i-8,0)
-			r(x,y,2,4,"254d45")
-			r(x,y,1,2,"6da45e" if side<0 else "548c58")
-		for i in 7:
-			r(side*i,-13-i*2,3,5,"244739")
-			r(side*i+1,-13-i*2,1,3,"8bb958")
-	for i in 21:
-		r(-2-floori(i*.18),-12-i,2,1,"325943")
-		r(1+floori(i*.31),-10-i,1,1,"35573c")
-	for flower in [Vector2(-10,-28),Vector2(3,-27),Vector2(9,-31),Vector2(-4,-34)]:
-		var x=flower.x
-		var y=flower.y
-		r(x-4,y-1,9,4,palette[0])
-		r(x-2,y-4,5,9,palette[0])
-		r(x-3,y-1,7,3,palette[1])
-		r(x-1,y-3,3,7,palette[1])
-		r(x-3,y-1,2,1,palette[2])
-		r(x-1,y-3,2,2,palette[2])
-		r(x,y,2,2,"ffe390")
-	box(-7,-12,14,11,"bacdc6")
-	r(-5,-11,8,9,"f4efd7")
-	r(-6,-6,12,2,"43848b")
-	r(-5,-6,2,2,"96c5c5")
-	box(-9,-14,18,4,"669397")
-	r(-7,-13,10,1,"b7dfd6")
-	r(-5,-2,10,2,INK)
 
 func frame(w,h):
 	var x=-floori(w*.5)

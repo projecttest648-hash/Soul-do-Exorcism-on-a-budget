@@ -1,7 +1,13 @@
 extends Control
 ## Memories and the cellar use a separate walking surface. The saved world
 ## stays at the evidence until the player returns with the contract.
-const Manor=preload("res://scripts/balete.gd")
+# The memories have their own 688 x 768 art, with transparent foreground
+# pieces in the lower half. Never use the present-day floor plan here.
+const MEMORY_FURNITURE={
+	1:[Rect2(79,195,80,34),Rect2(526,191,62,29),Rect2(547,225,21,25)],
+	7:[Rect2(119,168,137,40),Rect2(431,168,137,40),
+		Rect2(119,230,137,40),Rect2(431,230,137,40)]
+}
 var book
 var g
 var case_id
@@ -81,9 +87,9 @@ func change_room():
 	blocks=[]
 	page=book.t("Alaala ni ","Memory of ")+who
 	if scenery:
-		var area="eresa_chapel" if case_id==7 else "eresa_nursery"
-		blocks=Manor.FURNITURE[area].duplicate()
-		blocks.append_array(Manor.ROOMS[area].fixtures)
+		blocks=MEMORY_FURNITURE[case_id].duplicate()
+		if case_id==1:blocks.append(Rect2(455,117,72,18))
+		else:blocks.append_array([Rect2(41,156,39,77),Rect2(609,156,39,77)])
 	if case_id==4:blocks=[Rect2(67,202,37,27),Rect2(564,230,37,27)]
 	if case_id==5:
 		stage=0 if step<2 else (1 if step<4 else 2)
@@ -421,11 +427,9 @@ func _draw():
 		draw_texture_rect_region(g.avatar.texture,Rect2(at.round(),Vector2(64,64)*k),Rect2(f%4*64,floori(f/4.)*64,64,64))
 
 	if scenery:
-		for r in Manor.FURNITURE["eresa_chapel" if case_id==7 else "eresa_nursery"]:
-			var h=78 if r.size.y>40 else 60
-			var loc=Vector2(r.position.x-2,r.end.y-h)
-			var dims=Vector2(r.size.x+4,h+1)
-			draw_texture_rect_region(scenery,Rect2(loc,dims),Rect2(loc+Vector2(0,384),dims),Color("e7c9ac"))
+		for r in MEMORY_FURNITURE[case_id]:
+			var cut:Rect2=r.grow_individual(2,21 if case_id==1 and r.position.y<220 else 1,2,3)
+			draw_texture_rect_region(scenery,cut,Rect2(cut.position+Vector2(0,384),cut.size),Color("e7c9ac"))
 	box(0,0,688,31,NIGHT)
 	box(0,323,688,61,NIGHT)
 	for y in [30,323]:box(125,y,438,1,OAK)

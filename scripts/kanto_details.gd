@@ -249,6 +249,7 @@ func tick(g,dt):
 				visitor.rest(dt,false)
 				visitor.rotation=.035*sin(time*2.+base.x)
 				visitor.position.x=base.x+roundf(1.6*sin(time*1.8+base.y))
+			if floori(time*5.)==floori((time-dt)*5.):return
 		"rescue":
 			if int(time*2)==int((time-dt)*2):return
 		_:return
@@ -512,12 +513,7 @@ func _draw():
 			monitor(34,-34,false)
 			for i in 3:f(-54+i*3,-39-i*2,24,7,PAPER)
 		"desk":
-			counter(80 if detail=="game" else 105)
-			monitor(0,-32,detail=="game")
-			if detail!="game":
-				f(-48,-38,20,10,PAPER)
-				for i in 3:b(-45,-36+i*2,11-i,1,GRAY)
-				for i in 4:f(30,-34-i*3,16,4,TEAL if i%2 else RED)
+			preload("res://scripts/gamit_art.gd").new().paint(self,"desk",detail,floori(time*5.),position)
 		"files":
 			f(-65,-61,130,61,GRAY)
 			for i in 3:

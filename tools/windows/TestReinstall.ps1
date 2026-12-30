@@ -9,7 +9,7 @@ $script:engine = (Get-Item -LiteralPath $GodotConsole).FullName
 $script:probe = Join-Path $PSScriptRoot 'TestInstall.gd'
 $installer = (Get-Item -LiteralPath $SetupFile).FullName
 $assembly = [Reflection.Assembly]::LoadFrom($installer)
-if ($assembly.GetName().Version.Major -ne 249) { throw 'Use the matching v249 installer.' }
+if ($assembly.GetName().Version.Major -ne 250) { throw 'Use the matching v250 installer.' }
 $exercise = [Action[string,string]]{
     param($gameFile,$phase)
     if ((Split-Path $env:APPDATA -Leaf) -ne 'Soul-do-Setup-qa') { throw 'Not the test profile.' }
