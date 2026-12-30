@@ -229,7 +229,7 @@ func _process(dt):
 			if run:g.life.tiredness(-.45)
 			g.mission.sounds.play("shoe" if id in [0,1,2,4,9] else "sandal",-13,.78 if id==7 else 1.05)
 		d.spot=[roundi(pos.x),roundi(pos.y)]
-	frame=Walk.pose(facing,ticks,walking)
+	frame=Walk.player_pose(hero,facing,ticks,walking)
 	if ticks>1.5 and not has_meta("captured"):
 		set_meta("captured",true)
 		b.v.capture(self)

@@ -421,7 +421,7 @@ func _draw():
 	if who!="":book.cast.paint(self,who,feet,clock,44 if who=="Luz" else 55,0.,"walk" if moving else "idle",true)
 	else:
 		glow(feet+Vector2(0,-23),64,AMBER)
-		var f=g.HumanWalk.pose(heading,anim,moving)
+		var f=g.HumanWalk.player_pose(g.avatar.texture,heading,anim,moving)
 		var k=55./g.player_sprite_height()
 		var at=feet-Vector2(32,g.frame_baseline(f))*k
 		draw_texture_rect_region(g.avatar.texture,Rect2(at.round(),Vector2(64,64)*k),Rect2(f%4*64,floori(f/4.)*64,64,64))

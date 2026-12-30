@@ -23,7 +23,7 @@ static func closure(age:float) -> float:
 	return 1.-smoothstep(.035,.112,dist)
 # Upper left pixel of each eye pair, relative to the grounded pose.
 const LIDS={
-	"Raketero":[Vector3i(-4,2,-40),Vector3i(-3,3,-38)],
+	"Raketero":[Vector3i(-4,2,-40),Vector3i(-4,2,-40)],
 	"Albularyo":[Vector3i(-4,2,-40),Vector3i(-4,2,-38)],
 	"Drayber":[Vector3i(-5,2,-42),Vector3i(-5,2,-38)],
 	"Maya":[Vector3i(-3,3,-39),Vector3i(-3,3,-38)],
@@ -64,7 +64,9 @@ func umbrella(dt,age):
 	if spread>0. and dry_sheet!=g.avatar.texture:
 		if dry_sheet==null:dry_tint=g.avatar.self_modulate
 		dry_sheet=g.avatar.texture
-		if g.quest_step<g.Step.STORE:
+		if g.HumanWalk.has_stride(dry_sheet):
+			wet_sheet=dry_sheet
+		elif g.quest_step<g.Step.STORE:
 			var base=g.DailyOutfit.new().build(g.player_role,g.tex(g.sheet_file(g.player_role)),true)
 			wet_sheet=g.ext.dress(base)
 		else:
@@ -97,13 +99,15 @@ func bar(x,y,w,h,col):
 	draw_rect(Rect2(roundf(x),roundf(y),w,h),Color(col))
 func _draw():
 	var frame=g.avatar.frame
+	var stride_sheet:bool=g.HumanWalk.has_stride(g.avatar.texture)
 	var lift=-abs(Rain.stride(frame))
 	if spread>0. and wet_sheet:
 		var baseline=g.frame_baseline(frame)
+		var wet_frame=frame+g.HumanWalk.RAIN_OFFSET if stride_sheet else frame
 		var dims=Vector2(64,64)/scale
-		draw_texture_rect_region(wet_sheet,Rect2(Vector2(-32,-baseline)/scale,dims),Rect2(frame%4*64,floori(frame/4.)*64,64,64))
+		draw_texture_rect_region(wet_sheet,Rect2(Vector2(-32,-baseline)/scale,dims),Rect2(wet_frame%4*64,floori(wet_frame/4.)*64,64,64))
 	if eyelids:blink()
-	if (gear!=2 or spread>0.) and g.facing!=0:
+	if not stride_sheet and (gear!=2 or spread>0.) and g.facing!=0:
 		var dx=[0,9,-10,0][g.facing]
 		var width=17 if g.facing==3 else 9
 		var left=dx-floori(width*.5)
@@ -122,7 +126,7 @@ func _draw():
 		bar(dx-1,-24+lift,3,1,"fff4bf")
 	if spread>0.:
 		var shades=g.DailyOutfit.COLORS[g.player_role]
-		var tint=Color(shades[0])
+		var tint=Color("455738") if stride_sheet and g.quest_step>=g.Step.STORE else Color(shades[0])
 		if g.ext.x.shirt:tint=Color(["ffffff","baddec","da633f","6bc5aa","ffc75d","bb9be5","e287aa","778e47","32829a"][g.ext.x.shirt])
 		Rain.held(self,frame,1,tint,false,g.ext.skin_color(Color(shades[5])),spread,gust)
 	elif gear==2:

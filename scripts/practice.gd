@@ -141,7 +141,7 @@ func _draw():
 		book.cast.paint(self,["Maniningil","","Luz","Isabel"][variant],ghost,age,64,0.,"idle")
 	var stats_line="T / LB    "+["Maniningil",book.t("Puntirya","Dummy"),"Luz","Isabel"][variant]+"     ·     "+book.t("Tama","Hits")+" %d     ·     Crit %d     ·     Combo ×%d     ·     DPS %.1f"%[slots.blows,slots.crits,slots.best_chain,float(slots.dealt)/maxf(1.,slots.attack_clock-maxf(0.,slots.started))]
 	draw_string(font,Vector2(0,58),stats_line,HORIZONTAL_ALIGNMENT_CENTER,688,10,Color("9ce0c4"))
-	var pose=g.HumanWalk.pose(facing,age,moving)
+	var pose=g.HumanWalk.player_pose(sprite,facing,age,moving)
 	draw_texture_rect_region(sprite,Rect2(hero.x-32,hero.y-60,64,64),Rect2((pose%4)*64,floori(pose/4.)*64,64,64))
 	slots.paint(self,hero,age)
 	if paused:

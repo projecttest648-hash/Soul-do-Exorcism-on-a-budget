@@ -44,7 +44,7 @@ func trip(host,train):
 	actor=Walk.new(1,72)
 	add_child(actor)
 	actor.texture=g.avatar.texture
-	actor.vframes=4
+	actor.vframes=Walk.rows(actor.texture)
 	actor.first_frame=0
 	rider=Walk.new(5,67)
 	add_child(rider)

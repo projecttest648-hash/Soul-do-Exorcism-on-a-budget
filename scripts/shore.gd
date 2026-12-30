@@ -392,7 +392,7 @@ func rain_walker(look:int,side:int,moving:bool,size_px:float,shared:=false) -> v
 		draw_set_transform(Vector2.ZERO)
 		school_bag()
 		draw_set_transform(Vector2.ZERO,0,ratio)
-	Rain.held(self,frame,0,Color("#eae4ce") if kind=="school" else Color(Walk.SHIRTS[identity]),shared)
+	Rain.held(self,frame,0,Color("#eae4ce") if kind=="school" else Color(Walk.SHIRTS[identity]),shared,Color(Walk.SKIN[identity]))
 	draw_set_transform(Vector2.ZERO)
 
 func cart_canopy(x,y):

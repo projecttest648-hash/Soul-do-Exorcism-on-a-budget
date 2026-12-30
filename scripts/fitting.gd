@@ -140,16 +140,16 @@ func refresh():
 		b.text="✓" if j==g.ext.x.skin else ""
 		b.add_theme_color_override("font_color",Color.WHITE if j>2 else g.Silay.INK)
 	var a=AtlasTexture.new()
-	a.atlas=g.ext.dress(g.tex(g.sheet_file(g.player_role)) if duty else g.player_sheet(g.player_role))
+	a.atlas=g.ext.dress(g.player_sheet(g.player_role,duty))
 	portrait.texture=a
 	swap.text=t("Suot","Outfit")+"   /   "+(t("Pangmisyon","Exorcist") if duty else t("Pang-araw-araw","Everyday"))
 	walk.text=t("Tumigil","Stand still") if walking else t("Maglakad","Walk")
-	pack.visible=direction==3
+	pack.visible=direction==3 and not g.HumanWalk.has_stride(a.atlas)
 	_process(0.)
 func _process(dt):
 	elapsed+=dt
-	var step=int(elapsed/.18)%4 if walking else 1
-	var region=Rect2(step*64,direction*64,64,64)
+	var step=g.HumanWalk.player_pose(portrait.texture.atlas,direction,elapsed,walking)
+	var region=Rect2(step%4*64,(step >> 2)*64,64,64)
 	if portrait.texture.region!=region:
 		portrait.texture.region=region
 		pack.queue_redraw()

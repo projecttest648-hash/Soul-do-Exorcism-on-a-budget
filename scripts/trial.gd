@@ -173,7 +173,8 @@ func _draw():
    for r in 12:draw_circle(Vector2(65+k*315,61),36-r*2,Color(1,.78,.36,.02))
   draw_texture_rect(art[4],Rect2(w*.52-100,28,191,143),false,Color("#86a2ae"))
   var dx=65+minf(158,life*29)
-  hero.region=Rect2((int(life*6)%4 if life<5.25 else 1)*64,128,64,64)
+  var pose=host.g.HumanWalk.player_pose(hero.atlas,2,life*1.08,life<5.25)
+  hero.region=Rect2(pose%4*64,(pose >> 2)*64,64,64)
   draw_texture_rect(hero,Rect2(dx,49,110,110),false)
   draw_texture_rect(shade,Rect2(w-220,39+sin(life*3)*6,106,106),false,Color(.54,1,.89,.63+.21*sin(life*2)))
   for j in 54:rect(fposmod(27*j-life*35,w),fposmod(j*81+life*162,192),1,9,"b5dded71")
@@ -189,7 +190,8 @@ func _draw():
   if seen:
    for j in 12:draw_circle(Vector2(w-61,72),58-j*3,Color(1,.78,.31,.045))
   if not hiding:
-   hero.region=Rect2((int(life*8)%4)*64,128,64,64)
+   var pose=host.g.HumanWalk.player_pose(hero.atlas,2,life*1.44,true)
+   hero.region=Rect2(pose%4*64,(pose >> 2)*64,64,64)
    draw_texture_rect(hero,Rect2(hand-Vector2(36,64),Vector2(72,72)),false)
   draw_circle(ghost-Vector2(0,32),49,Color(.8,.1,.1,.16))
   draw_texture_rect(shade,Rect2(ghost-Vector2(50,93+sin(life*5)*4),Vector2(100,100)),false,Color(.15,.09,.25,.95))

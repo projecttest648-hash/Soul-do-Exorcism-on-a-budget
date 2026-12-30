@@ -768,7 +768,7 @@ func spawn_player() -> void:
 	avatar = Sprite2D.new()
 	avatar.texture = ext.dress(player_sheet(player_role))
 	avatar.hframes = 4
-	avatar.vframes = 4
+	avatar.vframes = HumanWalk.rows(avatar.texture)
 	avatar.scale = Vector2.ONE*(visible_height/float(player_sprite_height()))
 	avatar.offset.y = -32
 	actor.add_child(avatar)
@@ -791,7 +791,7 @@ func spawn_player() -> void:
 
 func update_sprite(moving: bool) -> void:
 	if not is_instance_valid(avatar): return
-	avatar.frame = HumanWalk.pose(facing,anim,moving)
+	avatar.frame = HumanWalk.player_pose(avatar.texture,facing,anim,moving)
 	avatar.offset.y = 32-frame_baseline(avatar.frame)
 	actor.position = pos*Vector2(13.76,7.68)
 	var tag:Label=actor.get_node("PlayerTag")
@@ -860,6 +860,7 @@ func _process(delta: float) -> void:
 	var running:bool=hurry and life.can_run()
 	life.tick(delta,running)
 	if world.unit:world.unit.tick(delta)
+	var walking := false
 	if direction != Vector2.ZERO:
 		if quest_drawer.visible: toggle_quest_drawer()
 		facing = HumanWalk.direction_row(direction)
@@ -873,11 +874,13 @@ func _process(delta: float) -> void:
 		move_player(step)
 		if area==world:
 			var stride=(pos-before)*Townsfolk.ROOM_SIZE*metric
-			if not stride.is_zero_approx():mission.learned(mission.WALKED)
+			walking = not stride.is_zero_approx()
+			if walking:
+				anim += stride.length()/HumanWalk.SPEED
+				mission.learned(mission.WALKED)
 			if not expansion.community.rolling:audio.walked(stride.length(),world.is_indoor())
 			gesture.travel(stride,running)
-		anim += delta*pace
-	update_sprite(direction != Vector2.ZERO)
+	update_sprite(walking)
 	population.update_people(delta,pos*Townsfolk.ROOM_SIZE)
 	update_world()
 
@@ -1369,19 +1372,23 @@ func sheet_file(role: String) -> String:
 func outfit_key(role: String) -> String:
 	return ("daily/" if quest_step < Step.STORE else "job/")+role
 
-func player_sheet(role: String) -> Texture2D:
+func player_sheet(role: String, duty: bool = quest_step >= Step.STORE) -> Texture2D:
+	if role == "Raketero":
+		return tex("isidro/dan-raket.png" if duty else "isidro/dan-araw.png")
 	var job := tex(sheet_file(role))
-	if quest_step >= Step.STORE: return job
-	var key := outfit_key(role)
+	if duty: return job
+	var key := "daily/"+role
 	if not cache.has(key): cache[key] = DailyOutfit.new().build(role,job)
 	return cache[key]
 
 func equip_for_quest() -> void:
 	avatar.texture = ext.dress(player_sheet(player_role))
+	avatar.vframes = HumanWalk.rows(avatar.texture)
 	avatar.scale = Vector2.ONE * (world.adult_height()*2.0/float(player_sprite_height()))
 	update_sprite(false)
 
 func frame_baseline(frame_id: int) -> int:
+	if HumanWalk.has_stride(avatar.texture): return 59
 	var key := outfit_key(player_role)+str(frame_id)
 	if not foot_cache.has(key):
 		var img := avatar.texture.get_image()
@@ -1398,6 +1405,7 @@ func frame_baseline(frame_id: int) -> int:
 	return foot_cache[key]
 
 func player_sprite_height() -> int:
+	if HumanWalk.has_stride(avatar.texture): return 55
 	var key := outfit_key(player_role)
 	if not player_height_cache.has(key):
 		var pixels := avatar.texture.get_image()

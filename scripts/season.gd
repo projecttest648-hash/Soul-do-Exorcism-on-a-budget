@@ -217,19 +217,26 @@ func skin_color(c):
 	if not x.skin:return c
 	var tone=Color(["edab66","ffdbad","dc9862","a96143","774431"][x.skin])
 	return tone.darkened(clampf((.94-c.v)*1.3,0,.64)).lightened(maxf(0,c.v-.94))
+# Preserve the leather swatches while recolouring shirts and the exposed limbs.
+const LEATHER = [0x293e39ff,0x576d5cff,0x819580ff,0x425646ff,0x405447ff,
+	0x393644ff,0x66616bff,0x95909aff,0x585260ff,0x797480ff,0x4a4554ff]
+
 func dress(base):
-	var advanced=g.expansion.x.training_tree.duplicate()
+	var stride_sheet:bool=g.HumanWalk.has_stride(base)
+	var bag:int=x.bag_tint if stride_sheet else 0
 	var shoes=g.expansion.x.shoes
 	var look=g.vigil.estate.town.d
-	var sig=str([base.get_instance_id(),x.skin,x.hair,x.shirt,x.charm,shoes,look.style,look.hat,look.haircut])
+	var sig=str([base.get_instance_id(),bag,x.skin,x.hair,x.shirt,x.charm,shoes,look.style,look.hat,look.haircut])
 	if sig==last_look:return outfit
-	if x.skin+x.hair+x.shirt+x.charm+shoes+look.hat+look.style+look.haircut==0:return base
+	if bag+x.skin+x.hair+x.shirt+x.charm+shoes+look.hat+look.style+look.haircut==0:return base
 	var img=base.get_image()
 	if img.is_compressed():img.decompress()
 	img.convert(Image.FORMAT_RGBA8)
 	var shirt=[Color.WHITE,Color("baddec"),Color("da633f"),Color("6bc5aa"),Color("ffc75d"),Color("bb9be5"),Color("e287aa"),Color("778e47"),Color("32829a")][x.shirt]
 	var hair=[Color.BLACK,Color("603e39"),Color("172434"),Color("542e25"),Color("31253b"),Color("794332"),Color("48334a"),Color("9d6342")][x.hair]
-	for frame in 16:
+	var pack_color=bag_color()
+	for frame in g.HumanWalk.rows(base)*4:
+		var direction=(frame >> 2)%4
 		var o=Vector2i((frame%4)*64,(int(frame/4.0))*64)
 		var top=63
 		var bottom=0
@@ -247,7 +254,12 @@ func dress(base):
 				var at=o+Vector2i(i,y)
 				var c=img.get_pixelv(at)
 				if c.a<.65:continue
-				if x.skin and row>.17 and row<.72 and c.r>c.g*1.13 and c.g>c.b*1.12 and c.r>.55 and c.g>.32 and (row<.45 or abs(i-32)>6):
+				if stride_sheet and y>=24 and c.to_rgba32() in LEATHER:
+					if bag:img.set_pixelv(at,pack_color.lerp(Color.WHITE,c.v-.52) if c.v>.52 else pack_color.darkened(.52-c.v))
+					continue
+				if stride_sheet and x.skin and row>.72 and row<.92 and c.to_rgba32() in [0xf3bb83ff,0xd78e5eff]:
+					img.set_pixelv(at,skin_color(c))
+				elif x.skin and row>.17 and row<.72 and c.r>c.g*1.13 and c.g>c.b*1.12 and c.r>.55 and c.g>.32 and (row<.45 or abs(i-32)>6):
 					img.set_pixelv(at,skin_color(c))
 				elif shoes>0 and row>.91:
 					var tone=Color(["222734","d4dbcd","c34f3e","349390","dc992d"][shoes])
@@ -261,7 +273,7 @@ func dress(base):
 					var cloth=Color(["ffffff","a34547","284f77","db8c38"][look.style])
 					if (look.style==1 and y%4==0) or (look.style==2 and abs(i-32)==5) or (look.style==3 and row>.61 and row<.66):cloth=Color("e5d6ab")
 					img.set_pixelv(at,cloth.darkened(.55*(1.-c.v)))
-		var side=1 if int(frame/4.0)==1 else -1
+		var side=1 if direction==1 else -1
 		if x.hair>0:
 			for j in 8:
 				var px=32+side*(6+j)
@@ -293,7 +305,7 @@ func dress(base):
 			for sign_x in [-1,1]:
 				for j in 5:img.fill_rect(Rect2i(o.x+30+sign_x*(9+j%2),o.y+brow+1+3*j,4,4),ink if j<4 else Color("ce4943"))
 		if look.hat==1:img.fill_rect(Rect2i(o.x+23,o.y+brow-2,18,3),Color("b64134"))
-		if look.hat==2 and frame<4:
+		if look.hat==2 and direction==0:
 			for off in [26,33]:
 				img.fill_rect(Rect2i(o.x+off,o.y+brow+3,6,4),ink)
 				img.fill_rect(Rect2i(o.x+off+1,o.y+brow+3,3,1),Color("98dada"))

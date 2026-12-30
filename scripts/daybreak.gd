@@ -157,9 +157,9 @@ func tile(sheet,id,x,y,w,h,rows):
 	draw_texture_rect_region(sheet,Rect2(round(x-w*.5),round(y-h),w,h),Rect2(Vector2(id%4,floori(id/4.))*cell,cell),dawn_color)
 
 func actor(id,x,y,face,walk=false):
-	var frame=Walk.pose(face,time,walk)
+	var frame=Walk.player_pose(portrait,face,time,walk) if id<0 else Walk.pose(face,time,walk)
 	var sheet=portrait if id<0 else Walk.SHEET
-	var cell=sheet.get_size()/Vector2(4,4 if id<0 else 32)
+	var cell=Vector2(64,64)
 	var offset=Vector2(frame%4,maxi(id,0)*4+floori(frame/4.))*cell
 	draw_ellipse_shadow(x,y)
 	draw_texture_rect_region(sheet,Rect2(round(x)-33,round(y)-61,66,66),Rect2(offset,cell),dawn_color)

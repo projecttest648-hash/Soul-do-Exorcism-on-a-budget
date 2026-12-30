@@ -272,7 +272,7 @@ func _draw():
 				for i in range(-6,7):cone.append(p+v.rotated(i*(.088-j*.005))*(122-j*12))
 				draw_colored_polygon(cone,Color(1,.9,.54,.077))
 		if pet:draw_texture_rect(pet,Rect2(pet_pos-Vector2(26,46),Vector2(52,51)),false)
-		var pose=Walk.pose(facing,age,moving)
+		var pose=Walk.player_pose(g.avatar.texture,facing,age,moving)
 		draw_texture_rect_region(g.avatar.texture,Rect2(hero-Vector2(32,58),Vector2(64,64)),Rect2(pose%4*64,floori(pose/4.)*64,64,64))
 	else:draw_circle(hero,9,Color("b9f1d3"))
 	var shade=ghost+Vector2(0,sin(age*3)*4)

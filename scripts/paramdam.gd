@@ -137,7 +137,7 @@ func advance(dt):
 	elif scare in [1,2]:
 		var phase=1-lapse/5.
 		double.modulate.a=.8*sin(phase*PI)
-		double.frame=(4 if scare==2 else 8)+int(age*7)%4
+		double.frame=Walk.player_pose(double.texture,1 if scare==2 else 2,age*1.26,true)
 		double.position=home+Vector2((phase-.5)*(125 if scare==1 else -91),0)
 		double.z_index=int(double.position.y)
 	elif scare==4:
@@ -170,7 +170,7 @@ func start(id):
 		double=Sprite2D.new()
 		double.texture=g.avatar.texture
 		double.hframes=4
-		double.vframes=4
+		double.vframes=Walk.rows(double.texture)
 		double.scale=Vector2.ONE*w.adult_height()/float(g.player_sprite_height())
 		double.offset.y=-32
 		double.modulate=Color("9ccacd00" if scare==1 else "070c1600")

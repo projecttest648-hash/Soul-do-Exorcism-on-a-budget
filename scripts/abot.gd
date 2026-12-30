@@ -26,8 +26,10 @@ func _init(game,portrait:Texture2D):
 	var woman:=Walk.SHEET.get_image()
 	if sheet.is_compressed():sheet.decompress()
 	if woman.is_compressed():woman.decompress()
-	for j in 4:
-		var frame=sheet.get_region(Rect2i(j*64,128,64,64))
+	var expanded=Walk.has_stride(portrait)
+	for j in (9 if expanded else 4):
+		var pose=Walk.player_pose(portrait,2,(j+.5)*Walk.FRAME_SECONDS*.5,j<8) if expanded else 8+j
+		var frame=sheet.get_region(Rect2i(pose%4*64,(pose >> 2)*64,64,64))
 		walk_frames.append(ImageTexture.create_from_image(frame))
 		soles.append(sole_y(frame))
 	hero=prepare(sheet.get_region(Rect2i(64,128,64,64)),role,game.ext.skin_color(Color("e8aa70")))
@@ -154,7 +156,9 @@ func exchange(c,t:float):
 		# Ease only the last stride, so the feet do not walk in place.
 		var walk=1.-pow(1.-u,2)/.2604 if u>.86 else u/.93
 		var x=roundf(131.+(PLAYER.x-131.)*walk)
-		var frame=Walk.pose(2,t,u>0. and u<.94)%4
+		var walking=u>0. and u<.94
+		var frame=Walk.pose(2,t,walking)%4
+		if walk_frames.size()==9:frame=Walk.walk_step(t) if walking else 8
 		c.draw_ellipse_shadow(x,PLAYER.y)
 		c.draw_texture(walk_frames[frame],Vector2(x-32,PLAYER.y-soles[frame]),light)
 	body(c,host,HOST,light,sin(PI*smoothstep(6.,8.,t)))

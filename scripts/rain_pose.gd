@@ -51,7 +51,7 @@ static func equip(actor:Sprite2D, wet:bool, tint:int, breeze:=0) -> void:
 
 func refresh() -> void:
 	torso.material=wearer.material
-	shirt=CLOTH[int(wearer.frame/16.0)]
+	shirt=Color(Walk.SHIRTS[wearer.identity]) if wearer is Walk else CLOTH[int(wearer.frame/16.0)]
 	if torso.material is ShaderMaterial:
 		shirt=torso.material.get_shader_parameter("shirt")
 	torso.queue_redraw()
@@ -61,7 +61,8 @@ func paint_body() -> void:
 	body(torso,wearer.frame,wearer.texture)
 
 func _draw() -> void:
-	held(self,wearer.frame,palette,shirt,false,Color.TRANSPARENT,1.,gust)
+	var tone:=Color(Walk.SKIN[wearer.identity]) if wearer is Walk else Color.TRANSPARENT
+	held(self,wearer.frame,palette,shirt,false,tone,1.,gust)
 
 static func part(c:CanvasItem,skin:Texture2D,cell:Vector2,x:int,y:int,width:int,height:int,dy:int=0) -> void:
 	var piece:=Rect2(x,y,width,height)

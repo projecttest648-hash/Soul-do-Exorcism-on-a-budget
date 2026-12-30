@@ -448,7 +448,7 @@ func pursuit():
 	if i==9 and not c.boss():cast.paint(c,8,hero,t,59)
 	else:
 		box(hero.x-13,hero.y-2,26,4,"10122088")
-		var pose=c.g.HumanWalk.pose(c.facing,t,c.moving)
+		var pose=c.g.HumanWalk.player_pose(c.g.avatar.texture,c.facing,t,c.moving)
 		c.draw_texture_rect_region(c.g.avatar.texture,Rect2(hero.x-29,hero.y-54,58,58),Rect2((pose%4)*64,floori(pose/4.)*64,64,64))
 		if i==0:boat(hero,false,true)
 		if i==3 and hero.y>c.flood():box(hero.x-15,hero.y-16,30,16,"447c9f80")
