@@ -25,7 +25,14 @@ func valid(data,allow_legacy:=false) -> bool:
  for k in ["case","bag","life","season","district","city"]:
   if data.has(k) and not data[k] is Dictionary:return false
  for k in ["coins","x","y","minutes","court_seconds"]:
-  if data.has(k) and not (data[k] is int or data[k] is float):return false
+  if data.has(k) and (not (data[k] is int or data[k] is float) or not is_finite(data[k])):return false
+ if data.has("district"):
+  var area=data.district
+  for k in ["x","y"]:
+   if area.has(k) and (not (area[k] is int or area[k] is float) or not is_finite(area[k])):return false
+  if not area.get("jobs",{}) is Dictionary:return false
+  for job in area.get("jobs",{}).values():
+   if not whole(job,0,2):return false
  if data.has("feet"):
   if not data.feet is Array or data.feet.size()!=2:return false
   for v in data.feet:
@@ -61,6 +68,11 @@ func valid(data,allow_legacy:=false) -> bool:
   if not whole(value,0,5):return false
  for k in ["day","xp","energy","fear","q","rep","battery","tool"]:
   if not (life.get(k) is int or life.get(k) is float) or not is_finite(life[k]):return false
+ if not whole(life.q,0,g.life.cases.STEPS.size()) or not whole(life.tool,0,2):return false
+ for scan in life.scans:
+  if not whole(scan,0,g.life.cases.STEPS.size()-1):return false
+ for amount in life.friends.values():
+  if not whole(amount,-2147483647,2147483647):return false
  if data.has("salina") and not g.expansion.valid(data.salina,life.day):return false
  var x=data.season
  if not whole(x.get("ride",0),0,3):return false
@@ -93,14 +105,15 @@ func read_file(p:String) -> Dictionary:
 func read_slot(i:int) -> Dictionary:
  if i<1 or i>3: return {}
  var p:=path(i)
- for key in [p,"snapshot",p+".bak",LEGACY if i==1 else ""]:
-  if key=="" : continue
+ for key in [p,"snapshot",p+".bak"]:
   var data:Dictionary=g.ext.input.archive.recover(i) if key=="snapshot" else read_file(key)
   if not data.is_empty(): return data
  for j in 3:
   var old=g.ext.input.archive.unpack(g.ext.input.archive.history(i,j))
-  if not old.is_empty():return g.ext.input.archive.rebuild(old,false)
- return {}
+  if not old.is_empty():
+   var restored:Dictionary=g.ext.input.archive.rebuild(old,false)
+   if not restored.is_empty():return restored
+ return read_file(LEGACY) if i==1 else {}
 
 func any_save() -> bool:
  for i in range(1,4):
@@ -158,12 +171,20 @@ func choose(mode:String,i:int) -> void:
  else: activate(mode,i)
 
 func activate(mode:String,i:int) -> void:
+ var previous:=slot
+ var previous_elapsed:=elapsed
  g.close_modal()
  slot=i
  elapsed=0
- if mode=="new": g.start_intro()
- elif mode=="copy": g.save_progress()
- else: g.load_progress()
+ if mode=="new":g.start_intro()
+ elif mode=="copy":
+  if not g.save_progress():
+   slot=previous
+   elapsed=previous_elapsed
+ elif not g.load_progress():
+  slot=previous
+  elapsed=previous_elapsed
+  g.life.toast(t("Hindi mabasa ang save. Subukan ang lokal na reserba.","Could not load this save. Try local recovery."))
 
 func active() -> bool:
  return slot>0 and not loading and is_instance_valid(g.time_button) and not g.district.travelling and not g.life.match_game.active
@@ -171,7 +192,9 @@ func active() -> bool:
 func tick(dt:float) -> void:
  if not active():return
  elapsed+=dt
- if elapsed>=60 and not g.mission.locked: g.save_progress(true)
+ if elapsed>=60 and not g.mission.locked:
+  # Do not write and allocate an error toast every frame on a full disk.
+  if not g.save_progress(true):elapsed=45.
 
 func commit(data:Dictionary) -> bool:
  if slot<1 or slot>3 or not valid(data):return false

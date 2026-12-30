@@ -47,9 +47,11 @@ const MAX_LIGHTS := 40
 var solids: Array[Rect2] = []
 var exits := {}
 var place_names := {}
-var textures := {}
-var baselines := {}
-var figure_heights := {}
+# Only fixed, resized art and its measurements survive a map change.
+# Never cache nodes, per-map materials or the full source images here.
+static var textures := {}
+static var baselines := {}
+static var figure_heights := {}
 var house_footprints: Array[Rect2] = []
 var kind := "hub"
 var floor_map: TileMapLayer
@@ -57,9 +59,9 @@ var npc_positions := {}
 var water_bounds: Array[PackedVector2Array] = []
 var water_decks:Array[Rect2]=[]
 var water_surfaces:Array[ShaderMaterial]=[]
-var ground_cache := {}
+static var ground_cache := {}
 var palette_material: ShaderMaterial
-var field_tiles: Array[Texture2D] = []
+static var field_tiles: Array[Texture2D] = []
 var ground_noise := FastNoiseLite.new()
 var window_lights:=PackedVector4Array()
 var night_lights := PackedVector4Array()

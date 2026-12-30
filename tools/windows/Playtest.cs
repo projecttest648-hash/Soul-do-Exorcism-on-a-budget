@@ -13,16 +13,16 @@ using System.Web.Script.Serialization;
 using System.Globalization;
 
 [assembly: AssemblyTitle("Soul-do PC Playtest")]
-[assembly: AssemblyVersion("246.0.0.0")]
+[assembly: AssemblyVersion("247.0.0.0")]
 
 internal sealed class Playtest : Form
 {
     const string Title = "Soul-do  /  PC Playtest";
     static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     static readonly string Home = AppDomain.CurrentDomain.BaseDirectory;
-    static readonly string Installed = Path.Combine(Local, "Programs", "Soul-do-v246", "Soul-do.exe");
+    static readonly string Installed = Path.Combine(Local, "Programs", "Soul-do-v247", "Soul-do.exe");
     static readonly string[] Paths = {
-        Installed, Path.Combine(Home, "Soul-do.exe"), Path.Combine(Home,"Soul-do-Windows-v246","Soul-do.exe")
+        Installed, Path.Combine(Home, "Soul-do.exe"), Path.Combine(Home,"Soul-do-Windows-v247","Soul-do.exe")
     };
     static readonly Color Ink = Color.FromArgb(12,24,38), Card = Color.FromArgb(22,43,60),
         Mint = Color.FromArgb(121,222,199), Gold = Color.FromArgb(246,205,129),
@@ -163,7 +163,7 @@ internal sealed class Playtest : Form
     {
         demo=test;
         folder=test?Path.Combine(Path.GetTempPath(),"Playtest-"+Guid.NewGuid().ToString("N")):
-            Path.Combine(Local,"Soul-do Playtest","v246");
+            Path.Combine(Local,"Soul-do Playtest","v247");
         saves=Path.Combine(folder,"Profile");
         ticks=Path.Combine(folder,"Checklist.txt");
         Directory.CreateDirectory(saves);
@@ -187,7 +187,7 @@ internal sealed class Playtest : Form
         var work=Screen.PrimaryScreen.WorkingArea;
         ClientSize=new Size(Math.Min(940,work.Width-32),Math.Min(600,work.Height-60));
         Caption("SOUL-DO",24,13,158,45,21,Gold,true);
-        Caption("PC   /   PLAYTEST     •     v246",186,21,310,32,10,Mint,true);
+        Caption("PC   /   PLAYTEST     •     v247",186,21,310,32,10,Mint,true);
         counts=Caption("",520,20,393,32,13,TextColor,true);
         Caption("MGA KASO",26,68,130,26,10,Mint,true);
         saved=Caption("",154,68,310,26,10,Subtle,false);
@@ -295,7 +295,7 @@ internal sealed class Playtest : Form
             using(var hash=SHA256.Create())
                 if(BitConverter.ToString(hash.ComputeHash(file)).Replace("-","")==expected)return candidate;
         }
-        throw new IOException("Hindi nakita ang katugmang Soul-do v246. I-install muna ang laro o ilagay ang tester sa tabi ng portable na Soul-do.exe.");
+        throw new IOException("Hindi nakita ang katugmang Soul-do v247. I-install muna ang laro o ilagay ang tester sa tabi ng portable na Soul-do.exe.");
     }
     void Launch()
     {
@@ -414,7 +414,7 @@ internal sealed class Playtest : Form
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            using(var single=new System.Threading.Mutex(false,test?null:@"Local\Soul-do-Playtest-v246"))
+            using(var single=new System.Threading.Mutex(false,test?null:@"Local\Soul-do-Playtest-v247"))
             using(var panel=new Playtest(test))
             {
                 bool acquired=false;

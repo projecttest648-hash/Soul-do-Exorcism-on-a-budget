@@ -8,11 +8,11 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Soul-do Setup")]
 [assembly: AssemblyProduct("Soul-do")]
-[assembly: AssemblyVersion("246.0.0.0")]
+[assembly: AssemblyVersion("247.0.0.0")]
 
-internal static class Setup
+public static class Setup
 {
-    const string Title = "Soul-do v246";
+    const string Title = "Soul-do v247";
     const string Game = "Soul-do.exe";
     static readonly string[] Files = { Game, "GABAY.txt", "GODOT-NOTICES.txt", "CREDITS.txt" };
     static readonly Assembly Bundle = Assembly.GetExecutingAssembly();
@@ -25,7 +25,7 @@ internal static class Setup
         {
             if (!Path.IsPathRooted(local) || !Path.IsPathRooted(desktop))
                 throw new IOException("Windows did not provide a profile folder.");
-            Folder = Path.Combine(local, "Programs", "Soul-do-v246");
+            Folder = Path.Combine(local, "Programs", "Soul-do-v247");
             Shortcut = Path.Combine(desktop, Title + ".lnk");
             Target = Path.Combine(Folder, Game);
         }
@@ -155,12 +155,27 @@ internal static class Setup
     }
 
     // There is intentionally no user-supplied path or unattended removal option.
-    static int Exercise(bool full)
+    // The developer test runs Godot against this installer's own payload.
+    // It never supplies a destination or a profile to the install/uninstall code.
+    public static int TestReinstall(Action<string,string> testSlot)
+    {
+        if (testSlot == null) throw new ArgumentNullException("testSlot");
+        string roaming = Environment.GetEnvironmentVariable("APPDATA");
+        string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
+        try { return Exercise(true, testSlot); }
+        finally
+        {
+            Environment.SetEnvironmentVariable("APPDATA", roaming);
+            Environment.SetEnvironmentVariable("LOCALAPPDATA", local);
+        }
+    }
+
+    static int Exercise(bool full, Action<string,string> testSlot = null)
     {
         string root = Path.Combine(Path.GetTempPath(), "SoulDo-Test-" + Guid.NewGuid().ToString("N"));
         string desktop = Path.Combine(root, "Desktop");
         string local = Path.Combine(root, "Local");
-        string profile = Path.Combine(root, "Roaming");
+        string profile = Path.Combine(root, "Soul-do-Setup-qa");
         string log = Path.Combine(root, "launch.log");
         string record = Path.Combine(root, "result.txt");
         string args = "--audio-driver Dummy --windowed --resolution 1024x576 --quit-after 180 --log-file \"" + log + "\"";
@@ -196,6 +211,11 @@ internal static class Setup
                 throw new IOException("Check launch.log");
             File.AppendAllText(record, "PASS Launch from shortcut and normal exit\n");
 
+            if (testSlot != null)
+            {
+                testSlot(site.Target, "write");
+                File.AppendAllText(record, "PASS Create slot 1 in Avenida before uninstall\n");
+            }
             string guide = Path.Combine(site.Folder, "GABAY.txt");
             File.Delete(guide);
             Install(site, true, args);
@@ -235,6 +255,19 @@ internal static class Setup
             Uninstall(site, true, args);
             if (Directory.Exists(site.Folder)) throw new IOException("Cleanup failed.");
             File.AppendAllText(record, "PASS Repeat removal and clean empty game directory\n");
+
+            Install(site, true, args);
+            if (File.ReadAllText(marker) != "test save")
+                throw new IOException("Reinstall changed the test profile.");
+            if (testSlot != null)
+            {
+                testSlot(site.Target, "read");
+                File.AppendAllText(record, "PASS Reload Avenida slot after reinstall\n");
+            }
+            Uninstall(site, true, args);
+            if (Directory.Exists(site.Folder) || File.Exists(site.Shortcut) || File.ReadAllText(marker) != "test save")
+                throw new IOException("Reinstall cleanup failed.");
+            File.AppendAllText(record, "PASS Reinstall and final removal\n");
             return 0;
         }
         catch (Exception e)
@@ -252,7 +285,7 @@ internal static class Setup
         })
         {
             dialog.Controls.Add(new Label {
-                Text = "Soul-do v246 is installed.\nRepair restores missing files. Uninstall keeps your saves.",
+                Text = "Soul-do v247 is installed.\nRepair restores missing files. Uninstall keeps your saves.",
                 AutoSize = false, Left = 20, Top = 20, Width = 444, Height = 50
             });
             dialog.Controls.Add(new TextBox {
@@ -286,18 +319,18 @@ internal static class Setup
                 {
                     if (MessageBox.Show("Close Soul-do first. Remove the game files and desktop shortcut?\n\n"
                         + site.Folder + "\n\nYour saved games, evidence and settings will stay on this PC.",
-                        "Uninstall Soul-do v246", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                        "Uninstall Soul-do v247", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                         MessageBoxDefaultButton.Button2) != DialogResult.Yes) return 0;
                     Uninstall(site, true, "");
-                    MessageBox.Show("Soul-do v246 removed. Your saves are still on this PC.", Title);
+                    MessageBox.Show("Soul-do v247 removed. Your saves are still on this PC.", Title);
                     return 0;
                 }
             }
-            else if (MessageBox.Show("Install Soul-do v246 for this user?\n\n" + site.Folder
+            else if (MessageBox.Show("Install Soul-do v247 for this user?\n\n" + site.Folder
                 + "\n\nA desktop shortcut will be created. Your saved games stay in your profile.",
                 Title, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return 0;
             Install(site, true, "");
-            MessageBox.Show("Open Soul-do v246 from your desktop.\n\nKeep this setup file to repair or uninstall the game.", Title);
+            MessageBox.Show("Open Soul-do v247 from your desktop.\n\nKeep this setup file to repair or uninstall the game.", Title);
             return 0;
         }
         catch (Exception e)

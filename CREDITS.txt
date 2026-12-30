@@ -1,4 +1,5 @@
-Soul-do v246   /   Local playtest
+Soul-do v247   /   Local playtest
+Local save recovery, evidence restoration and shared map art on return visits.
 Street and chapel investigations, current spirit portraits and encounters, staff and witness reactions.
 Interior checkpoints, parking and fair access, evidence photography and counter guidance.
 New shop interactions, furniture collision, parish and desk staff, pedestrian queues and tutorial clearance.

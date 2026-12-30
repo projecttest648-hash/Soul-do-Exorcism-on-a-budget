@@ -1296,24 +1296,26 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			else: advance_intro()
 		elif is_instance_valid(time_button): interact()
 
-func save_progress(silent := false) -> void:
-	if not saves.active(): return
+func save_progress(silent := false) -> bool:
+	if not saves.active(): return false
 	var data={"version":9,"preview":vigil.thumbnail,"gabi":vigil.data,"salina":expansion.x,"city":city.s,"season":ext.x,"life":life.state,"where":world.kind,"feet":[pos.x,pos.y],"district":district.save_state(),"case":mission.save_state(),"bag":kit.inventory.save_state(),"minutes":game_minutes,"court_seconds":court_seconds,"name":player_name,"role":player_role,"quest":quest_step,"board":board_visited,"coins":coins,"clues":clues,"ending":ending_choice,"x":hub_pos.x,"y":hub_pos.y,"cleared_spirits":cleared_spirits}
 	if not saves.commit(data):
 		life.toast(life.t("Hindi naisulat ang save. Suriin ang folder.","Save failed. Check folder access."))
-		return
-	if silent: return
+		return false
+	if silent: return true
 	mission.sounds.play("save")
 	var l := text(ui,"NOTEBOOK AT PROGRESO NA-SAVE" ,15,GOLD)
 	if vigil.data.haunt>0:vigil.atmosphere.stain(l)
 	place(l,Rect2(550,720,450,32))
 	l.create_tween().tween_interval(3).finished.connect(l.queue_free)
+	return true
 
-func load_progress() -> void:
+func load_progress() -> bool:
 	if saves.slot==0: saves.slot=1
 	var data:=saves.read_slot(saves.slot)
-	if data.is_empty(): return
+	if data.is_empty(): return false
 	saves.loading=true
+	var photos_ok:bool=ext.input.archive.restore_evidence(data,saves.slot)
 	vigil.restore(data.get("gabi",{}))
 	if data.get("preview","") is String:vigil.thumbnail=data.get("preview","")
 	game_minutes = fposmod(float(data.get("minutes",BarangayClock.START)),BarangayClock.DAY)
@@ -1357,6 +1359,8 @@ func load_progress() -> void:
 	saves.loading=false
 	saves.elapsed=0
 	if vigil.data.room>=0 and expansion.finished():vigil.book.resume_trip.call_deferred()
+	if not photos_ok:life.toast(life.t("May kulang na larawan. Suriin ang lokal na reserba.","Some photos are missing. Check local recovery."))
+	return true
 
 
 func sheet_file(role: String) -> String:

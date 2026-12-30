@@ -649,7 +649,7 @@ func start_plus(slot,replace=false):
 	var advanced=g.expansion.x.training_tree.duplicate()
 	var perks=g.expansion.x.perks.duplicate()
 	var shoes=g.expansion.x.shoes
-	g.save_progress(true)
+	if not g.save_progress(true):return
 	g.close_modal()
 	g.saves.slot=slot
 	g.start_intro(true)

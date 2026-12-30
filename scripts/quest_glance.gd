@@ -213,7 +213,7 @@ func track(point:Vector2):
 
 func _draw():
 	draw_style_box(g.style(Color("0c1c2aed"),Color("405f6b"),0),Rect2(Vector2.ZERO,size))
-	if g.kit.brief_closed:return
+	if g.kit.brief_closed or yielding_space:return
 	draw_rect(Rect2(12,31,WIDTH-24,1),RULE)
 	draw_rect(Rect2(12,31,38,1),GOLD)
 	draw_rect(Rect2(12,separator,WIDTH-24,1),RULE)

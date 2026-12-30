@@ -4,7 +4,7 @@ const MAX_PHOTOS=16
 const MAX_BYTES=25165824
 var g
 var fingerprints={}
-var encoded={}
+var snapshot_hashes={}
 func t(a,b):return g.life.t(a,b)
 func path(i):return "user://reserba_%02d.soul"%i
 func photos(data):
@@ -58,32 +58,60 @@ func migrate(data,i):
 func album_of(data):
 	return data.get("gabi",{}).get("eresa",{}).get("album",{})
 
+func valid_city_image(buf:PackedByteArray)->bool:
+	return buf.size()>=32 and buf.size()<=2400000 and buf.slice(0,8).hex_encode()=="89504e470d0a1a0a" and buf.slice(16,24).hex_encode()=="0000026000000174" and buf.slice(buf.size()-8).hex_encode()=="49454e44ae426082"
+
+# Repair only the requested photo IDs. Never roll progress or another slot
+# back to the snapshot that supplied a missing piece of evidence.
+func restore_evidence(data,i):
+	var city={}
+	var coast={}
+	for key in photos(data):
+		var id=str(photos(data)[key])
+		if not id.is_valid_int():return false
+		var file="user://bakas_"+id+".png"
+		if not FileAccess.file_exists(file) or not valid_city_image(FileAccess.get_file_as_bytes(file)):
+			city[key]=id
+	for key in album_of(data):
+		var id=album_of(data)[key]
+		var file="user://laot_"+id+".jpg"
+		if not FileAccess.file_exists(file) or FileAccess.get_sha256(file)!=id:
+			coast[key]=id
+	if city.is_empty() and coast.is_empty():return true
+	var sources=[path(i),history(i,0),history(i,1),history(i,2)] if i in [1,2,3] else []
+	# A copied save may share immutable photos with its original slot.
+	for slot in range(1,4):
+		if slot!=i:sources.append(path(slot))
+	for file in sources:
+		var prior=unpack(file)
+		if prior.size()!=3:continue
+		for key in city.keys():
+			if not prior[1].has(key) or str(photos(prior[0]).get(key,""))!=city[key]:continue
+			if prior[1][key].save_png("user://bakas_"+city[key]+".png")==OK:city.erase(key)
+		for key in coast.keys():
+			if prior[2].has(key) and album_of(prior[0])[key]==coast[key] and save_shot(prior[2][key])==coast[key]:
+				coast.erase(key)
+		if city.is_empty() and coast.is_empty():return true
+	return false
+
 func bundle(data):
 	var images={}
-	var current={}
 	if not photos(data) is Dictionary or photos(data).size()>MAX_PHOTOS:return ""
 	for key in photos(data):
 		var id=str(photos(data)[key])
 		if not id.is_valid_int():return ""
 		var file="user://bakas_"+id+".png"
-		if not FileAccess.file_exists(file):
-			var found=false
-			for i in range(1,4):
-				var prior=unpack(path(i))
-				if prior.is_empty() or not prior[1].has(key) or str(photos(prior[0]).get(key,""))!=id:continue
-				found=prior[1][key].save_png(file)==OK
-				if found:break
-			if not found:return ""
-		if FileAccess.file_exists(file):
-			encoded[id]=Marshalls.raw_to_base64(FileAccess.get_file_as_bytes(file))
-			images[str(key)]=encoded[id]
-			current[id]=encoded[id]
-	encoded=current
+		var buf=FileAccess.get_file_as_bytes(file) if FileAccess.file_exists(file) else PackedByteArray()
+		if not valid_city_image(buf):
+			if not restore_evidence(data,g.saves.slot):return ""
+			buf=FileAccess.get_file_as_bytes(file)
+		images[str(key)]=Marshalls.raw_to_base64(buf)
 	var coast={}
 	for k in album_of(data):
 		var id=album_of(data)[k]
 		var file="user://laot_"+id+".jpg"
-		if not FileAccess.file_exists(file) or FileAccess.get_sha256(file)!=id:return ""
+		if not FileAccess.file_exists(file) or FileAccess.get_sha256(file)!=id:
+			if not restore_evidence(data,g.saves.slot):return ""
 		coast[k]=Marshalls.raw_to_base64(FileAccess.get_file_as_bytes(file))
 	var content=JSON.stringify([data,images,coast])
 	return JSON.stringify({"soul":1,"sha256":content.sha256_text(),"payload":content})
@@ -116,8 +144,7 @@ func unpack(file):
 	for key in pair[1]:
 		if not pictures.has(key) or not pair[1][key] is String:return []
 		var buf=Marshalls.base64_to_raw(pair[1][key])
-		if buf.size()<32 or buf.size()>2400000 or buf.slice(0,8).hex_encode()!="89504e470d0a1a0a":return []
-		if buf.slice(16,24).hex_encode()!="0000026000000174":return []
+		if not valid_city_image(buf):return []
 		var img=Image.new()
 		if img.load_png_from_buffer(buf)!=OK:return []
 		pair[1][key]=img
@@ -141,6 +168,10 @@ func store(file,data):
 	return DirAccess.rename_absolute(temp,file)==OK
 func history(i,j):
 	return "user://nakaraan_%d_%d.soul"%[i,j]
+func has_snapshot(i):
+	for file in [path(i),history(i,0),history(i,1),history(i,2)]:
+		if FileAccess.file_exists(file):return true
+	return false
 func browse(i):
 	var v=g.mission.card(t("Mga lokal na kopya","Local snapshots")+"    %02d"%i,790)
 	for j in [-1,0,1,2]:
@@ -155,8 +186,10 @@ func browse(i):
 func snapshot(i,data):
 	# Photo ids are immutable. Skip identical autosaves.
 	var signature=JSON.stringify(data).sha256_text()
-	if fingerprints.get(i)==signature and FileAccess.file_exists(path(i)):return
-	if store(path(i),data):fingerprints[i]=signature
+	if fingerprints.get(i)==signature and FileAccess.file_exists(path(i)) and FileAccess.get_sha256(path(i))==snapshot_hashes.get(i):return
+	if store(path(i),data):
+		fingerprints[i]=signature
+		snapshot_hashes[i]=FileAccess.get_sha256(path(i))
 	else:g.life.toast(t("Hindi naisulat ang reserba.","Could not write recovery copy."))
 func recover(i):
 	var pair=unpack(path(i))
@@ -187,7 +220,7 @@ func panel():
 		for j in 3:
 			var btn=g.button(row,[t("I-export","Export"),t("I-import","Import"),t("Ibalik","Recover")][j],choose.bind(i,j))
 			btn.custom_minimum_size.x=216
-			btn.disabled=(j==0 and g.saves.read_slot(i).is_empty()) or (j==2 and not FileAccess.file_exists(path(i)))
+			btn.disabled=(j==0 and g.saves.read_slot(i).is_empty()) or (j==2 and not has_snapshot(i))
 	g.button(v,t("Bumalik","Back"),g.close_modal)
 func choose(i,j):
 	if j==2:browse(i);return
