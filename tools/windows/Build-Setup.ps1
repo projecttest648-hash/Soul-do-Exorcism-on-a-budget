@@ -1,4 +1,4 @@
-# Build the self-contained offline installer from an already tested Windows v248 export.
+# Build the self-contained offline installer from an already tested Windows v249 export.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$GameFolder,
@@ -9,8 +9,8 @@ $folder = (Get-Item -LiteralPath $GameFolder).FullName
 $target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 if (Test-Path -LiteralPath $target) { throw "Choose a new installer filename." }
 if ([IO.Path]::GetExtension($target) -ne '.exe') { throw "Destination must be an .exe." }
-if (!(Get-Content -LiteralPath (Join-Path $folder 'CREDITS.txt') -TotalCount 1).StartsWith('Soul-do v248 ')) {
-    throw 'This installer is for the v248 release.'
+if (!(Get-Content -LiteralPath (Join-Path $folder 'CREDITS.txt') -TotalCount 1).StartsWith('Soul-do v249 ')) {
+    throw 'This installer is for the v249 release.'
 }
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $flags = @('/nologo','/optimize+','/target:winexe','/reference:System.Drawing.dll','/reference:Microsoft.CSharp.dll','/reference:System.Windows.Forms.dll',"/out:$target")

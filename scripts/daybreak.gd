@@ -2,9 +2,12 @@ extends Control
 
 const Elena=preload("res://scripts/elena.gd")
 const Art=preload("res://scripts/case_art.gd")
+const Handoff=preload("res://scripts/abot.gd")
+const Gate=preload("res://scripts/last_gate.gd")
 const Walk=preload("res://scripts/human_walk.gd")
 const Story=preload("res://scripts/story_data.gd")
 const Homes=preload("res://assets/barangay-homes-v10.png")
+const Props=preload("res://assets/pinoy-props-v5.png")
 const Stores=preload("res://assets/pinoy-buildings-v5.png")
 const Trees=preload("res://assets/flora-v4.png")
 const GOLD="ffda94"
@@ -36,6 +39,8 @@ var holding=false
 var track="himbing"
 var sky=0.0
 var portrait
+var handoff
+var gate
 var dawn_color=Color.WHITE
 
 func p(s):return f.b.p(s)
@@ -50,6 +55,8 @@ func start(file,reward):
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	z_index=950
 	portrait=g.avatar.texture
+	handoff=Handoff.new(g,portrait)
+	gate=Gate.new()
 	elena=Elena.new()
 	elena.fit_height(116)
 	add_child(elena)
@@ -158,8 +165,8 @@ func actor(id,x,y,face,walk=false):
 	draw_texture_rect_region(sheet,Rect2(round(x)-33,round(y)-61,66,66),Rect2(offset,cell),dawn_color)
 
 func draw_ellipse_shadow(x,y):
-	box(x-16,y-3,32,5,"08142177")
-	box(x-11,y-5,22,2,"08142155")
+	gate.light(self,x,y,22,5,"050b17c0")
+	box(x-10,y-1,20,2,"08142177")
 
 func street():
 	var high=Color("0a132c").lerp(Color("709fc4"),sky)
@@ -167,7 +174,7 @@ func street():
 	for i in 40:box(0,i*4,688,4,high.lerp(low,i/39.))
 	for i in 34:box((i*113)%688,29+i*37%88,1,1,Color(1,1,.82,(1.-sky)*.7))
 	var sun_y=173-roundi(sky*91)
-	for i in 6:draw_circle(Vector2(353,sun_y),80-i*10,Color(1,.68,.3,.05*sky))
+	gate.light(self,353,sun_y,112,98,Color(1,.68,.3,.54*sky))
 	draw_circle(Vector2(353,sun_y),20,Color("fff0b4"))
 	for i in 9:
 		var x=fposmod(i*137+time*2,810)-100
@@ -183,8 +190,11 @@ func street():
 	for j in 16:
 		var reach=j*10
 		box(344-reach,157+j*3,reach*2,3,Color(1,.72,.35,.24*sky*(1.-j/17.)))
+	for x in range(224,475,34):
+		tile(Trees,3 if x%3 else 0,x,164,44,45+x%21,4)
+	box(225,126,240,38,Color(.09,.16,.27,.24*(1.-sky)))
 	for j in 7:
-		box(295+j*17,162-j%2*4,16,5,"ffe1ad3f")
+		box(325+j%3*9,164+j*4,16+j,1,Color(1,.78,.42,.28*sky))
 	for i in 100:box(i*139%688,165+i*31%128,3+i%9,1,"09182a28")
 	for i in 12:
 		var x=32+i*59
@@ -197,15 +207,21 @@ func street():
 			for j in 6:box(x+5+j%3*3,y+4+j*2,12-j,1,Color(1.,.76,.36,.32-.04*j))
 	for x in [20,118,218,478,566,666]:
 		tile(Homes,int(x/10.0)%8,x,173,112,112,2)
-	for x in [23,226,467,681]:tile(Trees,0,x,191,107,131,4)
+	for x in [23,226,467,681]:tile(Trees,3 if x in [226,681] else 0,x,191,107,131,4)
 	tile(Stores,0,118,191,142,142,2)
 	tile(Stores,5,568,191,142,142,2)
 	for x in [189,498]:
 		box(x-3,62,6,141,"222239")
 		box(x-15,69,30,4,"131d2d")
-		line(x,81,x+18,87,"162638",2)
-		box(x+13,87,11,3,GOLD)
-		for j in 6:draw_circle(Vector2(x+18,91),28-j*4,Color(1,.7,.24,.07*(1.-sky)))
+		box(x-2,64,1,136,"896451")
+		box(x-5,192,10,12,"192435")
+		for i in 4:
+			line(x-3,169+i*6,x+2,163+i*6,"cc8a49",2)
+		line(x,93,x+15,84,"141d31",2)
+		line(x,81,x+18,84,"162638",2)
+		box(x+11,83,15,6,"192235")
+		box(x+13,87,11,3,Color("ffdb89").lerp(Color("647480"),sky))
+		gate.light(self,x+18,91,43,48,Color(1,.68,.31,.49*(1.-sky)))
 		for j in 24:
 			var a=j/24.
 			var b=(j+1)/24.
@@ -217,9 +233,9 @@ func street():
 			box(x,202,13,2,"08142677")
 			box(x,187,2,9,"142f31")
 		box(base,188,255,2,"182f31")
-		for x in range(base,base+254,6):
-			box(x,181+(x%7),5,9,"244338")
-			box(x+1,180+(x%7),3,2,"60734f")
+		for x in range(base+10,base+252,26):
+			tile(Trees,4,x,193,39,17+x%7,4)
+			if x%3==0:tile(Trees,8,x-6,197,15,16,4)
 	for j in 5:
 		var x=fposmod(time*20+19*j,790)-40
 		var y=94-23*sky+sin(j*3.1)*10
@@ -227,7 +243,21 @@ func street():
 		line(x-5,y-wing,x,y+2,INK)
 		line(x,y+2,x+5,y-wing,INK)
 
+func fence(x):
+	box(x,174,190,31,"15283a59")
+	for i in range(0,164,7):
+		line(x+i,174,x+i+26,204,"151f3280")
+		line(x+i,204,x+i+26,174,"151f3280")
+	for i in 6:
+		box(x+i*38-1,169,3,38,"152337")
+		box(x+i*38,169,1,35,"506271")
+	for y in [172,201]:
+		box(x,y,190,3,"172432")
+		box(x,y,190,1,"475663")
+
 func court():
+	for x in [56,442]:
+		fence(x)
 	box(55,207,578,85,Color("274755").lerp(Color("788d79"),sky))
 	for i in 110:box(56+i*61%570,209+i*17%81,2+i%6,1,"07162824")
 	for side in 2:
@@ -253,23 +283,6 @@ func hoop():
 	for j in 5:line(94+j*5,167,98+j*3,181,"efdebf")
 	box(90,165,28,3,"c75539")
 
-func letter(x,y):
-	Art.draw_letter(self,Vector2(round(x),round(y)+.5),Art.PROP_SCALE,true)
-
-# Anchor the grip to the sprite's lowered hand. Only the thumb overlaps the paper.
-func hold_letter(x,y,receiver_x:=0,giver_x:=0):
-	var skin=g.ext.skin_color(Color("d69360"))*dawn_color
-	var other=Color("c18458")*dawn_color
-	if receiver_x:
-		box(receiver_x,y+1,x-4-receiver_x,5,INK)
-		box(receiver_x+1,y+2,x-6-receiver_x,3,skin)
-	if giver_x:
-		box(x+4,y+1,giver_x-x-4,5,INK)
-		box(x+5,y+2,giver_x-x-6,3,other)
-	letter(x,y)
-	if receiver_x:box(x-8,y+1,3,2,skin)
-	if giver_x:box(x+5,y+1,3,2,other)
-
 func keepsake(id,x,y):
 	var floor_y=y+56
 	box(x-50,y+18,100,38,"3c4753")
@@ -286,8 +299,7 @@ func keepsake(id,x,y):
 			tile(preload("res://assets/pinoy-props-v5.png"),0,x,y+63,88,88,4)
 		2,3:
 			tile(Stores,4,x,y+45,100,100,2)
-			actor(-1,x-18,floor_y,2)
-			hold_letter(x-6,y+35,x-18)
+			handoff.reading(self,Vector2(x-18,floor_y),dawn_color,.65)
 		4:
 			tile(Homes,2,x,y+56,98,96,2)
 			actor(-1,x,floor_y,0)
@@ -313,37 +325,15 @@ func keepsake(id,x,y):
 		8:
 			box(x-29,y-36,58,82,"f1daaf")
 			for j in 12:box(x-20,y-29+6*j,24+j*7%17,2,"635057")
-			letter(x+17,y+31)
-
-func gate():
-	# The handoff takes place at the last gate, with a gap for the two actors.
-	for x in [286,456]:
-		box(x-13,141,26,65,"172131")
-		box(x-11,142,22,62,"60585c")
-		for j in 6:
-			box(x-10,145+j*10,20,8,"7f7270")
-			box(x-9,145+j*10,11,1,"ad9582")
-		box(x-16,139,32,6,"392f38")
-		box(x-15,138,30,3,"b89570")
-		box(x-7,122,14,16,"251e2a")
-		box(x-5,124,10,11,"ffe3a2")
-		box(x-1,124,2,11,"bb764b")
-		for j in 5:box(x-9+j*2,121-j,18-j*4,1,"292839")
-		for j in 5:draw_circle(Vector2(x,129),30-j*5,Color(1.,.66,.23,.07))
-	for x in range(303,442,7):
-		box(x,156,3,42,"172136")
-		box(x,155,1,42,"49617a")
-		box(x-1,153,5,4,"202938")
-	for y in [160,187,194]:box(298,y,147,3,"111e30")
-	box(299,197,145,6,"8e7972")
-	box(296,203,151,4,"60555b")
-	box(264,159,35,23,"311e2b")
-	box(266,161,31,18,"a94c41")
-	box(270,164,23,3,"281b27")
-	box(263,157,37,4,"e49361")
-	for j in 3:box(277+3*j,172,2,2,GOLD)
+			handoff.letter(self,Vector2(x+17,y+31))
 
 func watchpost():
+	box(309,142,120,74,"162633")
+	for j in 11:box(310,145+j*6,118,5,"39414a" if j%3 else "394854")
+	for x in [386,402]:
+		box(x,171,16,34,"16202f")
+		for j in 3:box(x+1,173+10*j,14,9,"344f5a")
+	for x in [297,440]:tile(Props,9,x,222,31,39,4)
 	for x in [306,428]:
 		box(x,140,7,76,"191c2e")
 		box(x+1,142,2,70,"71605d")
@@ -355,7 +345,7 @@ func watchpost():
 	text_at("TANOD",146,11,GOLD,369,66)
 	box(363,151,12,6,"262432")
 	box(366,157,6,8,"fff3b4")
-	for j in 7:draw_circle(Vector2(369,161),50-j*7,Color(1.,.73,.36,.05))
+	gate.light(self,369,161,58,55,"ffc7748e")
 	box(318,182,42,24,"292633")
 	box(321,184,36,20,"755548")
 	for j in 3:
@@ -375,18 +365,12 @@ func sequence():
 					var side=1 if j%2 else -1
 					actor(j,344+side*(290-j*13-u*102),235+j%3*20,3 if u==1 else (1 if side==1 else 2),u<1)
 				actor(-1,344,252,3)
-				for j in 12:box(237+j*19,180-50*u+sin(time+j)*5,2,3,GOLD)
+				for j in 12:
+					var spark=Vector2(237+j*19,180-50*u+sin(time+j)*5)
+					gate.light(self,spark.x,spark.y,6,6,Color(.94,.82,.56,.45+.3*sin(time*3+j)))
 			1:
-				gate()
-				actor(5,417,251,1)
-				actor(-1,191+189*u,251,2,u<1)
-				var hand=smoothstep(7.,8.4,time)
-				var hand_x=round(404-12*hand)
-				var hand_y=round(232-3*sin(PI*hand))
-				hold_letter(hand_x,hand_y,382 if hand>=.36 else 0,415 if hand<=.64 else 0)
-				for j in 5:
-					var x=74+j*132
-					if u>j*.19:box(x,143,9,10,"ffe6a0")
+				# The gate fills the viewport before the letterbox bars.
+				pass
 			2:
 				watchpost()
 				actor(-1,86+239*u,250,2,u<1)
@@ -398,18 +382,19 @@ func sequence():
 				box(381,212,8,9,"f7e7c1")
 				draw_arc(Vector2(389,216),3,-PI*.5,PI*.5,8,Color("f7e7c1"),1)
 				for j in 3:box(384+sin(time*3+j)*2,208-fposmod(time*7+j*5,14),2,2,"fff2db99")
-		text_at(p(f.TITLES[k]),54,19,GOLD)
+		text_at(p(f.TITLES[k]),20 if k==1 else 54,16 if k==1 else 19,GOLD)
 		var intro=["Sa unang tawag ni Elena, sabay-sabay silang sumagot.|When Elena called, everyone answered.","Sa huling bahay, may naghihintay na liham para sa iyo.|At the last house, a letter waited for you.","Isang tasa ng kape ang una mong bayad bilang tagapag-ingat.|A cup of coffee was your first payment as keeper."]
 		text_at(p(intro[k]),335,13)
 	elif time<29:
 		court()
-		actor(-1,296,249,2 if time<22 else 3)
+		if g.ending_choice!="gentle" and time<16:
+			handoff.reading(self,Vector2(296,249),dawn_color,1.-smoothstep(14.,16.,time))
+		else:actor(-1,296,249,2 if time<22 else 3)
 		for i in 45:
 			var drift=clampf((time-18.-(i%7)*.25)/4.,0,1)
 			if drift>0 and drift<1:box(381+i%25+drift*(i%9-4)*12,237-i%41-drift*66,2,2,Color(.66,1,.84,1-drift))
 		if time<22:
-			if g.ending_choice!="gentle" and time<16:hold_letter(308,233,296)
-			for j in 6:draw_circle(Vector2(394,220),46-j*5,Color(.55,1,.89,.044*elena.modulate.a))
+			gate.light(self,394,220,55,58,Color(.55,1,.89,.34*elena.modulate.a))
 			text_at("ELENA REYES",318,11,MINT)
 			var words=Story.SCENES["gentle"][2][1] if g.ending_choice=="gentle" else Story.SCENES["evidence"][1][1]
 			if time>=16.4:words=Story.SCENES["twist"][0][1]
@@ -469,7 +454,8 @@ func _draw():
 	draw_set_transform(Vector2.ZERO,0,Vector2(2,2))
 	box(0,0,688,384,INK)
 	if time<49:
-		street()
+		if time<10 and k==1:gate.draw(self,time)
+		else:street()
 		box(0,0,688,26,INK)
 		box(0,292,688,92,INK)
 		sequence()
