@@ -20,6 +20,29 @@ func goto(id,pt):
 	await process_frame
 	g.update_world()
 	g.update_sprite(false)
+func check_player_frames():
+	# The player API must work without a newly reloaded resident Sprite2D.
+	var frames=preload("res://scripts/walk_frames.gd")
+	var palette=preload("res://scripts/resident_palette.gd")
+	check(g.HumanWalk==frames,"player uses independent frame math")
+	check(palette.SHIRTS.size()==36 and palette.SKIN.size()==36,"rain palette")
+	for role in g.ROLES:
+		for duty in [false,true]:
+			var sheet=g.player_sheet(role,duty)
+			var expanded=role=="Raketero"
+			check(frames.rows(sheet)==(24 if expanded else 4),[role,duty,"rows"])
+			check(frames.has_stride(sheet)==expanded,[role,duty,"stride"])
+			for row in 4:
+				check(frames.player_pose(sheet,row,0.,false)==row*4+1,[role,row,"idle"])
+				var elapsed=0.
+				for step in 8:
+					var col=frames.player_pose(sheet,row,elapsed,true)
+					var expected=row*4+(step >> 1)
+					if expanded:expected+=16 if step%2==0 else 32
+					check(col==expected and frames.walk_step(elapsed)==step,[role,duty,row,step,col])
+					check(Walk.player_pose(sheet,row,elapsed,true)==col,[role,row,step,"old caller"])
+					elapsed+=frames.FRAME_SECONDS*.5
+
 func run():
 	var profile:=OS.get_environment("APPDATA").replace("\\","/").simplify_path()
 	var saves:=OS.get_user_data_dir().replace("\\","/").simplify_path()
@@ -43,6 +66,7 @@ func run():
 	g.game_minutes=840
 	g.sync_time()
 	g.set_process(false)
+	check_player_frames()
 	check(Walk.ART.get_size().y==36*64,"missing people")
 	for id in 36:
 		var actor=Walk.new(1,56)

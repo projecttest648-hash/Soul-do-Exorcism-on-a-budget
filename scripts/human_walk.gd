@@ -7,11 +7,13 @@ const CAST=[1,0,2,3,5,4,7,6]
 # The same nine relatives can be seen at home, on the sidewalk and boarding.
 const FAMILY=[18,5,13,7,16,21,11,12,27]
 const MOODS=[3,2,1,4,1,3,5,4,2,0,5,1,4,1,3,1,3,2,0,2,4,1,5,0,4,3,1,2,5,2,3,2,4,0,1,5]
-const SHIRTS=["416089","378476","985436","728052","277d80","518ab2","e0a337","407662","9261a3","7e8947","4296a0","c95442","787bc0","518ba9","d28a32","b54962","986049","cb6c54","405f9f","d27d30","925b3a","578774","765a98","cc9432","358477","4c7d90","71a797","b4463f","e46f34","319e96","f18b27","bb3e5a","e9debf","338978","507cb2","985bad"]
-const SKIN=["e9aa70","f3bb83","e9aa70","c88553","e9aa70","f3bb83","f3bb83","b46f46","f3bb83","c88553","de965d","e9aa70","f9c996","e9aa70","c88553","f3bb83","c88553","de965d","e9aa70","e9aa70","b46f46","de965d","de965d","b46f46","e9aa70","b46f46","f3bb83","e9aa70","de965d","de965d","c88553","f3bb83","e9aa70","de965d","b46f46","f3bb83"]
+const Frames=preload("res://scripts/walk_frames.gd")
+const Palette=preload("res://scripts/resident_palette.gd")
+const SHIRTS=Palette.SHIRTS
+const SKIN=Palette.SKIN
 const RESIDENTS=preload("res://assets/isidro/people.png")
-const FRAME_SECONDS := 0.18
-const SPEED := 34.56
+const FRAME_SECONDS := Frames.FRAME_SECONDS
+const SPEED := Frames.SPEED
 const HEIGHT := 56.0
 enum Look { NENA, DADO, EDDIE, BOY, BEN, LITA, PEDESTRIAN, COMMUTER }
 
@@ -112,34 +114,29 @@ func rest(delta:float,talking:bool):
   var row:=1 if frame-first_frame==5 else 2
   display((60 if talking_frame() else 32)+row)
 
+# Keep the original entry points for scenes already open during a live reload.
+const TILE := Frames.TILE
+const COLUMNS := Frames.COLUMNS
+const BANK := Frames.BANK
+const RAIN_OFFSET := Frames.RAIN_OFFSET
+
 static func direction_row(direction: Vector2) -> int:
- if absf(direction.x) > absf(direction.y):
-  return 1 if direction.x < 0 else 2
- return 3 if direction.y < 0 else 0
+ return Frames.direction_row(direction)
 
 static func pose(row: int, seconds: float, moving: bool) -> int:
- return row*4+(int(seconds/FRAME_SECONDS)%4 if moving else 1)
+ return Frames.pose(row,seconds,moving)
 
-# Dan's 4-column sheets retain the original 16 portrait/rest cells, followed by
-# even and odd walk steps. The lower half repeats these with the grip arm free.
-const TILE := 64
-const COLUMNS := 4
-const BANK := 16
-const RAIN_OFFSET := 3*BANK
 static func rows(sheet:Texture2D) -> int:
- return floori(sheet.get_height()/float(TILE))
+ return Frames.rows(sheet)
 
 static func has_stride(sheet:Texture2D) -> bool:
- return sheet.get_size()==Vector2(TILE*COLUMNS, TILE*2.*RAIN_OFFSET/COLUMNS)
+ return Frames.has_stride(sheet)
 
 static func walk_step(seconds:float) -> int:
- # Keep exact frame boundaries stable when delta is accumulated.
- return floori(seconds*2./FRAME_SECONDS+.00001)%8
+ return Frames.walk_step(seconds)
 
 static func player_pose(sheet:Texture2D,row:int,seconds:float,moving:bool) -> int:
- if not moving or not has_stride(sheet):return pose(row,seconds,moving)
- var step:=walk_step(seconds)
- return row*COLUMNS+(step >> 1)+BANK*(1+step%2)
+ return Frames.player_pose(sheet,row,seconds,moving)
 
 func _init(look: int, height: float) -> void:
  texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

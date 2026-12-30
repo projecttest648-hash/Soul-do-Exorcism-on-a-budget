@@ -2,6 +2,7 @@ extends Control
 const Art=preload("res://scripts/shore.gd")
 const Bus=preload("res://scripts/city_traffic.gd")
 const Walk=preload("res://scripts/human_walk.gd")
+const Frames=preload("res://scripts/walk_frames.gd")
 var road
 var sprite
 var actor
@@ -44,7 +45,7 @@ func trip(host,train):
 	actor=Walk.new(1,72)
 	add_child(actor)
 	actor.texture=g.avatar.texture
-	actor.vframes=Walk.rows(actor.texture)
+	actor.vframes=Frames.rows(actor.texture)
 	actor.first_frame=0
 	rider=Walk.new(5,67)
 	add_child(rider)

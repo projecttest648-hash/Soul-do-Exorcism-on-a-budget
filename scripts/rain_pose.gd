@@ -2,6 +2,7 @@ extends Node2D
 ## Rain poses use the walk sheet's 64-pixel grid, with the feet at (0, 0).
 ## The shaft, bent arm and canopy are drawn from a single grip point.
 const Walk=preload("res://scripts/human_walk.gd")
+const Palette=preload("res://scripts/resident_palette.gd")
 const EDGE:=Color("#211e2a")
 const SHADE:=[Color("#bd5040"),Color("#38748a"),Color("#bc7434"),Color("#377360"),Color("#815985")]
 const SUN:=[Color("#f79957"),Color("#7bcbd4"),Color("#f6c251"),Color("#83bd87"),Color("#cd8eaf")]
@@ -51,7 +52,7 @@ static func equip(actor:Sprite2D, wet:bool, tint:int, breeze:=0) -> void:
 
 func refresh() -> void:
 	torso.material=wearer.material
-	shirt=Color(Walk.SHIRTS[wearer.identity]) if wearer is Walk else CLOTH[int(wearer.frame/16.0)]
+	shirt=Color(Palette.SHIRTS[wearer.identity]) if wearer is Walk else CLOTH[int(wearer.frame/16.0)]
 	if torso.material is ShaderMaterial:
 		shirt=torso.material.get_shader_parameter("shirt")
 	torso.queue_redraw()
@@ -61,7 +62,7 @@ func paint_body() -> void:
 	body(torso,wearer.frame,wearer.texture)
 
 func _draw() -> void:
-	var tone:=Color(Walk.SKIN[wearer.identity]) if wearer is Walk else Color.TRANSPARENT
+	var tone:=Color(Palette.SKIN[wearer.identity]) if wearer is Walk else Color.TRANSPARENT
 	held(self,wearer.frame,palette,shirt,false,tone,1.,gust)
 
 static func part(c:CanvasItem,skin:Texture2D,cell:Vector2,x:int,y:int,width:int,height:int,dy:int=0) -> void:

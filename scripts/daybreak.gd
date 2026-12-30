@@ -5,6 +5,7 @@ const Art=preload("res://scripts/case_art.gd")
 const Handoff=preload("res://scripts/abot.gd")
 const Gate=preload("res://scripts/last_gate.gd")
 const Walk=preload("res://scripts/human_walk.gd")
+const Frames=preload("res://scripts/walk_frames.gd")
 const Story=preload("res://scripts/story_data.gd")
 const Homes=preload("res://assets/barangay-homes-v10.png")
 const Props=preload("res://assets/pinoy-props-v5.png")
@@ -157,7 +158,7 @@ func tile(sheet,id,x,y,w,h,rows):
 	draw_texture_rect_region(sheet,Rect2(round(x-w*.5),round(y-h),w,h),Rect2(Vector2(id%4,floori(id/4.))*cell,cell),dawn_color)
 
 func actor(id,x,y,face,walk=false):
-	var frame=Walk.player_pose(portrait,face,time,walk) if id<0 else Walk.pose(face,time,walk)
+	var frame=Frames.player_pose(portrait,face,time,walk) if id<0 else Frames.pose(face,time,walk)
 	var sheet=portrait if id<0 else Walk.SHEET
 	var cell=Vector2(64,64)
 	var offset=Vector2(frame%4,maxi(id,0)*4+floori(frame/4.))*cell

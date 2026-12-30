@@ -2,6 +2,7 @@ extends RefCounted
 ## Side profiles for the letter scenes. Coordinates are on the walk sheet's 64 px grid.
 const Art=preload("res://scripts/case_art.gd")
 const Walk=preload("res://scripts/human_walk.gd")
+const Frames=preload("res://scripts/walk_frames.gd")
 const EDGE=Color("151424")
 # Original sleeve and hand footprint, shoulder and waist, cloth sample.
 const CUT={
@@ -26,9 +27,9 @@ func _init(game,portrait:Texture2D):
 	var woman:=Walk.SHEET.get_image()
 	if sheet.is_compressed():sheet.decompress()
 	if woman.is_compressed():woman.decompress()
-	var expanded=Walk.has_stride(portrait)
+	var expanded=Frames.has_stride(portrait)
 	for j in (9 if expanded else 4):
-		var pose=Walk.player_pose(portrait,2,(j+.5)*Walk.FRAME_SECONDS*.5,j<8) if expanded else 8+j
+		var pose=Frames.player_pose(portrait,2,(j+.5)*Frames.FRAME_SECONDS*.5,j<8) if expanded else 8+j
 		var frame=sheet.get_region(Rect2i(pose%4*64,(pose >> 2)*64,64,64))
 		walk_frames.append(ImageTexture.create_from_image(frame))
 		soles.append(sole_y(frame))
@@ -157,8 +158,8 @@ func exchange(c,t:float):
 		var walk=1.-pow(1.-u,2)/.2604 if u>.86 else u/.93
 		var x=roundf(131.+(PLAYER.x-131.)*walk)
 		var walking=u>0. and u<.94
-		var frame=Walk.pose(2,t,walking)%4
-		if walk_frames.size()==9:frame=Walk.walk_step(t) if walking else 8
+		var frame=Frames.pose(2,t,walking)%4
+		if walk_frames.size()==9:frame=Frames.walk_step(t) if walking else 8
 		c.draw_ellipse_shadow(x,PLAYER.y)
 		c.draw_texture(walk_frames[frame],Vector2(x-32,PLAYER.y-soles[frame]),light)
 	body(c,host,HOST,light,sin(PI*smoothstep(6.,8.,t)))

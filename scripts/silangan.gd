@@ -1,6 +1,6 @@
 extends Control
 const Himay=preload("res://scripts/himay.gd")
-const Walk=preload("res://scripts/human_walk.gd")
+const Walk=preload("res://scripts/walk_frames.gd")
 const NAVY=Color("091b29")
 const MINT=Color("8ce3c5")
 const GOLD=Color("f4c977")

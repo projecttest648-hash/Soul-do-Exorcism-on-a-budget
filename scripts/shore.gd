@@ -2,6 +2,7 @@ extends Node2D
 const D=preload("res://scripts/district_data.gd")
 const Rain=preload("res://scripts/rain_pose.gd")
 const Walk=preload("res://scripts/human_walk.gd")
+const Palette=preload("res://scripts/resident_palette.gd")
 const BUS=preload("res://scripts/city_traffic.gd")
 const INK="1c2534"
 const GOLD="f2c974"
@@ -392,7 +393,7 @@ func rain_walker(look:int,side:int,moving:bool,size_px:float,shared:=false) -> v
 		draw_set_transform(Vector2.ZERO)
 		school_bag()
 		draw_set_transform(Vector2.ZERO,0,ratio)
-	Rain.held(self,frame,0,Color("#eae4ce") if kind=="school" else Color(Walk.SHIRTS[identity]),shared,Color(Walk.SKIN[identity]))
+	Rain.held(self,frame,0,Color("#eae4ce") if kind=="school" else Color(Palette.SHIRTS[identity]),shared,Color(Palette.SKIN[identity]))
 	draw_set_transform(Vector2.ZERO)
 
 func cart_canopy(x,y):

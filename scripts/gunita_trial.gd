@@ -1,6 +1,7 @@
 extends Control
 const Himay=preload("res://scripts/himay.gd")
 const Walk=preload("res://scripts/human_walk.gd")
+const Frames=preload("res://scripts/walk_frames.gd")
 const Data=preload("res://scripts/gunita_data.gd")
 const COVERS=[Vector2(88,129),Vector2(313,285),Vector2(525,126),Vector2(736,286)]
 const PATROL=[Vector2(692,127),Vector2(437,300),Vector2(129,193),Vector2(485,134)]
@@ -158,7 +159,7 @@ func _process(delta):
 		moving=true
 	var before=hero
 	if moving:
-		facing=Walk.direction_row(d)
+		facing=Frames.direction_row(d)
 		hero=(hero+d.normalized()*dt*(290 if slots.dodge>0 else (178 if fast else 111))).clamp(Vector2(28,105),Vector2(772,321))
 		still=0.
 	else:still+=dt
@@ -272,7 +273,7 @@ func _draw():
 				for i in range(-6,7):cone.append(p+v.rotated(i*(.088-j*.005))*(122-j*12))
 				draw_colored_polygon(cone,Color(1,.9,.54,.077))
 		if pet:draw_texture_rect(pet,Rect2(pet_pos-Vector2(26,46),Vector2(52,51)),false)
-		var pose=Walk.player_pose(g.avatar.texture,facing,age,moving)
+		var pose=Frames.player_pose(g.avatar.texture,facing,age,moving)
 		draw_texture_rect_region(g.avatar.texture,Rect2(hero-Vector2(32,58),Vector2(64,64)),Rect2(pose%4*64,floori(pose/4.)*64,64,64))
 	else:draw_circle(hero,9,Color("b9f1d3"))
 	var shade=ghost+Vector2(0,sin(age*3)*4)
