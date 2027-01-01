@@ -342,7 +342,14 @@ func report(i):
 	g.life.save()
 	records(i)
 func games(mode=""):
-	var v=h.card("Konek   /   Net")
+	var v=h.card("Konek   /   Net","",580)
+	if g.world.kind=="net" and is_instance_valid(g.counter_life) and g.counter_life.fx.session>=0:
+		var dim=g.modal.get_child(0)
+		dim.material=null
+		dim.color=Color(.02,.05,.12,.22)
+		var center=v.get_parent().get_parent()
+		center.size.x=644
+		center.position.x=722 if g.counter_life.fx.session%6<3 else 10
 	if mode=="":
 		h.note(v,t("Limang tama sa walong subok   ·   +10 XP sa unang panalo bawat araw","Five of eight correct   ·   +10 XP for the first win today"))
 		h.btn(v,t("Sakto!","On target"),games.bind("timing"))

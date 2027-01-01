@@ -105,7 +105,7 @@ static func buy(g,id:String,key:String):
 	g.kit.category=g.kit.belong(key,key not in Inventory.STACKABLE)
 	g.kit.bag_page=0
 	g.kit.chosen=key
-	g.gesture.perform("pay")
+	g.counter_life.purchase()
 	g.world.design.cast.sale()
 	g.life.save()
 	open(g,id)

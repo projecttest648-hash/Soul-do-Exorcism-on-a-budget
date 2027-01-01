@@ -42,7 +42,7 @@ class Pedestrian:
 	var pace=30.0
 	var leader:Pedestrian
 	var exit_side:=1
-const WALK_GAP:=18.
+const WALK_GAP:=21.
 var stripe_x=334.0
 var walkers_through=0
 var rider_routes=[-1,-1]
@@ -54,17 +54,25 @@ var traffic_mode=-1
 var laps=0
 
 class Hail extends Node2D:
+	const Grip=preload("res://scripts/kumpas.gd")
 	var progress:=0.0
 	var direction:=1
 	func _draw():
 		if progress<=0:return
-		var sleeve=Vector2(8*direction,-29)
-		var elbow=Vector2(15*direction,-27-6*progress)
-		var hand=Vector2(17*direction,-21-24*progress)
-		draw_polyline(PackedVector2Array([sleeve,elbow,hand]),Color("#281e27"),6.0)
-		draw_polyline(PackedVector2Array([sleeve,elbow,hand]),Color("#df9e6d"),3.5)
-		draw_circle(hand,3.3,Color("#352737"))
-		draw_circle(hand,2.3,Color("#f6c189"))
+		var rider=get_parent()
+		var c=Color(Walk.SKIN[rider.identity])
+		var s=direction
+		var at=Vector2(-32,-59)
+		var uv=Vector2((32 if direction<0 else 35)*64,64*rider.identity)
+		var col=Color(Walk.SHIRTS[rider.identity])
+		for r in [Rect2(0,0,64,35),Rect2(25,35,14,11),Rect2(0,46,64,18)]:
+			draw_texture_rect_region(Walk.ART,Rect2(at+r.position,r.size),Rect2(uv+r.position,r.size))
+		var other=Grip.arm(self,Vector2(-s*9,-29),Vector2(-s*10,-17),-s,c,col)
+		Grip.palm(self,other,-s,c,"loose")
+		var shoulder=Vector2(9*s,-29)
+		var hand=Vector2(s*10,-17).lerp(Vector2(s*16,-38),smoothstep(0.,1.,progress))
+		var wrist=Grip.arm(self,shoulder,hand,s,c,col,Vector2(s,.3))
+		Grip.palm(self,wrist,s,c,"open" if progress>.45 else "loose")
 
 class Warden extends Node2D:
 	var stop=false
@@ -242,7 +250,7 @@ func arrive(p:Pedestrian,j:int):
 		p.exit_side=p.leader.exit_side
 		p.stripe=p.leader.stripe
 		p.pace=p.leader.pace
-		p.actor.position=w.sidewalk(p.leader.actor.position.x+p.exit_side*randf_range(19,26),p.side)
+		p.actor.position=w.sidewalk(p.leader.actor.position.x+p.exit_side*randf_range(22,29),p.side)
 	else:
 		if walkers[2].leader==p:return
 		p.exit_side=-1 if j==0 else 1
@@ -351,6 +359,7 @@ func pickup(dt:float,i:int,remaining:float,dir:int,side:int):
 		else:rider.face(Vector2(0,dir))
 		var hail=at_curb and remaining>9 and remaining<115
 		hand.progress=move_toward(hand.progress,float(hail),dt*5)
+		rider.self_modulate.a=float(hand.progress<=0.)
 		hand.queue_redraw()
 	elif elapsed>=.56 and elapsed<1.66:
 		if gear.boarding<0:

@@ -80,25 +80,19 @@ func tick(dt):
 			s().last_call=g.life.state.day
 			ring_neighbor(who)
 			return
-func phone_card(title,width,clip=""):
-	# Keep the reader in view even at the center of the street or room.
-	var panel=g.mission.card(title,width,clip)
+func phone_card(title,_width,clip="",home=false):
+	var prior=g.modal_box(title,clip)
+	var shell=prior.get_parent()
+	shell.hide()
+	shell.queue_free()
 	g.modal.name="Phone"
 	g.modal.set_meta("reading_phone",true)
-	if is_instance_valid(g.gesture) and g.actor.visible:
-		var relative=g.modal.get_global_transform_with_canvas().affine_inverse()*g.actor.get_global_transform_with_canvas()
-		var reader=relative*Vector2(0,-g.gesture.height*.5)
-		var extent=g.modal.size.x
-		var right=reader.x<=extent*.5
-		var room=extent-reader.x if right else reader.x
-		var holder=panel.get_parent().get_parent()
-		var card_width=minf(width,room-90.)
-		panel.get_parent().custom_minimum_size.x=card_width
-		holder.size.x=card_width+48.
-		holder.position.x=extent-holder.size.x if right else 0.
-		var dim=g.modal.get_child(0)
-		dim.material.set_shader_parameter("phone_reader",reader/g.modal.size)
-	return panel
+	var screen=preload("res://scripts/handset.gd").new()
+	screen.name="Handset"
+	g.modal.add_child(screen)
+	var panel=screen.build(self,title,home)
+	return screen if home else panel
+
 func open():
 	if g.mission.locked or g.life.match_game.active:return
 	g.quest_drawer.hide()
@@ -110,19 +104,16 @@ func open():
 		g.button(c,t("Sagutin","Answer"),conversation.bind(who),true)
 		g.button(c,t("Mamaya","Call later"),miss.bind(who))
 		return
-	var v=phone_card(t("Telepono","Phone"),568)
-	v.add_theme_constant_override("separation",11)
-	var mobile=g.text(v,g.time_button.text+"    /    "+g.player_name,16,g.MINT)
-	g.Silay.attach(mobile,"network")
-	if s().missed!="":g.button(v,t("Tawagan   ·   ","Call back   ·   ")+s().missed,conversation.bind(s().missed),true)
-	g.Silay.glyph(g.button(v,t("Mga mensahe","Messages")+"   ·   "+str(s().unread),inbox,true),"mail",true)
-	g.Silay.glyph(g.button(v,t("Mga kakilala","Contacts"),g.life.contacts),"person")
-	g.Silay.glyph(g.button(v,t("Mga pakiusap   [J]","Favors   [J]"),g.city.favors),"heart")
-	if g.ext.x.q3>=10:g.Silay.glyph(g.button(v,g.city.cases.heading(),g.city.cases.page),"case")
-	g.button(v,t("Kamera","Camera"),camera)
-	g.Silay.glyph(g.button(v,t("Garahe   [K]","Garage   [K]"),g.city.road.garage),"car")
-	g.Silay.glyph(g.button(v,t("Buhay sa barangay   [N]","Daily life   [N]"),g.city.daily.open),"time")
-	g.Silay.glyph(g.button(v,t("Isara","Close"),g.close_modal),"x")
+	var v=phone_card(t("Telepono","Phone"),382,"",true)
+	v.launch(0,t("Mensahe","Messages"),inbox)
+	v.launch(1,t("Mga kilala","Contacts"),g.life.contacts)
+	v.launch(2,t("Kamera","Camera"),camera)
+	v.launch(3,t("Pakiusap","Favors"),g.city.favors)
+	v.launch(4,t("Garahe","Garage"),g.city.road.garage)
+	v.launch(5,t("Barangay","Daily life"),g.city.daily.open)
+	if s().missed!="":v.plain(v,Rect2(30,587,322,50),t("Tawagan si ","Call back ")+s().missed,conversation.bind(s().missed))
+	elif g.ext.x.q3>=10:v.plain(v,Rect2(30,587,322,50),g.city.cases.heading(),g.city.cases.page)
+	else:v.plain(v,Rect2(30,587,322,50),t("Buksan ang mga mensahe","Open messages"),inbox)
 func camera():
 	var prior=g.modal
 	if not is_instance_valid(prior):return
@@ -138,7 +129,8 @@ func camera():
 	var frame=TextureRect.new()
 	frame.texture=ImageTexture.create_from_image(shot)
 	frame.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-	frame.custom_minimum_size.y=288
+	frame.custom_minimum_size.y=176
+	frame.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	frame.clip_contents=true
 	panel.add_child(frame)
 	var midnight=g.game_minutes<180
@@ -175,9 +167,11 @@ func inbox(page=0):
 		var who=rec[0]
 		var title={"film":t("May isa pang palabas","One more screening"),"ask":t("Pakiusap","A favor"),"done":t("Salamat","Thank you"),"ready":t("Nakuha na","Picked up"),"missed":t("Hindi nasagot","Missed call"),"call":t("Tumawag","Call")}.get(rec[1],"")
 		var cmd=g.city.cases.page if who=="Luz" else conversation.bind(who)
-		var b=g.button(v,"%s %d   %02d:%02d     /     %s     ·     %s"%[t("Araw","Day"),int(rec[2]),floori(float(rec[3])/60.0),int(rec[3])%60,who,title],cmd)
+		var b=g.button(v,"%s %d  %02d:%02d   %s  ·  %s"%[t("Araw","Day"),int(rec[2]),floori(float(rec[3])/60.0),int(rec[3])%60,who,title],cmd)
 		g.Silay.glyph(b,"mail" if rec[1]!="missed" else "time")
-		b.add_theme_font_size_override("font_size",16)
+		b.add_theme_font_size_override("font_size",14)
+		b.clip_text=true
+		b.tooltip_text=b.text
 	var bar=HBoxContainer.new()
 	v.add_child(bar)
 	if page>0:g.button(bar,t("Nakaraan","Previous"),inbox.bind(page-1))

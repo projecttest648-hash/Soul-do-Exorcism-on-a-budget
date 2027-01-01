@@ -238,7 +238,7 @@ func advance(dt):
 		g.population.react(source,aware)
 		if w.design and w.design.cast:w.design.cast.react(source,aware)
 	if is_instance_valid(hand):
-		hand.visible=gear.gear!=1 and (g.mission_active() or host.x.errand!="" or host.x.stage==1 or g.life.state.tool>0)
+		hand.visible=gear.gear!=1 and not (is_instance_valid(g.gesture) and (g.gesture.in_seat or g.gesture.acting or g.gesture.phone_lift>0)) and (g.mission_active() or host.x.errand!="" or host.x.stage==1 or g.life.state.tool>0)
 		hand.position=Vector2(-14 if g.facing==1 else 14,-21)*w.adult_height()/26
 		hand.motion=3 if host.x.errand!="" else g.life.state.tool
 		hand.queue_redraw()

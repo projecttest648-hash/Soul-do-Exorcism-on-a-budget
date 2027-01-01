@@ -108,7 +108,7 @@ func paint_shade():
 
 func weather_detail(dt):
 	var w=g.world
-	w.gust_strength=(.8+.4*level)*(.92+.28*sin(elapsed*1.8))
+	w.gust_strength=(.8+.4*level)*(.86+.27*sin(elapsed*1.8)+.21*sin(elapsed*.73)+.16*sin(elapsed*2.5))
 	if not is_instance_valid(shade):return
 	for id in shutters:
 		var row=shutters[id]
@@ -134,15 +134,100 @@ func verge():
 			var y=roundf(p.y+4+sin(n*7)*2)
 			var lean=roundf(g.world.gust_strength*(1.2+sin(elapsed*3+x*.09)))
 			draw_line(Vector2(x,y),Vector2(x+lean,y-3-n%3),Color("718448ab"),1.)
-	if level==0:return
-	for e in g.world.eaves:
-		for j in 2:
-			var u=fposmod(elapsed*(1.23+level*.27)+e.x*.27+j*.57,1.)
-			var end=Vector2(e.x+e.z*(-1 if j==0 else 1),e.y)
-			if u<.8:
-				var p=end-Vector2(0,roundf(36*(1.-u*u/.64)))
-				draw_rect(Rect2(p,Vector2(1,3)),Color("bcdff1ae"))
-			else:draw_line(end-Vector2(3,0),end+Vector2(3,0),Color("a8dcf28c"))
+
+# Contact points are sampled once per outdoor scene. A roof has a top, lip and landing.
+var cloud:=0.
+var drops:=0.
+var sunbreak:=0.
+var catchments=[]
+var showers=[]
+const TILES={
+	"hub":[Rect2(61,62,116,80),Rect2(273,32,143,108),Rect2(490,62,116,80),Rect2(76,259,94,60),Rect2(216,250,104,94)],
+	"avenida":[Rect2(32,57,153,96),Rect2(273,42,146,111),Rect2(499,73,151,80),Rect2(61,230,138,85),Rect2(289,230,108,83),Rect2(482,230,135,84)]
+}
+func catch_rain():
+	if roof:return
+	var rng=RandomNumberGenerator.new()
+	rng.seed=absi(hash(g.world.kind))+31
+	if TILES.has(g.world.kind):
+		catchments=TILES[g.world.kind]
+	elif street or g.world.kind in ["village","subdi","island","busport","eresa","pier","fair","depot"]:
+		for r in g.world.solids:
+			if r is Rect2 and r.position.y>4 and r.size.x>55 and r.size.x<300 and r.size.y>42 and r.size.y<165:
+				catchments.append(r)
+		for e in g.world.eaves:
+			var found=false
+			for r in catchments:
+				if r.grow(16).has_point(Vector2(e.x,e.y)):found=true
+			if not found and e.z>23:catchments.append(Rect2(e.x-e.z,e.y-60,e.z*2,60))
+	for i in 458:
+		var pos=Vector2(rng.randi_range(0,687),rng.randi_range(1,383))
+		var ground=true
+		for r in catchments:
+			if r.has_point(pos):ground=false
+		var on_top=not catchments.is_empty() and i%5==0
+		if on_top:
+			var r=catchments[rng.randi_range(0,catchments.size()-1)]
+			pos=Vector2(rng.randi_range(r.position.x+5,r.end.x-5),r.position.y+rng.randi_range(4,15))
+		showers.append([pos,rng.randf(),rng.randf_range(1.1,2.2),i%3,2 if on_top else (1 if ground else 0)])
+func air(dt):
+	if roof:return
+	if level>0:
+		cloud=move_toward(cloud,1.,dt*.32)
+		if cloud>.72 or drops>0.:drops=move_toward(drops,float(level),dt*1.4)
+		sunbreak=0.
+	else:
+		drops=move_toward(drops,0.,dt*1.16)
+		cloud=move_toward(cloud,0.,dt*.205)
+		sunbreak=sin(PI*cloud)*g.time_button.daylight
+	g.set_meta("rain_front",Vector2(cloud,drops))
+func splash(pos,u,roof_hit,tint):
+	var strength=1.-u
+	var radius=roundi(1.+5*u)
+	var edge=Color(.75,.92,1.,strength*tint)
+	if u<.37:draw_rect(Rect2(pos-Vector2(1,0),Vector2(3,1)),edge)
+	for s in [-1,1]:
+		var speck=(pos+Vector2(s*radius,-sin(u*PI)*(4 if roof_hit else 2))).round()
+		draw_rect(Rect2(speck,Vector2(1,1)),edge)
+		if not roof_hit:
+			draw_rect(Rect2(pos+Vector2(radius*s,0),Vector2(1,1)),edge)
+			draw_rect(Rect2(pos+Vector2(-radius*.5,s).round(),Vector2(radius,1)),Color(.68,.84,.93,strength*tint*.52))
+func shower():
+	var size=clampf(drops/3.,0.,1.)
+	var tilt=.14+.062*sin(weather_clock*.93)
+	var count=int((237 if g.vigil.prefs.low else 458)*pow(size,.64))
+	for i in count:
+		var slot=showers[i]
+		var u=fposmod(weather_clock*slot[2]+slot[1],1.)
+		var at=slot[0]
+		var deep=slot[3]
+		var hit=slot[4]
+		var tint=.33+.09*deep+.07*size
+		if u<.74:
+			var span=(1.-u/.74)*(128.+deep*27.)
+			var tip=at+Vector2(tilt,-1.)*span
+			# Rain above the edge re-enters at the bottom of the viewport.
+			tip.y=fposmod(tip.y,384.)
+			tip.x=fposmod(tip.x,688.)
+			var start=tip+Vector2(tilt,-1.)*(4+deep*2+size*2)
+			draw_line(start.round(),tip.round(),Color(.68,.84,1.,tint*.72),1.)
+			if deep==2:draw_rect(Rect2(tip.round(),Vector2(1,2)),Color(.78,.92,1.,tint))
+		elif hit>0:
+			splash(at,(u-.74)/.26,hit==2,tint*(1.55 if hit==2 else 1.))
+	if drops<.05:return
+	for r in catchments:
+		var lip=r.position.y+clampf(r.size.y*.23,13.,25.)
+		for j in range(2 if drops<1.4 else 5):
+			var x=r.position.x+r.size.x*[.04,.95,.75,.14,.62][j]
+			var u=fposmod(weather_clock*(1.1+.09*j)+j*.47+r.position.x*.02,1.)
+			var e=Vector2(x,lip).round()
+			draw_rect(Rect2(e-Vector2(2,0),Vector2(5,1)),Color(.75,.87,.91,.28))
+			if u<.74:
+				var fall=(r.end.y+1.-lip)*u*u/.5476
+				var drip=e+Vector2(-u,fall).round()
+				draw_line(drip,drip-Vector2(0,1+roundi(8*u)),Color(.68,.86,.98,.54),1.)
+				draw_rect(Rect2(drip,Vector2(1,2)),Color(.86,.93,1.,.85))
+			else:splash(Vector2(roundi(x)-1,r.end.y+1),(u-.74)/.26,false,.94)
 
 func setup_layer():
 	overlay=ColorRect.new()
@@ -185,23 +270,26 @@ func setup_layer():
 		lights.resize(14)
 		surface.set_shader_parameter("lights",lights)
 	mist=1.0 if g.quiet_night() and not roof else 0.0
-	wet=0.0 if roof else float(level)
+	wet=0.0 if roof else float(g.get_meta("road_moisture",0.0))
 	last_position=g.pos*Vector2(6.88,3.84)
 	update_layer(0.0)
 
 func update_layer(dt):
+	air(dt)
 	weather_clock+=dt
 	if street:weather_detail(dt)
 	var ghost_night=g.quiet_night()
 	var fog=1.0 if not roof else (.46 if g.world.kind in ["hall","store"] else 0.0)
 	mist=move_toward(mist,fog if ghost_night else 0.0,dt*.44)
-	wet=move_toward(wet,float(level) if not roof else 0.0,dt*(.12 if wet>2 or level==3 else .75))
-	var enabled=mist>.001 or wet>.001 or sky>0
+	wet=move_toward(wet,drops if not roof else 0.0,dt*(.082 if wet>=1.35 and level==3 else .17 if wet>2 else .72))
+	if not roof:g.set_meta("road_moisture",wet)
+	elif g.has_meta("road_moisture"):g.set_meta("road_moisture",maxf(0.,g.get_meta("road_moisture")-dt*.04))
+	var enabled=cloud>.001 or mist>.001 or wet>.001 or sky>0
 	if street:
 		light_vehicles()
 		sheet.visible=wet>.001
 		grates.update(weather_clock,wet)
-	overlay.visible=mist>.001 or sky>0.0
+	overlay.visible=cloud>.001 or mist>.001 or sky>0.0
 	var feet=g.pos*Vector2(6.88,3.84)
 	if not enabled:
 		wakes.clear()
@@ -209,6 +297,8 @@ func update_layer(dt):
 		return
 	var mat=overlay.material
 	mat.set_shader_parameter("t",weather_clock)
+	mat.set_shader_parameter("cloud",cloud)
+	mat.set_shader_parameter("sunbreak",sunbreak)
 	mat.set_shader_parameter("flash",sky if g.vigil.prefs.flash else 0.)
 	mat.set_shader_parameter("mist",mist)
 	mat.set_shader_parameter("player",feet)
@@ -260,8 +350,13 @@ func setup(host):
 		rumble.stream=load("res://assets/storm60.wav")
 		rumble.volume_db=-12
 		add_child(rumble)
+	catch_rain()
 	decorate()
 	refresh()
+	if not roof and level>0:
+		var front=g.get_meta("rain_front",Vector2.ZERO)
+		cloud=front.x
+		drops=front.y
 	setup_layer()
 # 30-day months follow the rent cycle. Cumulative odds per six-hour period.
 const WEATHER=[[82,97,100],[88,98,100],[93,99,100],[94,99,100],[68,90,98],[42,73,95],[30,64,89],[27,60,86],[35,68,92],[45,75,95],[61,85,97],[74,92,99]]
@@ -294,11 +389,11 @@ func refresh():
 		strike=0.0
 		thunder=-1.0
 		sky=0.0
-	if level==0:
+	if drops<.02:
 		if rain.playing:rain.stop()
 	elif not rain.playing and g.audio.fx_percent>0:rain.play()
 	var fx=g.audio.fx_percent*.01
-	rain.volume_db=-80.0 if fx<=0 else -30+level*3+linear_to_db(fx)
+	rain.volume_db=-80.0 if fx<=0 else -30+drops*3+linear_to_db(fx*minf(1.,maxf(.01,drops)))
 	rumble.volume_db=-80.0 if fx<=0 else -12+linear_to_db(fx)
 	if fx<=0:
 		rain.stop()
@@ -314,7 +409,7 @@ func _process(dt):
 		refresh()
 		tick=0
 	haunted=maxf(0,haunted-dt)
-	if not roof and level>=2:
+	if not roof and level>=2 and drops>1.:
 		wait-=dt
 		if wait<=0:
 			strike=.47
@@ -353,7 +448,7 @@ func _draw():
 			for x in [287,298]:box(x,147+sin(haunted*3)*2,4,2,"f0da95")
 		return
 	verge()
-	if summer():draw_rect(Rect2(0,0,688,384),Color(1,.63,.19,.065))
+	if summer() and cloud<.07:draw_rect(Rect2(0,0,688,384),Color(1,.63,.19,.065))
 	if street:
 		if h.x.ride>0:
 			box(60,232,30,3,"82d9d4")
@@ -363,8 +458,7 @@ func _draw():
 				var y=63+8*sin(i*.38)
 				draw_line(Vector2(x,y),Vector2(x+15,63+8*sin((i+1)*.38)),Color("#5b493c"),1)
 				draw_colored_polygon(PackedVector2Array([Vector2(x,y),Vector2(x+10,y),Vector2(x+6+sin(i+elapsed*3)*3,y+14)]),Color(["edad4d","b74543","419e9c","fcd378"][i%4]))
-	if level>0:
-		var wind=1.3+sin(weather_clock*.41)*.68
+	if drops>0.:
 		if street and wet>1.5:
 			for lane in lanes:
 				if not lane[0].visible:continue
@@ -377,14 +471,7 @@ func _draw():
 						var age=fposmod(weather_clock*3.7+.618*j,1)
 						var splash=contact+Vector2(side*(age*9-4),-sin(age*PI)*(1+j%4)*movement)
 						draw_rect(Rect2(splash.round(),Vector2(2,1)),Color(.78,.91,1,(1-age)*.54*movement))
-		for i in level*(78 if g.vigil.prefs.low else 148):
-			var depth=i%3
-			var pt=Vector2(fposmod(67*i-weather_clock*(35+i%11)*wind,688),fposmod(213*i+weather_clock*(191+36*depth+i%13),384))
-			var length_px=4.0+depth*2+level
-			draw_line(pt,pt+Vector2(-wind*length_px*.22,length_px),Color(.70,.86,.98,.38+.106*depth),1.1)
-			if i%3==0 and pt.y>179 and pt.y<255:
-				var drop=pt.floor()
-				draw_line(drop-Vector2(1,1),drop+Vector2(1,0),Color(.79,.9,.98,.21))
+		shower()
 		for wake in wakes:
 			var u=(weather_clock-wake[1])/.75
 			for side in [-1,1]:

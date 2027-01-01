@@ -181,7 +181,7 @@ func avenue():
 		"net":
 			w.exits.wing_net=Vector2(344,127)
 			contact(166,270)
-			for x in [95,182,269,419,506,593]:
+			for x in Avenue.PC_X:
 				for y in [136,219]:
 					base(x,y,85,40)
 					base(x,y+22,34,26)

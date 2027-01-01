@@ -1,4 +1,5 @@
 extends "res://scripts/interior_art.gd"
+var stopped=false
 var part=""
 
 static func install(w):
@@ -296,7 +297,7 @@ func desk_fan():
 	oval(198,157,14,14,"1e3841")
 func blades():
 	for i in 4:
-		var t=(phase*TAU/24.*2.25+PI*.5*i)
+		var t=((0 if stopped else phase)*TAU/24.*2.25+PI*.5*i)
 		for d in range(3,13):
 			var a=Vector2.from_angle(t+d*.025)*d
 			var z=1+int(d>5)+int(d>8 and d<12)
@@ -384,22 +385,7 @@ func bench(x,y):
 		trim(a-2,y-20,5,13,"4a5b6a","d1c5a0","343543")
 		trim(a-3,y-23,7,9,WOOD,SUN,"4a2826")
 func waiting(x,y):
-	oval(x,y,14,3,"1b172a50")
-	for d in [0,1]:
-		var u=x+d*11-5
-		trim(u-5,y-17,10,10,"424059","736372","292337")
-		trim(u-4,y-9,8,8,"d89168","f6bc87","8c513e")
-		b(u-3,y-7,6,3,"ffe4ac");b(u-3,y-10,6,1,"685e71")
-		trim(u-5,y-4,10,6,"523535","89664a","221828")
-		b(u-3,y-1,7,1,"bc9971")
-	var blink=phase==15
-	draw_texture_rect_region(Walk.ART,Rect2(x-32,y-57,64,41),Rect2((37 if blink else 32)*64,12*64,64,41))
-	var p=y-26-int(phase>=8 and phase<=16)
-	trim(x-9,p,19,12,"ebdeb5","fff4d2","ae926d")
-	for k in [2,5,7]:b(x-6,p+k,9 if k==2 else 12,1,"8b7771")
-	for d in [-1,1]:
-		var u=x+d*10
-		b(u-1,p+3,3,6,I);frame(u-3,p+4,7,6,"d58a56");b(u-2,p+5,5,2,"ffcb93");b(u-1,p+7,3,1,"efaf79")
+	preload("res://scripts/kumpas.gd").reader(self,Walk,x,y,12,phase)
 func forms():
 	contact(120,306,110,12)
 	for x in [123,212]:

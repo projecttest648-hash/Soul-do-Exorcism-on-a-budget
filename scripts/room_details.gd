@@ -13,6 +13,7 @@ var shade:ColorRect
 var time:=0.
 var frame:=0
 var vents:Array=[]
+var cool=true
 # Wall opposite the existing family item and clear of the window trim.
 const HOME={"rivera":[95,223],"santos":[81,475],"reyes":[73,223],"agbay":[72,475],"flores":[82,475],"marin":[91,223],"navarro":[77,475],"dizon":[94,223],"lim":[73,223]}
 
@@ -76,6 +77,18 @@ func place(w,id:String,item:Array):
 			var bounds:=Rect2(at-Vector2(wide*.5,depth),Vector2(wide,depth+1))
 			w.solids.append(bounds)
 	if w.wild:tile.modulate=Color(.66,.73,.82,.88)
+	if k<40:
+		var shade_tile=Sprite2D.new()
+		shade_tile.texture=Sheet
+		shade_tile.region_enabled=true
+		shade_tile.region_rect=tile.region_rect
+		shade_tile.centered=false
+		shade_tile.offset=tile.offset
+		shade_tile.scale=tile.scale
+		shade_tile.modulate=Color("28172945")
+		shade_tile.position=at+Vector2(1,2)
+		shade_tile.z_index=tile.z_index
+		add_child(shade_tile)
 	add_child(tile)
 	if k==75:vents.append(at)
 
@@ -99,6 +112,7 @@ func _process(delta:float):
 
 func _draw():
 	for vent in vents:
+		if not cool:break
 		for n in [-7,0,7]:
 			var h=fposmod(frame+n,12.)/12.
 			var v=vent+Vector2(n+round(sin(h*3.+n)),1+round(8*h))

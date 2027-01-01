@@ -1,4 +1,5 @@
 extends Node2D
+const Grip=preload("res://scripts/kumpas.gd")
 # Overlay in the source cell's coordinates. Wheels turn with distance, including reverse.
 # Damped travel in road pixels. Drive it from distance, not a repeating wheel angle.
 class Suspension:
@@ -186,22 +187,56 @@ func portrait(x,y,width,height,look,shirt,hero:Texture2D=null,identity:=-1):
 		line(x-width*.12,y+height*.78,x+width*.05,y+height*.88,"ebbb86",2.4)
 
 var hitchhiker:=0.0
+var haunting_age:=0.
+const MASK=[
+ "....hhhhhh....",
+ "...hmmmhmhh...",
+ "..hmnnmhhhah..",
+ ".hhnmhmmhhhhh.",
+ ".hmhhsppshmhh.",
+ ".hhhspppppshh.",
+ ".hhphsppshphh.",
+ "mhphhhpphhhpmm",
+ "mhphwhpphwhphm",
+ "hhpshsssshpshm",
+ "hhsstpppptsshh",
+ "hhhsthpphtshhh",
+ "hhhspphhppshhh",
+ "hhmhhsssshhhmh",
+ "hmaammssmmaamh",
+ "mnaapaaaaapaam"]
+const INK={"h":"081021","m":"122d40","n":"2a555b","s":"599792","p":"bbebc9","w":"fffcd2","t":"389a98","a":"57948a"}
 func haunted_seat(foot:float):
-	# The seat is aligned with the second window of the new, left-facing jeep.
-	if hitchhiker>0:
-		# Draw in the same centered cell coordinates as the other passengers.
-		var seat=Vector2(213-156.75,foot-138+roundi(5*(1-hitchhiker)))
-		var gleam=Color(.32,1,.86,.16*hitchhiker)
-		draw_circle(seat+Vector2(0,18),17,gleam)
-		draw_texture_rect_region(Walk.SHEET,Rect2(seat-Vector2(17,0),Vector2(34,36)),Rect2(79,2,34,36),Color(.61,1,.96,hitchhiker))
-		draw_circle(seat+Vector2(0,19),12,gleam)
+	if hitchhiker<=0.:return
+	var from_glass=Vector2(213-156.75,foot-138)
+	var dip=roundi(10*(1.-hitchhiker))
+	var turn=smoothstep(1.6,2.28,haunting_age)
+	var hold=smoothstep(1.55,1.95,haunting_age)*(1.-smoothstep(2.45,3.,haunting_age))
+	var still=haunting_age>=2.65
+	draw_rect(Rect2(from_glass+Vector2(-14,0),Vector2(28,36)),Color(.04,.13,.19,.9*hitchhiker))
+	for r in MASK.size():
+		var y=roundi(2.25*r)+dip
+		if y>=35:break
+		var shift=roundi((r-10.)*.25*turn)
+		for k in 14:
+			var key=MASK[r][k]
+			if key==".":continue
+			if r==8 and key=="w" and haunting_age>1.92 and haunting_age<2.075:key="h"
+			var col=Color(INK[key])
+			var x=2*k-14+shift
+			if x< -14 or x>12:continue
+			col.a=hitchhiker
+			if still:col.a*=clampf(1.-(1.-hitchhiker)*(1.+.035*r+.18*sin(k*5+r)),0.,1.)
+			if key=="w":
+				x-=roundi(turn)
+				draw_circle(from_glass+Vector2(x+1,y+1),4,Color(.1,1.,.85,.22*col.a))
+			draw_rect(Rect2(from_glass+Vector2(x,y),Vector2(2,mini(3,36-y))),col)
+	if hold>.0:
 		for side in [-1,1]:
-			var eye=seat+Vector2(side*5,18)
-			draw_circle(eye,4,Color(.08,.85,.86,.28*hitchhiker))
-			draw_rect(Rect2(eye-Vector2(2,1),Vector2(4,2)),Color(.78,1,.95,hitchhiker))
-			draw_rect(Rect2(eye+Vector2(0,1),Vector2(1,5)),Color(.23,.83,.86,.71*hitchhiker))
-		for j in 3:draw_rect(Rect2(seat+Vector2(-10+j*3,30),Vector2(2,6)),Color(.64,1,.91,hitchhiker))
-
+			var pos=from_glass+Vector2(9*side-4,35.-roundi(6.*hold))
+			draw_rect(Rect2(pos,Vector2(8,6)),Color(.04,.11,.17,hold))
+			for j in 3:
+				draw_rect(Rect2(pos+Vector2(j*3,1),Vector2(2,3+posmod(j,2))),Color(.69,.9,.75,hold))
 func boarding_pose(foot:Vector2,t:float,jeep:bool):
 	var dir=-1.0 if jeep else 1.0
 	var scale_body=boarding_size.lerp(Vector2.ONE*(1.12 if jeep else 1.34),smoothstep(.32,.91,t))
@@ -235,11 +270,8 @@ func boarding_pose(foot:Vector2,t:float,jeep:bool):
 	var hand=shoulder+Vector2(dir*(5+6*stride),10-14*stride)
 	var rail=295.0 if jeep else 84.0
 	hand.x=lerpf(hand.x,clampf((rail-foot.x)/scale_body.x,-16,16),stride)
-	var elbow=shoulder.lerp(hand,.5)+Vector2(-dir*2,3)
-	draw_polyline(PackedVector2Array([shoulder,elbow,hand]),ink,7)
-	draw_line(shoulder,elbow,passenger_color.lightened(.12),5)
-	draw_line(elbow,hand,Color("#d89d70"),4)
-	draw_circle(hand,2.5,Color("#f4bc83"))
+	var wrist=Grip.arm(self,shoulder,hand,dir,Color("e8aa72"),passenger_color)
+	Grip.palm(self,wrist,dir,Color("e8aa72"),"hold" if stride>.55 else "loose")
 	draw_set_transform(Vector2.ZERO)
 
 func board():
@@ -308,6 +340,12 @@ func _draw():
 	draw_set_transform(Vector2.ZERO)
 	if kind in [2,3]:
 		if kind==3:
+			if get_parent().has_meta("depot"):
+				for slot in [182,213,244]:
+					bar(slot-13,foot-139,27,36,"18263a")
+					bar(slot-12,foot-138,24,16,"243746")
+					line(slot-10,foot-120,slot+5,foot-136,"44576b",2.)
+					bar(slot-12,foot-108,24,5,"854236")
 			if front_seat>=0:portrait(182,foot-135,26,33,front_seat,Color("#ca8043"))
 			if load_count>0:portrait(244,foot-139+2*settle,29,34,passenger_look,passenger_color,passenger_sheet,passenger_id)
 			if hitchhiker>0:haunted_seat(foot)

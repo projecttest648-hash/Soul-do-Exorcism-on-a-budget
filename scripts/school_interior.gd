@@ -187,29 +187,7 @@ func bench(x,y):
 		trim(a-2,y-20,5,13,"4a5b6a","d1c5a0","343543")
 		trim(a-3,y-23,7,9,WOOD,SUN,"4a2826")
 func waiting(x,y):
-	oval(x,y,14,3,"1b172a50")
-	for d in [0,1]:
-		var u=x+d*11-5
-		trim(u-5,y-17,10,10,"424059","736372","292337")
-		trim(u-4,y-9,8,8,"d89168","f6bc87","8c513e")
-		b(u-3,y-7,6,3,"ffe4ac");b(u-3,y-10,6,1,"685e71")
-		trim(u-5,y-4,10,6,"523535","89664a","221828")
-		b(u-3,y-1,7,1,"bc9971")
-	var blink=phase==(guest_id+3)%12
-	draw_texture_rect_region(Walk.ART,Rect2(x-32,y-57,64,41),Rect2((37+4*Walk.MOODS[guest_id] if blink else 32)*64,guest_id*64,64,41))
-	var p=y-26-int(phase>=8 and phase<=16)
-	if guest_id in [14,19]:
-		trim(x-12,p+2,25,12,"855037","df9c60","472929")
-		b(x-11,p+6,23,2,"683531");frame(x-2,p+5,5,5,GOLD)
-		for d in [-1,1]:
-			var q=x+d*10
-			trim(q-3,p,7,6,"c38058","f4ba70","794331")
-		return
-	trim(x-9,p,19,12,"ebdeb5","fff4d2","ae926d")
-	for k in [2,5,7]:b(x-6,p+k,9 if k==2 else 12,1,"8b7771")
-	for d in [-1,1]:
-		var u=x+d*10
-		b(u-1,p+3,3,6,I);frame(u-3,p+4,7,6,"d58a56");b(u-2,p+5,5,2,"ffcb93");b(u-1,p+7,3,1,"efaf79")
+	preload("res://scripts/kumpas.gd").reader(self,Walk,x,y,guest_id,phase)
 func number(x,y,digit,c,s=1):
 	var bits=["0e11131519110e","040c040404040e","0e11010204081f","1e01010e01011e","02060a121f0202","1f10101e01011e","0e10101e11110e","1f010204080808","0e11110e11110e","0e11110f01010e"][digit]
 	for j in 7:

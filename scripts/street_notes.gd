@@ -10,10 +10,9 @@ const STOPS={
 	"301":[204,206,"Sampol ng tubig","Water samples"],
 	"104":[202,222,"Talaan ng klase","Class log"],
 	"wing_cinema":[205,218,"Paandarin ang proyektor","Play the reel"],
-	"net":[493,226,"Gamitin ang PC","Use computer"],
 	"church":[181,151,"Magsindi ng kandila","Light a candle"],
 	"terminal":[485,162,"Talaan ng biyahe","Dispatch board"],
-	"apartment":[459,163,"Kusina at CR","Kitchen and washroom"]}
+	"apartment":[521,164,"Kusina at CR","Kitchen and washroom"]}
 const MANOR=["eresa_hall","eresa_suite","eresa_nursery","eresa_library","eresa_chapel"]
 const INK="162331"
 const GOLD="ffd182"
@@ -85,7 +84,6 @@ func read():
 			close(v)
 		"301":samples()
 		"104":g.info(title,c.t("Unang klase, 7:30. Sa araw ng paglikas, tatlong pangalan ang binura sa talaan. Nasa aklatan ang orihinal.","Class started at 7:30. On evacuation day, three names were crossed out. The original is in the library."),g.close_modal)
-		"net":c.games()
 		"wing_cinema":screening()
 		"terminal":
 			var v=c.h.card(title)

@@ -1,5 +1,6 @@
 extends Node2D
 ## Secondary movement in the player's local pixel space. Does not move their feet.
+const Grip=preload("res://scripts/kumpas.gd")
 var game
 var height=52.
 var time=0.
@@ -17,6 +18,7 @@ func setup(g,h):
 	z_index=5
 
 var in_seat=false
+var acting=false
 var momentum=Vector2.ZERO
 var easing=0.
 var distance=0.
@@ -68,7 +70,7 @@ func travel(step,fast):
 			if sky.level>=2 and not game.vigil.prefs.low:game.mission.sounds.play("drop189",-23,randf_range(.85,1.1))
 func perform(action):
 	motion=action
-	left=3.2 if action=="sit" else .82
+	left=3.2 if action=="sit" else 1.56 if action in ["pay","purchase"] else .96
 	active=true
 	queue_redraw()
 
@@ -124,12 +126,12 @@ func phone_pose():
 	var base=body.position/scale-Vector2(32,game.frame_baseline(1))*ratio
 	var u=smoothstep(0.,1.,phone_lift)
 	var job=game.quest_step>=game.Step.STORE
-	var cuff=36 if job else 37
+	var cuff=35
 	var ink=Color("211b28")
 	var skin=game.ext.skin_color(Color(game.DailyOutfit.COLORS[game.player_role][5]))
 	var shade=skin.darkened(.28)
 	var rim=skin.lerp(Color("c3fffc"),.44)
-	var top=roundi(39.-10.*u)
+	var top=roundi(34.-5.*u)
 	var tap=0
 	if not game.vigil.prefs.low:
 		if typing>0.:tap=[-1,0,1,0][int(typing*16.)%4]
@@ -140,7 +142,7 @@ func phone_pose():
 	var bow=roundi(2.*u*(1.-lift))
 	front_piece(Rect2(0,0,64,27),bow)
 	front_piece(Rect2(0,27,64,cuff-27))
-	front_piece(Rect2(26 if job else 25,cuff,13 if job else 18,46-cuff))
+	front_piece(Rect2(25,cuff,14,46-cuff))
 	front_piece(Rect2(0,46,64,18))
 	# Read downwards. Incoming notifications illuminate the cheeks, not the hair.
 	var eyes=Gear.LIDS[game.player_role][int(job)]
@@ -164,67 +166,34 @@ func phone_pose():
 		var light=u*(1.-lift)*(.85+.15*sin(phone_age*5.))
 		for j in 4:
 			draw_rect(Rect2(25+j,19+j,14-2*j,8-j),Color(.52,.96,1.,.067*light))
-	# Work in mirrored half-poses. The palm remains wrapped around the phone
-	# while the thumb moves on the far (screen) side of the case.
+	# The holding hand drives the case from the reading pose up to the ear.
+	var fingers=[]
+	var slide=Vector2(32,top+7).lerp(Vector2(20,22.5),lift)
+	var breadth=roundi(4.-2.*lift)
 	for s in [-1,1]:
-		draw_set_transform(base+Vector2(32*ratio.x,0),0.,Vector2(ratio.x*s,ratio.y))
-		var elbow=9 if job else 10
-		var bend=roundi(43.-3.*u)
-		if lift>0.:
-			var target=Vector2(11,24) if s<0 else Vector2(elbow,44)
-			var wrist=Vector2(1 if s<0 else 5,top+7).lerp(target,lift).round()
-			var arm=PackedVector2Array([Vector2(elbow,cuff),Vector2(elbow+roundi(lift*2),bend-4*lift),wrist])
-			draw_polyline(arm,ink,6)
-			draw_polyline(arm,shade,4)
-			draw_polyline(arm,skin,3)
-			if s<0:
-				draw_set_transform(base+Vector2(32-wrist.x,wrist.y)*ratio,0.,ratio)
-				var width=roundi(8-4*lift)
-				draw_rect(Rect2(-4,-8,width,14),ink)
-				draw_rect(Rect2(-3,-7,width-2,12),Color("456079"))
-				draw_rect(Rect2(-3,-7,width-2,1),Color("8be2db"))
-				draw_rect(Rect2(-5,-2,6,6),ink)
-				draw_rect(Rect2(-4,-1,4,4),skin)
-				draw_rect(Rect2(-4,1,3,1),shade)
-			continue
-		var grip=top+7
-		for layer in 2:
-			var radius=3-layer
-			var tint=ink if layer==0 else shade
-			draw_rect(Rect2(elbow-radius,cuff-1,2*radius,bend-cuff+radius),tint)
-			for x in range(5,elbow+1):
-				var y=roundi(lerpf(grip,bend,(x-5.)/(elbow-5.)))
-				draw_rect(Rect2(x-1,y-radius,2,2*radius),tint)
-				if layer:draw_rect(Rect2(x-1,y-2,2,3),skin)
-		draw_rect(Rect2(elbow-2,cuff,3,bend-cuff),skin)
-		draw_rect(Rect2(3,grip-3,5,6),ink)
-		draw_rect(Rect2(4,grip-2,4,4),skin)
-		draw_rect(Rect2(4,grip-2,3,1),rim)
-		draw_rect(Rect2(4,grip+2,3,1),shade)
-		var thumb=grip-3-int(tap==s)
-		draw_rect(Rect2(3,thumb-1,4,3),ink)
-		draw_rect(Rect2(4,thumb,2,3),skin)
-		draw_rect(Rect2(4,thumb,1,1),rim)
-		draw_rect(Rect2(5,grip+1,2,1),shade)
-	if lift>0.:
-		draw_set_transform(Vector2.ZERO)
-		return
-	draw_set_transform(base+Vector2(32,top)*ratio,0.,ratio)
-	# Back cover toward the viewer, glass and screen light toward the reader.
-	draw_rect(Rect2(-4,1,8,11),ink)
-	draw_rect(Rect2(-3,0,6,13),ink)
-	draw_rect(Rect2(-3,1,6,11),Color("335069"))
-	draw_rect(Rect2(-3,1,6,1),Color("91f7e6"))
-	draw_rect(Rect2(-3,2,1,9),Color("63829a"))
-	draw_rect(Rect2(2,2,1,10),Color("1e3141"))
-	draw_rect(Rect2(-3,2,3,3),Color("101822"))
-	draw_rect(Rect2(-2,3,1,1),Color("71babf"))
-	draw_rect(Rect2(0,3,1,1),Color("fff0b0"))
-	draw_rect(Rect2(-1,7,2,2),Color("72abaa"))
-	for x in [-4,3]:
-		draw_rect(Rect2(x,6,1,4),skin)
-		draw_rect(Rect2(x,6,1,1),rim)
-		draw_rect(Rect2(x,8,1,1),shade)
+		var base_arm=Vector2(32+9*s,30)
+		var target=Vector2(32+s*5,top+7)
+		target=target.lerp(Vector2(18.,24.) if s<0 else Vector2(42,42),lift)
+		fingers.append(Grip.arm(self,base_arm,target,s,skin,shirt_color(),Vector2(.82*s,1.4)))
+	var x0=roundi(slide.x)-breadth
+	var y0=roundi(slide.y)-7
+	draw_rect(Rect2(x0,y0,2*breadth,14),ink)
+	draw_rect(Rect2(x0+1,y0+1,2*breadth-2,12),Color("335069"))
+	draw_rect(Rect2(x0+1,y0+1,2*breadth-2,1),Color("9aeee2"))
+	draw_rect(Rect2(x0+1,y0+2,1,9),Color("63829a"))
+	if breadth>2:
+		draw_rect(Rect2(x0+1,y0+2,3,5),Color("101822"))
+		for j in [3,5]:draw_rect(Rect2(x0+2,y0+j,1,1),Color("81d4cd"))
+		draw_rect(Rect2(x0+4,y0+3,1,1),Color("fff2b8"))
+		draw_rect(Rect2(x0+3,y0+8,2,2),Color("72abaa"))
+	for idx in 2:
+		var hand=fingers[idx]
+		var s=1 if idx==0 else -1
+		var keep=idx==0 or lift<.22
+		Grip.palm(self,hand,s,skin,"hold" if keep else "loose")
+		if keep:
+			var knuckle=hand+Vector2(s*1.6,-2.-int(tap==-s))
+			draw_rect(Rect2(knuckle,Vector2(1.5,1.5)),rim)
 	draw_set_transform(Vector2.ZERO)
 
 func _process(dt):
@@ -245,7 +214,8 @@ func _process(dt):
 	var tired=state.energy<18
 	fear=state.fear>70
 	var hit=game.world.wild and game.world.wild.watch and game.world.wild.watch.blink>0.
-	if left>0.:left=maxf(0.,left-dt)
+	if motion=="sit" and is_instance_valid(game.counter_life) and game.counter_life.seated>0.:left=1.
+	elif left>0.:left=maxf(0.,left-dt)
 	if not fight:
 		easing=maxf(0.,easing-dt)
 		momentum=momentum.move_toward(Vector2.ZERO,dt*3.3)
@@ -253,17 +223,21 @@ func _process(dt):
 		game.avatar.rotation=.058*momentum.x+.055*heading.x*sin(pivot*PI/.17)+avoid*.11*recoil
 		splash=maxf(0.,splash-dt)
 		wet=maxf(0.,wet-dt)
-	var sitting=motion=="sit" and left>0 and coast<=0. and phone_lift==0.
+	var leaving=is_instance_valid(game.counter_life) and game.counter_life.rising>0.
+	var sitting=((motion=="sit" and left>0) or leaving) and coast<=0. and phone_lift==0.
 	var riding=game.expansion.community.rolling or sitting
-	var should=riding or steps_left>0 or coast>0 or pivot>0 or startled>0 or phone_lift>0. or tired or fear or left>0 or hit or wet>0 or splash>0 or easing>0 or momentum.length_squared()>.002
+	var should=riding or holding_purchase() or steps_left>0 or coast>0 or pivot>0 or startled>0 or phone_lift>0. or tired or fear or left>0 or hit or wet>0 or splash>0 or easing>0 or momentum.length_squared()>.002
 	if active or should:
 		active=should
 		pant=tired
 		if not fight:
 			breath=sin(time*8.) if tired else 0.
 			game.avatar.position=Vector2(roundf(sin(time*36.)*2) if hit else 0.,roundf(1.+breath*2.) if tired else 0.)
-			if in_seat and not riding:game.avatar.self_modulate.a=1.
+			var was_hidden=in_seat or acting
 			in_seat=riding
+			acting=active_pose()
+			if was_hidden and not riding and not acting:game.avatar.self_modulate.a=1.
+			if acting:game.avatar.self_modulate.a=0.
 			if riding:
 				game.avatar.frame=game.HumanWalk.pose(game.facing,0.,false)
 				game.avatar.self_modulate.a=0.
@@ -290,15 +264,15 @@ func _process(dt):
 func _draw():
 	if not game or not active:return
 	var side=-1 if game.facing==1 else 1
-	if in_seat and phone_lift==0.:draw_chair(side)
-	if in_seat and motion=="sit":return
-	if left>0 and motion=="pay":
-		var palm=Vector2(side*(8+roundf(10*sin(left*3.8))),-17-roundf(7*sin(left*3.8)))
-		draw_line(Vector2(side*6,-19),palm,Color("362634"),6)
-		draw_line(Vector2(side*6,-19),palm,game.ext.skin_color(Color(game.DailyOutfit.COLORS[game.player_role][5])),4)
-		draw_rect(Rect2(palm-Vector2(5,6),Vector2(12,8)),Color("202a33"))
-		draw_rect(Rect2(palm-Vector2(4,5),Vector2(10,6)),Color("89cfa7"))
-		draw_circle(palm+Vector2(1,-2),2,Color("367267"))
+	if phone_lift>0.:
+		phone_pose()
+		return
+	if in_seat:
+		if game.expansion.community.rolling:draw_chair(side)
+		else:desk_pose()
+		return
+	if acting:
+		upper(motion)
 		return
 	if wet>0 and phone_lift==0.:
 		var sheen=Color(.58,.82,.94,.58*minf(wet,1.))
@@ -324,9 +298,6 @@ func _draw():
 			draw_rect(Rect2(pos,Vector2(1,5)),Color(1,.85,.45,left))
 			draw_rect(Rect2(pos+Vector2(-2,2),Vector2(5,1)),Color(1,.85,.45,left))
 		return
-	if phone_lift>0.:
-		phone_pose()
-		return
 	if fear and game.facing==0:
 		for i in [-1,1]:
 			draw_line(Vector2(7*i,-33),Vector2(3*i,-35),Color("482836"),1.)
@@ -336,68 +307,213 @@ func _draw():
 			var u=fposmod(time*.98+j*.51,1.)
 			if fear:draw_rect(Rect2(12*side,-42+14*u,2,4),Color(.64,.88,.98,1.-u))
 			if pant:draw_circle(Vector2(side*(11+11*u),-32-u*10),2.+u,Color(.81,.93,.97,(1.-u)*.55))
-	if left<=0:return
-	var u=sin(left*PI/.82)
-	var eating=motion in ["sip","eat"]
-	var ink=Color("221a26")
-	var hand=game.ext.skin_color(Color("e9b179"))
-	# Bend the elbow towards the face. Position the hand and prop from the same wrist.
-	var wrist=Vector2(13,-17-roundf(11*u))
-	if eating:wrist=Vector2(14-roundf(9*u),-17-roundf(10*u))
-	elif motion=="clue":wrist=Vector2(12+roundf(4*u),-9-roundf(15*u))
-	draw_set_transform(Vector2.ZERO,0,Vector2(side,1))
-	var arm=PackedVector2Array([Vector2(8,-20),Vector2(11,-16-roundf(4*u)),wrist])
-	draw_polyline(arm,ink,5)
-	draw_polyline(arm,hand,3)
-	draw_set_transform(Vector2(wrist.x*side,wrist.y),0,Vector2(side,1))
-	if motion=="talk":return
-	if motion in ["sip","eat","cell"]:
-		if motion=="sip":
-			draw_set_transform(Vector2(wrist.x*side,wrist.y),-.42*u*side,Vector2(side,1))
-			draw_rect(Rect2(1,-4,5,6),ink)
-			draw_rect(Rect2(2,-3,3,4),Color("9fdada"),false,1)
-			draw_rect(Rect2(-5,-6,8,10),ink)
-			draw_rect(Rect2(-4,-5,6,8),Color("93cbd1"))
-			draw_rect(Rect2(-4,-5,6,1),Color("56392b"))
-			draw_rect(Rect2(-4,-4,2,6),Color("e5f7e8"))
-		elif motion=="eat":
-			draw_rect(Rect2(-5,-5,8,8),Color("6e3828"))
-			draw_rect(Rect2(-6,-3,10,4),Color("74381e"))
-			draw_rect(Rect2(-5,-3,8,4),Color("ce733c"))
-			draw_rect(Rect2(-4,-4,6,4),Color("f2b753"))
-			for i in 3:draw_rect(Rect2(-4+2*i,-4,1,2),Color("ffe89e"))
-		else:
-			draw_rect(Rect2(-2,-10,7,13),Color("183444"))
-			draw_rect(Rect2(-1,-8,5,8),Color("80e9bc"))
-			draw_rect(Rect2(0,-12,3,2),Color("d3b775"))
-		draw_rect(Rect2(-2,0,5,5),ink)
-		draw_rect(Rect2(-1,0,4,3),hand)
-		return
-	if motion=="lamp":
-		draw_rect(Rect2(-2,-3,8,6),ink)
-		draw_rect(Rect2(-1,-2,7,3),Color("38676a"))
-		draw_rect(Rect2(2,-3,2,1),Color("e8b75f"))
-		draw_rect(Rect2(5,-5,5,10),ink)
-		draw_rect(Rect2(6,-4,3,8),Color("93aca4"))
-		draw_rect(Rect2(9,-3,2,6),Color("ffe8a6"))
-		draw_colored_polygon(PackedVector2Array([Vector2(11,-3),Vector2(33,-10),Vector2(33,10),Vector2(11,3)]),Color(1.,.86,.49,.19*u))
-		draw_rect(Rect2(-2,0,5,4),hand)
-		return
-	var paper=motion=="clue"
-	draw_rect(Rect2(0,-7,11,13),Color("101b28"))
-	draw_rect(Rect2(1,-6,9,11),Color("ffe2aa") if paper else Color("375660"))
-	if paper:
-		for row in 3:draw_rect(Rect2(2,-4+2*row,6,1),Color("956141"))
-		draw_circle(Vector2(7,2),1.5,Color("b65135"))
-	elif motion=="radio":
-		draw_rect(Rect2(1,-14,2,9),Color("131723"))
-		for row in 3:draw_rect(Rect2(3,-2+row*2,5,1),Color("78c8ba"))
+	return
+
+# All points are relative to the character's feet in local pixel units.
+func segments(points,col,width):
+	for i in range(1,points.size()):
+		draw_line(points[i-1],points[i],col,width)
+		draw_circle(points[i-1],width*.5,col)
+func sprite_part(frame,x,y,w,h,at,ratio):
+	var uv=Vector2((frame%4)*64,floori(frame/4.)*64)
+	draw_texture_rect_region(game.avatar.texture,Rect2(at+Vector2(x,y)*ratio,Vector2(w,h)*ratio),Rect2(uv+Vector2(x,y),Vector2(w,h)))
+func skin_tone():
+	return game.ext.skin_color(Color(game.DailyOutfit.COLORS[game.player_role][5]))
+func shirt_color():
+	return Color(game.DailyOutfit.COLORS[game.player_role][0])
+func holding_purchase():
+	if motion!="purchase" or not is_instance_valid(game.counter_life):return false
+	var age=game.counter_life.tick-game.counter_life.paid_at
+	return age>=0. and age<6.
+func active_pose():
+	return (left>0. or holding_purchase()) and motion in ["sip","drink","eat","cell","pay","purchase","talk","clue","lamp","radio","camera"] and phone_lift<=0. and not in_seat and coast<=0.
+func upper(action):
+	var paying=action in ["pay","purchase"]
+	var t=clampf(1.-left/(1.56 if paying else .96),0.,1.)
+	var u=smoothstep(0.,.39,t)*(1.-smoothstep(.62,.99,t))
+	if paying:u=smoothstep(.05,.28,t)*(1.-smoothstep(.64,.96,t))
+	var drinking=action in ["sip","drink","eat"]
+	var row=0 if drinking or action in ["camera","cell","radio","lamp","clue"] else game.facing
+	var body=game.avatar
+	var frame=game.HumanWalk.pose(row,0.,false)
+	var ratio=body.scale/scale
+	var lean=Vector2.ZERO
+	var start=-Vector2(32,game.frame_baseline(frame))*ratio+lean
+	var col=skin_tone()
+	var ink=Color("241e2a")
+	var side=-1 if row==1 else 1
+	var profile=row in [1,2]
+	var two=action in ["clue","camera"]
+	var cloth=shirt_color()
+	sprite_part(frame,0,0,64,35,start,ratio)
+	if profile:
+		sprite_part(frame,0,35,25,11,start,ratio)
+		sprite_part(frame,38,35,26,11,start,ratio)
+		draw_rect(Rect2(-5,-24,10,12),ink)
+		draw_rect(Rect2(-4,-23,8,10),cloth.darkened(.16))
 	else:
-		draw_circle(Vector2(6,0),4,Color("131723"))
-		draw_circle(Vector2(6,0),2,Color("fcce73") if motion=="lamp" else Color("9ee2ef"))
-		if u>.8 and game.vigil.prefs.flash:
-			for j in 5:draw_circle(Vector2(6,0),5+3*j,Color(.8,.97,1.,.09))
-	draw_rect(Rect2(-1,1,4,4),hand)
+		sprite_part(frame,25,35,14,11,start,ratio)
+	sprite_part(frame,0,46,64,18,start-lean,ratio)
+	var hands=[]
+	for s in [-1,1]:
+		if profile and s!=side:continue
+		var base=Vector2(s*8.5 if not profile else 0.,start.y+30.*ratio.y)
+		var rest_at=Vector2(s*(9.7 if not profile else 0.),-15.)
+		if two:rest_at=Vector2(s*6.6,-16.5)
+		var target=Vector2(17*s,-24)
+		if row==3:target=Vector2(15*s,-31.)
+		if profile:target=Vector2(s*11.5,-24.5)
+		if drinking:target=Vector2(5.5,-27.5)
+		if action in ["radio","lamp","cell"]:target=Vector2(6,-23.)
+		if two:target=Vector2(s*6.6,-25.)
+		var a=u if s==side or two else 0.
+		var end=rest_at.lerp(target,a)
+		end.y-=sin(a*PI)*1.1
+		if paying and s==side:
+			end+=Vector2(1.2*s,2.)*smoothstep(.33,.43,t)*(1.-smoothstep(.45,.57,t))
+		var hand=Grip.arm(self,base,end,s,col,cloth,Vector2(s*(.18 if profile else .92),1.4))
+		hands.append(hand)
+		if not two and s!=side:Grip.palm(self,hand,s,col,"loose")
+	var wrist=hands[-1]
+	if action=="talk":
+		Grip.palm(self,wrist,side,col,"open" if u>.47 else "loose")
+		return
+	if paying:
+		var style="cash"
+		if t<.36:Grip.bill(self,wrist,side)
+		elif t<.47:style="open"
+		elif t<.73:
+			Grip.coin(self,wrist+Vector2(2*side,-2.5))
+			style="lap"
+		else:
+			style="handle"
+			if holding_purchase():
+				Grip.bag(self,wrist)
+		Grip.palm(self,wrist,side,col,style)
+		return
+	if two:
+		var center=(hands[0]+hands[1])*.5
+		var w=7.4
+		draw_rect(Rect2(center-Vector2(w,6),Vector2(w*2.,10)),ink)
+		if action=="clue":
+			draw_rect(Rect2(center-Vector2(w-1,5),Vector2(2*w-2.,8)),Color("ffdda3"))
+			for j in 3:draw_rect(Rect2(center+Vector2(-4,-4+2*j),Vector2(7-j,1)),Color("895542"))
+		else:
+			draw_rect(Rect2(center-Vector2(w-1.,5),Vector2(2*w-2.,7)),Color("48586a"))
+			draw_circle(center-Vector2(0,1),4,ink)
+			draw_circle(center-Vector2(0,1),2,Color("73aebd"))
+			draw_rect(Rect2(center+Vector2(4,-4),Vector2(2,1)),Color("f2cc79"))
+		for i in 2:Grip.palm(self,hands[i],1 if i==0 else -1,col,"hold")
+		return
+	draw_set_transform(wrist,(-.46*u if drinking else 0.),Vector2(side,1))
+	if action in ["drink","sip","eat","cell"]:
+		if action=="eat":
+			draw_circle(Vector2(-2,-3),5,Color("6e3828"))
+			draw_circle(Vector2(-2,-3),4,Color("de8a42"))
+			draw_rect(Rect2(-4,-5,5,2),Color("fdcd78"))
+		else:
+			draw_rect(Rect2(-6,-7,9,11),ink)
+			draw_rect(Rect2(-5,-6,7,9),Color("83b8c5" if action!="cell" else "6de3a2"))
+			draw_rect(Rect2(-4,-5,2,7),Color("d6faff"))
+			draw_rect(Rect2(-5,-6,7,1),Color("51627a"))
+			if action=="cell":draw_rect(Rect2(-3,-9,3,2),ink)
+	else:
+		draw_rect(Rect2(-4,-8,8,12),ink)
+		draw_rect(Rect2(-3,-7,6,10),Color("4a6567"))
+		if action=="lamp":draw_rect(Rect2(-4,-8,8,3),Color("ffdf90"))
+		else:
+			draw_rect(Rect2(-3,-13,1,6),ink)
+			draw_rect(Rect2(-2,-6,4,3),Color("79f0c2"))
+	draw_set_transform(Vector2.ZERO)
+	Grip.palm(self,wrist,1,col,"hold")
+func desk_pose():
+	var q=game.counter_life
+	var stool=q.seated<=0. and q.rising<=0.
+	var study=not stool and game.facing==3
+	var typing_keys=study and game.world.kind=="302"
+	var frame=game.HumanWalk.pose(0 if stool else game.facing,0.,false)
+	var blend=1. if stool else (smoothstep(.015,.32,q.seated) if q.seated>0. else smoothstep(.0,.2,q.rising))
+	if study:draw_set_transform(Vector2(0,roundf(-5*blend)),0.)
+	var ratio=game.avatar.scale/scale
+	var floor_y=game.frame_baseline(frame)
+	var lean=roundf((12. if typing_keys else 6.)*blend) if study else 0.
+	var yy=-floor_y*ratio.y+roundf(6.*blend)-lean
+	var pos=Vector2(-32*ratio.x,yy)
+	var cloth=shirt_color()
+	var ink=Color("231a28")
+	var leg_color=Color(game.DailyOutfit.COLORS[game.player_role][3])
+	var skin=skin_tone()
+	if stool:
+		draw_rect(Rect2(-13,-12,26,4),Color("ad704f"))
+		for x in [-11,9]:draw_rect(Rect2(x,-8,3,9),Color("654534"))
+	var beat=q.seated if q.seated>0. else 0.
+	var writing=study and not typing_keys
+	var a=clampf(beat-.4,0.,1000.)
+	var stroke=fposmod(a,1.22)
+	var line=posmod(int(a/1.22),3)
+	var travel=smoothstep(0.,.82,stroke)*(1.-smoothstep(.91,1.21,stroke))
+	if study and blend>.2:
+		if writing:
+			# Slide the paper to the reader's edge instead of reaching to the back of the table.
+			var page=Vector2(6,-42)
+			draw_rect(Rect2(page+Vector2(-1,-1),Vector2(16,13)),Color("693f29"))
+			draw_rect(Rect2(page,Vector2(15,11)),Color("fae1a7"))
+			draw_rect(Rect2(page+Vector2(2,1),Vector2(1,9)),Color("dc9067"))
+			for n in 3:
+				draw_rect(Rect2(page+Vector2(4,2+2*n),Vector2(9,1)),Color("c3ad8f"))
+				var done=8 if line>n else int(8*smoothstep(0.,.85,stroke)) if n==line else 0
+				draw_rect(Rect2(page+Vector2(4,2+2*n),Vector2(done,1)),Color("5a5151"))
+		else:
+			draw_rect(Rect2(-19,-44,26,6),Color("201c22"))
+			for k in 10:
+				for j in 2:draw_rect(Rect2(-18+2*k,-43+2*j,1,1),Color("85acb8"))
+			draw_rect(Rect2(-9,-40,7,1),Color("d5ddd4"))
+			draw_rect(Rect2(8,-45,12,8),Color("383644"))
+			draw_circle(Vector2(14,-41),3.,Color("17202b"))
+	for s in [-1,1]:
+		var knee=Vector2(s*lerpf(4.,8.,blend),-10.-(7.*blend if study else 0.)).round()
+		var shoe=knee+Vector2(s,8 if study else 7)
+		var leg=PackedVector2Array([Vector2(s*4,-14),knee,shoe])
+		segments(leg,ink,8.5)
+		segments(leg,leg_color,6.)
+		draw_rect(Rect2(shoe-Vector2(4,2),Vector2(9,5)),ink)
+		draw_rect(Rect2(shoe-Vector2(3,1),Vector2(7,2)),Color("8e6746"))
+		if not study:draw_rect(Rect2(shoe-Vector2(2,6),Vector2(5,4)),skin)
+	if study:
+		draw_rect(Rect2(-8,-24,16,14),ink)
+		draw_rect(Rect2(-7,-23,14,12),cloth.darkened(.17))
+		draw_line(Vector2(-3,-23),Vector2(-7,-17),Color("50312b"),2)
+	sprite_part(frame,0,0,64,35,pos,ratio)
+	sprite_part(frame,25,35,14,8,pos,ratio)
+	for s in [-1,1]:
+		var shoulder=Vector2(s*8.5,yy+30*ratio.y)
+		var target=Vector2(5*s,-11.5)
+		var style="lap"
+		var tap=sin(beat*13.+s*1.1)
+		if typing_keys:
+			target=Vector2(-14+sin(beat*4.) if s<0 else 14+sin(beat*3.),-39.+(.5*tap if s<0 else sin(beat*3.5)))
+			style=("keys" if tap<.4 else "tap") if s<0 else "mouse"
+		elif writing:
+			target=Vector2(12+3*travel,-31.+line*.65+sin(beat*33.)*.39) if s>0 else Vector2(-13,-30)
+			style="pen" if s>0 else "keys"
+		var hand=Grip.arm(self,shoulder,Vector2(s*9.5,shoulder.y+10.).lerp(target,blend),s,skin,cloth,Vector2(s,1.3))
+		if writing and s==1 and blend>.88:
+			var tip=Vector2(11.+travel*6.,-39.5+line*2.+sin(beat*33.)*.46)
+			var butt=hand+(hand-tip).normalized()*4.
+			draw_line(tip,butt,ink,2.35)
+			draw_line(tip.lerp(butt,.17),butt,Color("ffc555"),1.2)
+			draw_line(butt.lerp(tip,.17),butt,Color("d47961"),1.1)
+		Grip.palm(self,hand,s,skin,style if blend>.51 else "loose")
+	if study and blend>.28:
+		# Backrest hides the hips; shoes stay tucked beneath the desk.
+		draw_rect(Rect2(-14,-16,28,9),ink)
+		draw_rect(Rect2(-13,-15,26,7),Color("22596c" if typing_keys else "84412f"))
+		draw_rect(Rect2(-13,-15,26,2),Color("d59059"))
+		draw_rect(Rect2(-13,-9,26,1),Color("572c25"))
+		for s in [-1,1]:
+			draw_rect(Rect2(s*10,-12,2,2),Color("efb56c"))
+			draw_rect(Rect2(s*10-1,-7,4,7),ink)
+			draw_rect(Rect2(s*10,-7,2,6),Color("9e5c3b"))
 
 func draw_chair(side):
 	var rim=Color("1f2838")
@@ -414,24 +530,9 @@ func draw_chair(side):
 	if game.facing==3:draw_rect(Rect2(-10,-29,20,19),Color("346576"))
 	if lateral:
 		var leg=PackedVector2Array([Vector2(0,-14),Vector2(10*side,-12),Vector2(10*side,-6)])
-		draw_polyline(leg,rim,8.)
-		draw_polyline(leg,Color("496785"),5.)
+		segments(leg,rim,8.)
+		segments(leg,Color("496785"),5.)
 		draw_rect(Rect2(11*side-4,-8,9,4),rim)
-	if not game.expansion.community.rolling:
-		if is_instance_valid(game.counter_life) and game.counter_life.seated>0.:
-			for j in [-1,1]:
-				var start=Vector2(j*4,-13)
-				var bend=Vector2(j*6,-9)
-				var ankle=Vector2(j*6,-3)
-				var leg=PackedVector2Array([start,bend,ankle])
-				draw_polyline(leg,rim,9.)
-				draw_polyline(leg,Color("58687e"),6.)
-				draw_rect(Rect2(ankle-Vector2(4,1),Vector2(9,4)),rim)
-				draw_rect(Rect2(ankle-Vector2(3,1),Vector2(7,2)),Color("c58959"))
-			return
-		draw_rect(Rect2(-13,-12,26,4),Color("ad704f"))
-		for x in [-11,9]:draw_rect(Rect2(x,-8,3,9),Color("654534"))
-		return
 	for edge in [-1,1]:
 		var k=Vector2(edge*12,-10)
 		if lateral:

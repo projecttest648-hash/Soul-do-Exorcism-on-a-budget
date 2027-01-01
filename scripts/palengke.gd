@@ -81,7 +81,8 @@ func trade(id,i,buy):
 		h.g.kit.category=0
 		h.g.kit.bag_page=0
 		h.g.kit.chosen=key
-	if is_instance_valid(h.g.gesture):h.g.gesture.perform("pay")
+		if is_instance_valid(h.g.counter_life):h.g.counter_life.purchase()
+	elif is_instance_valid(h.g.gesture):h.g.gesture.perform("pay")
 	h.g.life.save()
 	shop(id)
 func action(id):

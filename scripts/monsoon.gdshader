@@ -1,6 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 uniform float t;
+uniform float cloud;
+uniform float sunbreak;
 uniform float mist;
 uniform float flash;
 uniform bool outdoors;
@@ -27,5 +29,21 @@ void fragment(){
   opacity=haze*mix(.4,1.,smoothstep(5.,70.,length(p-player)));
  }
  float flare=outdoors?flash*(1.0-.55*UV.y):0.0;
- COLOR=vec4(mix(vec3(.56,.715,.705),vec3(.78,.89,1.),min(1.,flare*8.)),opacity+flare);
+ vec3 color=mix(vec3(.56,.715,.705),vec3(.78,.89,1.),min(1.,flare*8.));
+ float alpha=opacity+flare;
+ if(outdoors && cloud>.001){
+  vec2 uv=(p+vec2(34.*t,12.*t))*vec2(.0051,.009);
+  float mass=noise(uv)*.61+noise(uv*1.96)*.26+noise(uv*4.02)*.13;
+  float edge=smoothstep(-.15,.38,cloud*1.62+mass*.41-.23-UV.x*.83-UV.y*.18);
+  float shadow=edge*cloud*(.25+.34*mass);
+  vec3 tint=vec3(.033,.095,.209);
+  vec3 rgb=mix(tint*shadow,color,alpha);
+  alpha=shadow+(1.-shadow)*alpha;
+  float shaft=UV.x+.44*UV.y-.033*t;
+  float light=sunbreak*(.045+.11*smoothstep(.46,.84,noise(vec2(shaft*6.,1.6))))*(1.-.4*UV.y);
+  rgb=mix(rgb,vec3(1.,.81,.46),light);
+  alpha+=light*(1.-alpha);
+  color=rgb/max(.00001,alpha);
+ }
+ COLOR=vec4(color,alpha);
 }

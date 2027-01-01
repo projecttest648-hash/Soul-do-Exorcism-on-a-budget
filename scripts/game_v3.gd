@@ -806,6 +806,7 @@ func update_sprite(moving: bool) -> void:
 		world.passage.follow(actor,pos*Townsfolk.ROOM_SIZE,night_material)
 	tag.visible = actor.position.y+tag.position.y>=74.0 and not (is_instance_valid(modal) and modal.name=="EresaHunt")
 	if tag.visible and is_instance_valid(counter_life) and counter_life.aim.is_finite() and counter_life.aim.distance_to(actor.position*.5+Vector2(0,-world.adult_height()-10))<37.:tag.hide()
+	if is_instance_valid(counter_life) and counter_life.kind in ["ice","fan","lamp","air","drink","bread","pc"]:tag.hide()
 	if tag.visible and is_instance_valid(indoor_residents):
 		var tag_box:=Rect2(actor.position+tag.position,tag.size)
 		var h:float=world.adult_height()*2.0
@@ -870,6 +871,7 @@ func _process(delta: float) -> void:
 	if world.unit:world.unit.tick(delta)
 	var walking := false
 	if direction != Vector2.ZERO:
+		if is_instance_valid(counter_life) and counter_life.seated>0.:counter_life.stand()
 		if quest_drawer.visible: toggle_quest_drawer()
 		facing = HumanWalk.direction_row(direction)
 		var pace:float=1.04 if expansion.community.rolling else life.speed(running,hurry)*ext.pace()

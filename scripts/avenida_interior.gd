@@ -1,4 +1,5 @@
 extends "res://scripts/school_interior.gd"
+const Grip=preload("res://scripts/kumpas.gd")
 const MOVIE=preload("res://scripts/ligaya_reel.gd")
 const SHADE=preload("res://scripts/avenida_enamel.gdshader")
 const BLUE="15283c"
@@ -7,11 +8,23 @@ const CYAN="67e2de"
 const PINK="fa95b6"
 const WINE="792d41"
 const THEMES=["a33e46","1e7475","3a558b","823f75"]
+const PC_X=[95,182,269,419,506,593]
+# -2 maintenance, -1 free, otherwise the identity of the person sitting.
+const USERS=[14,-1,12,5,-1,17,-2,11,-1,23,8,-1]
+var row_index:=-1
+var shadow_frame:=0.
+var strokes:=0.
+var fallen:=false
+var station_session:=-1
+var terminal_sprite
+var terminal_skin:Color
+var terminal_shirt:Color
+var surge_age:=-1.
 var front:=false
 var film
 var mood
 func _ready():
-	if front:return
+	if front or row_index>=0:return
 	mood=ColorRect.new()
 	mood.size=Vector2(688,384)
 	mood.z_index=490
@@ -31,10 +44,27 @@ static func configure(w,id):
 		a.film.position=Vector2(222,55)
 		a.film.number=a.key
 		a.add_child(a.film)
+	if id=="net":
+		for j in 2:
+			var row=new()
+			row.room_id=id
+			row.row_index=j
+			row.z_index=157+j*83
+			w.add_child(row)
 	if id=="terminal":
 		for x in [163,525]:
 			var jeep=w.object(w.STREET_PROPS,3,Vector2(x,184),Vector2(182,118))
-			jeep.z_index=-3
+			var portal=Control.new()
+			portal.name="WestPortal" if x==163 else "EastPortal"
+			portal.z_index=-3
+			portal.position=Vector2(72 if x==163 else 414,86)
+			portal.size=Vector2(202,121)
+			portal.mouse_filter=Control.MOUSE_FILTER_IGNORE
+			portal.clip_contents=true
+			w.add_child(portal)
+			jeep.reparent(portal)
+			jeep.z_index=0
+			jeep.set_meta("depot",true)
 			jeep.name="WestBay" if x==163 else "EastBay"
 			if x>300:
 				jeep.flip_h=true
@@ -51,6 +81,12 @@ static func configure(w,id):
 	return [a]
 
 func _draw():
+	if row_index>=0:
+		rng.seed=211+row_index
+		for i in 6:
+			var slot=row_index*6+i
+			station_pc(PC_X[i],136+row_index*83,slot+1,99 if station_session==slot else USERS[slot])
+		return
 	if front:
 		rng.seed=1987
 		cashier_desk()
@@ -139,10 +175,38 @@ func backchair(x,y,accent,person=-1):
 	trim(x-2,y-15,6,11,"4a5667","96a0b0","172133")
 	trim(x-14,y-15,29,6,"252536","676576",INK2)
 	if person>=0:
-		draw_texture_rect_region(Walk.ART,Rect2(x-32,y-55,64,40),Rect2(35*64,person*64,64,40))
-		for s in [-1,1]:
-			trim(x+s*12-3,y-40,6,10,"242637","8496aa",INK2)
-			b(x+s*12-1,y-38,2,5,accent)
+		var hero=person==99
+		var art=terminal_sprite if hero else Walk.ART
+		var uv=Vector2(64,192) if hero else Vector2(35*64,person*64)
+		var delay=.07+.00042*absf(506-x)+row_index*.075
+		var turn=smoothstep(delay,delay+.45,shadow_frame)
+		var jump=roundi(5.*sin(PI*turn))
+		var facing=2 if x<506 else 1 if x>506 else 3
+		var direction=signi(506-x)
+		var swivel=turn>=.48
+		var shift=roundi(3*turn*direction)
+		var skin=terminal_skin if hero else Color(Walk.SKIN[person])
+		var shirt=terminal_shirt if hero else Color(Walk.SHIRTS[person])
+		var beat=strokes+person*1.3+x
+		var neck=y-59-jump+roundf(2.*turn)
+		draw_texture_rect_region(art,Rect2(x-32,neck+25,64,13),Rect2(uv+Vector2(0,25),Vector2(64,13)))
+		for side in [-1,1]:
+			var pulse=sin(beat*10.)
+			var key=side<0
+			var tip=Vector2(x-15+sin(beat*4.)*.95 if key else x+17.5+sin(beat*3.)*1.1,y-40.8+(pulse*.65 if key else cos(beat*3.)))
+			tip=tip.lerp(Vector2(x+side*13+shift,neck+22),turn)
+			var shoulder=Vector2(x+9*side,neck+29)
+			var wrist=Grip.arm(self,shoulder,tip,side,skin,shirt,Vector2(side,1.))
+			var pose=("keys" if pulse<.35 else "tap") if key else "mouse"
+			Grip.palm(self,wrist,side,skin,"open" if turn>.4 else pose)
+		var head=uv+(Vector2(0,(facing-3)*64) if hero else Vector2((facing-3)*64,0)) if swivel else uv
+		draw_texture_rect_region(art,Rect2(x-32+shift,neck,64,27),Rect2(head,Vector2(64,27)))
+		for side in [-1,1]:
+			if swivel and direction!=0 and side==direction:continue
+			var ear=x+shift+side*(6 if swivel and direction!=0 else 12)
+			trim(ear-3,neck+14,7,10,"242637","8496aa",INK2)
+			b(ear-1,neck+16,2,5,accent)
+	y+=5 if person>=0 else 0
 	trim(x-13,y-29,27,19,"252a3a","7f8797",INK2)
 	for s in [-1,1]:
 		b(x+s*10-1,y-27,3,15,accent)
@@ -182,12 +246,60 @@ func station_pc(x,y,idx,guest=-1):
 			b(x-12,y-54+j*4,8+posmod(idx+j*11,18),1,accent)
 		if t<6:b(x+11,y-42,2,2,"def4e4")
 	bloom(x,y-48,25,17,accent,.10 if not night else .24)
-	trim(x-15,y-29,30,8,"172335","556476",INK2)
-	for j in 9:
-		b(x-13+j*3,y-27,2,1,accent);b(x-13+j*3,y-25,2,1,"cccee5")
-	oval(x+21,y-24,3,4,"12172b");b(x+21,y-26,1,3,accent)
+	trim(x-24,y-29,39,8,"172335","556476",INK2)
+	for j in 12:
+		b(x-22+j*3,y-27,2,1,accent);b(x-22+j*3,y-25,2,1,"cccee5")
+	var mouse_x=x+21 if guest<0 else x+18
+	oval(mouse_x,y-24,3,4,"12172b")
+	b(mouse_x,y-26,1,3,accent)
 	frame(x-39,y-13,17,10,BLUE);numerals(x-36,y-12,"%02d"%idx,"ffe7a9")
-	backchair(x,y+19,accent,guest)
+	backchair(x+(roundi(12*shadow_frame) if idx==5 and guest==-1 else 0),y+19,accent,guest)
+	var lamp_color="ffae63" if guest>=0 else "72f5b8" if guest==-1 else "ec716c"
+	trim(x-39,y-19,17,6,"132233","5c7484",INK2)
+	for k in range(1 if guest==-2 else 2 if guest>=0 else 3):
+		b(x-36+4*k,y-17,3,2,lamp_color)
+	if guest==-2:
+		b(x-19,y-57,39,19,"1c2433")
+		for j in 8:
+			b(x-4+j,y-52+j,2,2,lamp_color)
+			b(x-4+j,y-45-j,2,2,lamp_color)
+	if guest==-1:
+		b(x-1,y-50,2,5,"77eeb6");b(x-3,y-47,6,1,"77eeb6")
+	if idx==5:
+		var slip=1. if fallen else smoothstep(.04,.72,shadow_frame)
+		var cup=Vector2(x+23+roundi(slip*10.),y-30+roundi(slip*slip*44.))
+		oval(cup.x,y+14,5,2,"12172b65")
+		draw_set_transform(cup,slip*PI*.5)
+		trim(-3,-7,7,10,"c15c4b","ffd276","492834")
+		b(-2,-3,5,3,"fbe7bd")
+		draw_set_transform(Vector2.ZERO)
+	if surge_age>.96 and surge_age<3.56 and guest!=-2:
+		var tick=int(surge_age*20.)
+		var noise=surge_age<1.53 or surge_age>3.13
+		b(x-19,y-57,39,19,"0b1021")
+		if noise:
+			for j in 42:
+				var k=posmod(j*j*71+tick*37*(j+11)+idx,277)
+				b(x-19+k%32,y-57+posmod(j*11+k+tick,19),2+k%6,1,"76c5da" if j%4==1 else "455169")
+			b(x-19,y-57+tick%17,39,2,"baf8ef6a")
+		elif idx!=5:b(x-6,y-48,12,1,"233441")
+	if idx==5 and shadow_frame>0:
+		var dx=x+roundi(sin(surge_age*5))
+		var top=y-58+roundi(5.*(1.-shadow_frame))
+		b(x-19,y-57,39,19,"142735")
+		oval(dx,top+9,12,9,"22505e")
+		oval(dx,top+9,9,10,INK2)
+		oval(dx,top+9,6,8,"75a9a7")
+		oval(dx,top+8,5,7,"c8eadd")
+		for s in [-1,1]:
+			b(dx+s*5-1,top+1,3,9,INK2)
+			b(dx+s*3-2,top+6,4,4,"102031")
+			b(dx+s*3-1,top+10,1,4,"42717b")
+			if surge_age>1.63:b(dx+s*3-1,top+7,2,1,"cefffe")
+		b(dx-1,top+12,3,2,INK2)
+		b(dx-3,top,4,4,INK2)
+		for k in range(2,18,3):b(x-19,y-58+k,39,1,"70f4fe37")
+		b(x-19,y-57+int(19*surge_age)%18,39,1,"93ffe571")
 func network(x,y,h=66):
 	trim(x-32,y-h,65,h,"222537","7e8c9a","121524")
 	for j in range(int((h-6)/10.)):
@@ -226,11 +338,6 @@ func cyber():
 	side_door(344,"SERVER","305672")
 	rug(344,119,79,225,"21354c")
 	for s in [-1,1]:b(343+s*35,122,2,215,CYAN)
-	for j in range(2):
-		for i in range(6):
-			var x=[95,182,269,419,506,593][i]
-			var y=136+j*83
-			station_pc(x,y,1+j*6+i,[14,-1,12,5,-1,17,-1,11,-1,23,8,-1][j*6+i])
 	couch(477,315)
 	guest_id=21;waiting(478,315)
 	green(560,316)

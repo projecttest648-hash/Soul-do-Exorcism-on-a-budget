@@ -8,6 +8,7 @@ const CAST=[1,0,2,3,5,4,7,6]
 const FAMILY=[18,5,13,7,16,21,11,12,27]
 const MOODS=[3,2,1,4,1,3,5,4,2,0,5,1,4,1,3,1,3,2,0,2,4,1,5,0,4,3,1,2,5,2,3,2,4,0,1,5]
 const Frames=preload("res://scripts/walk_frames.gd")
+const Grip=preload("res://scripts/kumpas.gd")
 const Palette=preload("res://scripts/resident_palette.gd")
 const SHIRTS=Palette.SHIRTS
 const SKIN=Palette.SKIN
@@ -173,7 +174,7 @@ func draw_seated():
  var side=1 if frame-first_frame==9 else -1
  var hip=roundf(9*sitting)
  var row=floori(frame/4.)
- var src=Rect2((frame%4)*64,row*64,64,45)
+ var src=Rect2((frame%4)*64,row*64,64,37)
  var ink=Color("211b26")
  var trouser=Color("554552") if row<16 else Color("3e3a4d")
  for i in 2:
@@ -181,18 +182,24 @@ func draw_seated():
   var thigh=Vector2((i*4-2)*side,-17+hip*.6)
   var ankle=knee+Vector2(-3*side,9)
   var leg=PackedVector2Array([thigh,knee,ankle])
-  R.draw_polyline(leg,ink,7)
-  R.draw_polyline(leg,trouser,5)
+  joint(R,leg,ink,7)
+  joint(R,leg,trouser,5)
   R.draw_rect(Rect2(ankle-Vector2(4,1),Vector2(9,4)),ink)
   R.draw_rect(Rect2(ankle-Vector2(3,0),Vector2(7,2)),Color("81543f"))
- R.draw_texture_rect_region(texture,Rect2(-32,-59+hip,64,45),src)
- var hand=Vector2(11*side,-13-roundf(8*maxf(0.,sin(3.*rhythm))))
- var elbow=Vector2(-2*side,-11)
- R.draw_line(elbow,hand,ink,6)
- R.draw_line(elbow,hand,Color("d49a70"),4)
- R.draw_rect(Rect2(hand-Vector2(5,5),Vector2(10,5)),ink)
- R.draw_rect(Rect2(hand-Vector2(4,4),Vector2(8,3)),Color("86c3c1"))
- R.draw_rect(Rect2(hand-Vector2(4,5),Vector2(8,2)),Color("fff0c4"))
+ R.draw_texture_rect_region(texture,Rect2(-32,-59+hip,64,37),src)
+ var skin=Color(SKIN[identity])
+ var shirt=Color(SHIRTS[identity])
+ var bite=smoothstep(.08,.38,fposmod(rhythm*.39,.999))*(1.-smoothstep(.54,.9,fposmod(rhythm*.39,.999)))
+ var seat=Vector2(0,-29+hip)
+ var reach=seat+Vector2(side*8.8,7.5-10.*bite)
+ var hand=Grip.arm(R,seat,reach,side,skin,shirt,Vector2(-side*.2,1.))
+ # Foreshortened spoon, the bowl remains on the table.
+ var tip=hand+Vector2(side*(6.-4.5*bite),-2.)
+ R.draw_line(hand,tip,ink,2.)
+ R.draw_line(hand,tip,Color("bfd5d5"),1.)
+ R.draw_rect(Rect2(tip-Vector2(2,1),Vector2(4,2)),Color("779aa6"))
+ if bite<.95:R.draw_rect(Rect2(tip-Vector2(1.5,2),Vector2(3,1.5)),Color("fff1c9"))
+ Grip.palm(R,hand,side,skin,"pen")
 
 func walk(displacement: Vector2) -> void:
  if displacement.is_zero_approx():return
@@ -212,3 +219,8 @@ func face(direction: Vector2) -> void:
  frame=first_frame+pose(row,travel_time,false)
  if row==0:expression()
  else:display(32+row)
+
+static func joint(canvas,pts,ink,w):
+ for i in range(1,pts.size()):
+  canvas.draw_line(pts[i-1],pts[i],ink,w)
+  canvas.draw_circle(pts[i-1],w*.5,ink)

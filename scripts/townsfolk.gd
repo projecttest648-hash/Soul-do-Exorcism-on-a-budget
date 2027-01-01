@@ -364,10 +364,10 @@ func closest_to(player: Vector2) -> Resident:
    choice = person
  return choice
 
-func react(origin:Vector2,active:bool) -> void:
+func react(origin:Vector2,active:bool,whole_room:=false) -> void:
  for person in people:
   # Let a moving spirit travel a little farther before a witness relaxes.
-  var detect:=active and person.feet.position.distance_to(origin)<(167. if person.alarmed else 152.)
+  var detect:=active and (whole_room or person.feet.position.distance_to(origin)<(167. if person.alarmed else 152.))
   if detect:person.sight=origin
   if detect==person.alarmed:continue
   person.alarmed=detect
@@ -463,7 +463,7 @@ func update_people(delta: float, player: Vector2) -> void:
  alarm=maxf(0.,alarm-delta)
  for person in people:
   var current := person.feet.position
-  if person.feet.has_meta("taken101"):continue
+  if person.feet.has_meta("taken101") or person.feet.has_meta("shopping"):continue
   if person.feet.has_meta("startled"):
    person.sprite.startled=person.alarmed
    person.sprite.rotation=0.
@@ -480,6 +480,13 @@ func update_people(delta: float, player: Vector2) -> void:
    var look:=person.sight-current
    var pause:=1.5+float(person.sprite.identity%5)*.21
    var glance:=person.shock_time>pause and fposmod(person.shock_time-pause,3.75)<.65
+   if area=="net" and person.action=="guest" and person.shock_time>.38 and person.shock_time<1.25:
+    var sidestep:=current.move_toward(Vector2(340,311),delta*48.)
+    if room_for(sidestep,person,21.) and sidestep.distance_to(player)>24 and at_clear_spot(sidestep,true) and clear_line(current,sidestep):
+     person.feet.position=sidestep
+     person.feet.z_index=int(sidestep.y)
+     person.sprite.walk(sidestep-current)
+     continue
    person.sprite.face(player-current if glance else look)
    var flinch:=clampf(person.shock_time/.36,0.,1.)
    person.sprite.rotation=signf(look.x)*.12*sin(flinch*PI)

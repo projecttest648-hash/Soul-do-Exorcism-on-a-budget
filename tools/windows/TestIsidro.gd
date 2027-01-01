@@ -51,10 +51,23 @@ func run():
 	g.set_process(false)
 	if is_instance_valid(g.modal):g.close_modal()
 	var design=load("res://scripts/isidro.gd")
+	# The dedicated interiors replace the flat backdrop. Check the active renderer
+	# and its room identity so a missing or doubled layer still fails the test.
+	var layout=g.world.Layout
+	var interiors={"202":layout.School, "municipio":layout.Offices,
+		"terminal":layout.Avenue, "cinema":layout.Avenue, "net":layout.Avenue}
 	for base in design.ROOMS:
 		g.district.arrive(base,Vector2(344,297))
 		await process_frame
-		check(g.world.design!=null and g.world.design.id==base,base)
+		if base in interiors:
+			var match_room=false
+			for layer in g.world.get_children():
+				if layer.get_script()==interiors[base] and layer.room_id==base and layer.is_visible_in_tree():
+					match_room=true
+					break
+			check(g.world.kind==base and g.world.design==null and match_room,base+" interior")
+		else:
+			check(g.world.design!=null and g.world.design.id==base,base)
 		check(g.world.room_bounds.has_point(g.world.exits.exit),base+" exit")
 		if is_instance_valid(g.modal):g.close_modal()
 	g.district.arrive("mall",Vector2(344,297))

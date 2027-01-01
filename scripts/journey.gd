@@ -676,6 +676,7 @@ func buy_remedy(id:String):
 		c.care.record(c,id,actual)
 		if c.x.ward_rx==id:c.x.ward_rx=""
 	g.kit.inventory.add_pickup(id)
+	if is_instance_valid(g.counter_life):g.counter_life.purchase()
 	save()
 	open("shop")
 	toast(t("Nailagay sa bag ang ","Added to bag  ·  ")+g.tr(ITEMS.ITEMS[id][1]))
@@ -762,6 +763,7 @@ func trade(id,buy):
 		if not g.expansion.iv.can_carry(id) or g.coins<price(id):return
 		g.coins-=price(id)
 		g.kit.inventory.add_pickup(id)
+		if is_instance_valid(g.counter_life):g.counter_life.purchase()
 	elif remove_one(id):g.coins+=int(GOODS[id][0]/2)
 	save()
 	open("shop")
