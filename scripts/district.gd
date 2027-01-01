@@ -353,6 +353,7 @@ func interact(action:String) -> bool:
 		elif id in D.HOSPITAL and id!="hospital":arrive("hospital",D.LIFT_LANDING)
 		elif id in D.DEPARTMENTS:arrive("municipio",D.DEPARTMENTS[id]+Vector2(0,34))
 		elif id=="wing_cinema":arrive("ligaya_2f",Vector2(525,269))
+		elif id=="wing_terminal":arrive("terminal",Vector2(527,333))
 		elif id.begins_with("wing_"):arrive(id.substr(5),Vector2(344,180))
 		elif D.hall(id): arrive("campus",Vector2(344,179))
 		elif D.school_room(id): arrive(D.parent(id),D.floor_door(int(id.right(1)))+Vector2(0,36))

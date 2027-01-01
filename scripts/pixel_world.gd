@@ -2,6 +2,8 @@ extends Node2D
 ## Hand-arranged, reusable 16px terrain tiles and modular sprite props.
 const D=preload("res://scripts/district_data.gd")
 const DistrictWorld=preload("res://scripts/district_world.gd")
+const Layout=preload("res://scripts/room_layout.gd")
+const Dressing=preload("res://scripts/room_details.gd")
 const Wild=preload("res://scripts/balete.gd")
 var wild:Wild
 const Home = preload("res://scripts/apartment.gd")
@@ -253,8 +255,11 @@ func build(which: String,view:="") -> void:
 		wild=Wild.new()
 		add_child(wild)
 		wild.setup(self,kind)
+		Dressing.install(self,kind)
 		return
-	if kind=="hardware":
+	if Layout.serves(kind):
+		Layout.new().install(self)
+	elif kind=="hardware":
 		hardware_room()
 	elif Isidro.serves(kind):
 		design=Isidro.new()
@@ -268,6 +273,7 @@ func build(which: String,view:="") -> void:
 		var fit=preload("res://scripts/room_fit.gd")
 		fit.established(self)
 		if not is_indoor() and kind!="title": preload("res://scripts/tahanan.gd").grounds(self)
+	Dressing.install(self,design.id if design else kind)
 	# Room layouts and patrols use map pixels. Collision queries use percentages.
 	for i in range(walk_points.size()-1,-1,-1):
 		if not free_at(walk_points[i]*100./S):
@@ -450,10 +456,30 @@ func ground_tile(id: int) -> Texture2D:
 		ground_cache[id] = ImageTexture.create_from_image(img.get_region(Rect2i((id%4)*cell,(int(id/4.0))*cell,cell,cell)))
 	return ground_cache[id]
 
+# The grass plate contains three painted fruit trees under the south path.
+# Patch these with clean grass from the same tile before composing a street.
+# Real trees are separate depth-sorted sprites with individual trunk footprints.
+func meadow_texture() -> Texture2D:
+	var plate:=preload("res://assets/isidro/grass.png")
+	if kind=="title":return plate
+	const KEY:="meadow_clear"
+	if not ground_cache.has(KEY):
+		var image:=plate.get_image()
+		if image.is_compressed():image.decompress()
+		for x in [174,393,615]:
+			for y in range(280,384):
+				for u in range(-52,53):
+					var edge:=minf(52-absf(u),y-280)
+					var blend:=smoothstep(0.,12.,edge)
+					var src:=image.get_pixel(x+u,y-155)
+					image.set_pixel(x+u,y,image.get_pixel(x+u,y).lerp(src,blend))
+		ground_cache[KEY]=ImageTexture.create_from_image(image)
+	return ground_cache[KEY]
+
 func meadow() -> void:
 	var meadow_art:=Sprite2D.new()
 	meadow_art.centered=false
-	meadow_art.texture=preload("res://assets/isidro/grass.png")
+	meadow_art.texture=meadow_texture()
 	meadow_art.z_index=-31
 	add_child(meadow_art)
 

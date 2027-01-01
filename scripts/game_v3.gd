@@ -525,6 +525,8 @@ func sync_time() -> void:
 	var light := time_button.daylight
 	for surface in world.water_surfaces:surface.set_shader_parameter("dusk",1.0-light)
 	if world.passage:world.passage.set_daylight(light)
+	var furnishings=world.get_node_or_null("RoomDetails")
+	if furnishings:furnishings.daylight(light)
 	var room_light=world.get_node_or_null("Silaw")
 	if room_light:room_light.material.set_shader_parameter("sunlight",light)
 	time_button.reset_size()

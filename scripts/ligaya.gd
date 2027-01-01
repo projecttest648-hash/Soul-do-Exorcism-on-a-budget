@@ -64,7 +64,7 @@ static func interact(c,key):
 	if id in D.SCREENS:
 		var i=D.SCREENS.find(id)
 		if key=="exit" or (key=="ligaya_watch" and not owns(c,i)):
-			c.go("ligaya_2f",Vector2(177+125*i,211))
+			c.go("ligaya_2f",Vector2(160+140*i,211))
 			return true
 		if key=="ligaya_watch":
 			play(c,i)

@@ -3,7 +3,7 @@ const Ligaya=preload("res://scripts/ligaya.gd")
 const FX=preload("res://scripts/paramdam.gd")
 const HOMES={"rivera":Vector2(48,144),"santos":Vector2(382,144),"reyes":Vector2(511,144),"navarro":Vector2(278,144),"dizon":Vector2(616,144),"flores":Vector2(105,347),"marin":Vector2(510,325),"agbay":Vector2(150,144),"lim":Vector2(656,144)}
 const FLOORS=D.LUNTIAN
-const COUNTERS={"police":Vector2(209,221),"hospital":Vector2(207,193),"cinema":Vector2(211,164),"net":Vector2(251,240)}
+const COUNTERS={"police":Vector2(209,221),"hospital":Vector2(207,193),"cinema":Vector2(211,164),"net":Vector2(202,329)}
 const NAMES={"police":["Blotter","Police records"],"hospital":["Gamutan","Treatment"],"cinema":["Takilya","Box office"],"net":["Maglaro","Play games"]}
 var fx
 var pulse=0.

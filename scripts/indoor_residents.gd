@@ -65,9 +65,9 @@ func populate(key: String, map, host_id: int) -> void:
  var start: Vector2 = world.npc_positions[area]
  match key:
   "hall":
-   add_host(host_id,[start,Vector2(303,156),Vector2(388,156)],"Dado","May ipapakita ako sa Raket Board.","board",62.0)
+   add_host(host_id,[start,Vector2(303,start.y),Vector2(388,start.y)],"Dado","May ipapakita ako sa Raket Board.","board",62.0)
   "store":
-   add_host(host_id,[start,Vector2(226,182),Vector2(287,182)],"Aling Nena","Ikaw ba ang pinapunta ni Dado?","npc",60.0)
+   add_host(host_id,[start,Vector2(226,start.y),Vector2(287,start.y)],"Aling Nena","Ikaw ba ang pinapunta ni Dado?","npc",60.0)
   "hardware":
    add_host(host_id,[start,Vector2(322,144),Vector2(365,144)],"Mang Eddie","Sandali, ibababa ko muna ang tools.","npc",64.0)
   "junk":

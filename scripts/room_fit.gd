@@ -99,10 +99,10 @@ static func established(w):
 			w.frontage(Rect2(273,268,129,43))
 			G.put(w,"pew",337,299,57,7,"426265" if site=="salina" else "753939",.54)
 		"hills":
-			for x in [254,434]:
-				w.shrub(Vector2(x+22,311))
-				w.flowers(Vector2(x-20,317))
-				G.put(w,"pew",x,308,58,8,"795037",.56)
+			for x in [242,446]:
+				w.shrub(Vector2(x+40,308))
+				w.flowers(Vector2(x-38,308))
+				G.put(w,"pew",x,302,60,15,"795037",.56)
 		"harbor":
 			for x in [314,376]:G.put(w,"parola",x,320,6,4,"",.55)
 		"plaza":

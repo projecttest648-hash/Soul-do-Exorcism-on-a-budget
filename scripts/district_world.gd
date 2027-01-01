@@ -118,7 +118,7 @@ func outside() -> void:
 				w.street_prop(7,Vector2(x,288),Vector2(64,42),Rect2(x-23,277,46,11))
 				w.tree(Vector2(x-42,282))
 			for x in [285,345,405]:
-				w.object(w.STREET_PROPS,10,Vector2(x,328),Vector2(41,35))
+				pot(Vector2(x,328),true)
 			w.add_night_light(Vector2(350,285),101,0.82)
 			w.street_prop(8,Vector2(614,297),Vector2(42,69),Rect2(606,282,13,15))
 		_:
@@ -408,7 +408,8 @@ func outskirts():
 	for x in [52,270,422,632]:
 		if forest or id=="estates":w.tree(Vector2(x,151),x<320)
 		if not coastal:
-			w.tree(Vector2(x,361),x>350)
+			var trunk:int={270:304,422:384}.get(x,x) if forest else x
+			w.tree(Vector2(trunk,370 if forest else 361),x>350)
 			w.flowers(Vector2(x+17,357))
 	for x in [115,570]:
 		if forest:

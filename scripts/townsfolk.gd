@@ -81,12 +81,15 @@ var quiet:=false
 var hour := -1
 var current_day := -1
 var rng := RandomNumberGenerator.new()
+var activity
 var stationary: Array[Vector2] = []
 var street := false
 var stops: Array[Vector2] = []
 
 func setup(map) -> void:
  world = map
+ activity = map.get_node_or_null("BarangayActivity")
+ if activity:activity.population=self
  area = map.kind
  rng.seed = area.hash()
  street = area in map.D.ROUTE
@@ -151,6 +154,9 @@ func clear_line(a: Vector2, b: Vector2) -> bool:
  return true
 
 func room_for(p: Vector2, except: Resident, distance: float) -> bool:
+ if activity:
+  for animal in activity.walkers:
+   if animal.kind>=2 and animal.sprite.visible and p.distance_squared_to(animal.sprite.position)<animal.gap_squared():return false
  for fixed in stationary:
   if p.distance_squared_to(fixed)<19*19: return false
  for other in people:

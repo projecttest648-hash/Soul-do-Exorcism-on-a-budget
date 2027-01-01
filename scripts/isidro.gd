@@ -96,7 +96,7 @@ func install(map,view:String):
 			w.unit.setup(w)
 			w.exits.doctor_office=D.DOCTOR_DOOR
 			w.exits.triage_er=Vector2(110,132)
-			host(172,145)
+			host(172,143)
 			counter(139,149,148,45)
 			block(411,149,149,45)
 			banks([253,309],207,139,27)
@@ -108,14 +108,14 @@ func install(map,view:String):
 			block(424,134,188,44)
 			for x in [86,250,432,604]:block(x-6,207,12,53)
 		"botika":
-			host(181,136)
+			host(181,132)
 			counter(146,138,399,46)
 			banks([296],198,110,27)
 			banks([236],100,69,93)
 		"kapehan":
 			host(307,121)
 			w.service_area=Rect2(177,159,340,25)
-			counter(122,125,446,34)
+			counter(122,125,446,34,2)
 			banks([230,318],166,136,46)
 		"church":
 			Props.put(w,"runner",344,343,0,0,"773646",1.,-6).scale=Vector2(1.18,.85)
@@ -146,7 +146,7 @@ func install(map,view:String):
 			counter(267,148,156,37)
 			banks([316],163,102,84)
 			for x in [79,465]:block(x,206,24,17)
-			host(309,147)
+			host(309,142)
 		"net":
 			for left in [66,400]:
 				clear_tiles(left,93,222,24,47)
@@ -406,8 +406,9 @@ func host(x,y):
 	w.npc_positions[w.kind]=p
 	w.host_path.assign([p,p+Vector2(-9,0),p+Vector2(9,0)])
 # Draw the front of the desk above the clerk and below an approaching player.
-func counter(x:int,y:int,width:int,height:int):
-	block(x,y,width,height)
+func counter(x:int,y:int,width:int,height:int,overhang:=0):
+	# The rear lip can cover the shoes of a clerk in a narrow service aisle.
+	block(x,y+overhang,width,height-overhang)
 	var front:=Sprite2D.new()
 	front.texture=backdrop.texture
 	front.centered=false
@@ -480,6 +481,11 @@ func street():
 		w.exits.exit=Vector2(344,350)
 		w.place_names.exit="Lumabas"
 		block(0,0,688,125)
+		# The benches and fences are painted into the court plate.
+		for x in [274,414]:block(x-19,333,38,16)
+		for x in [98,459]:block(x,331,132,20)
+		for x in [97,585]:block(x,131,8,201)
+		for x in [41,650]:block(x-19,193,38,14)
 		for x in [165,515]:w.add_night_light(Vector2(x,185),163,.83)
 		return
 	var hub:=id=="hub"

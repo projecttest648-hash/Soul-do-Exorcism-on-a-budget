@@ -29,7 +29,7 @@ static func furnish(b):
 	a.accent="a44946" if b.id=="triage_er" else COLORS[a.level-1]
 	a.z_index=-3
 	w.add_child(a)
-	var spot=Vector2(208,119)
+	var spot=Vector2(208,114)
 	if a.ward:
 		spot=Vector2(194,198)
 		Bed.install(w,Vector2(206,201),a.accent,int(b.id.right(3)),a.isolated)
@@ -88,7 +88,7 @@ static func furnish(b):
 			w.exits.doctor_office=D.DOCTOR_DOOR
 			Props.put(w,"orchid",124,150,18,11,2)
 		else:
-			spot=Vector2(195,239)
+			spot=Vector2(195,237)
 			for i in 4:
 				var key="patient"+str(a.level*100+i+1)
 				w.exits[key]=D.ward_door(key)

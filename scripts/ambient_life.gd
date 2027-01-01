@@ -25,6 +25,9 @@ class Walker:
 	var hiding:=false
 	var cover:Node2D
 
+	func gap_squared()->float:
+		return (pad.x+6.)*(pad.x+6.)
+
 class Idle:
 	var sprite: HumanWalk
 	var home := Vector2.ZERO
@@ -44,6 +47,7 @@ class PlayBall extends Node2D:
 		draw_line(Vector2(-2,1),Vector2(1.5,-2),Color("#e6c491"),0.9)
 
 var world
+var population:Node2D
 var rng := RandomNumberGenerator.new()
 var walkers: Array[Walker] = []
 var idles: Array[Idle] = []
@@ -76,7 +80,7 @@ func populate(area: String, map, trees: Array[Sprite2D]) -> void:
 			walker(2,[Vector2(310,262),Vector2(333,293),Vector2(355,319)])
 			walker(3,[Vector2(421,257),Vector2(427,290),Vector2(451,321)])
 		"court":
-			walker(3,[Vector2(169,343),Vector2(207,345),Vector2(259,342)])
+			walker(3,[Vector2(135,319),Vector2(181,312),Vector2(239,322)])
 		"title":
 			walker(1,[Vector2(433,264),Vector2(488,275),Vector2(528,271)])
 			walker(3,[Vector2(493,334),Vector2(519,347),Vector2(552,356)])
@@ -121,8 +125,8 @@ func sync_hour(hour: int, speaker: int) -> void:
 			if not Townsfolk.court_open(hour): return
 			sitter(hour%2,Vector2(67,233))
 			sitter(1-hour%2,Vector2(620,233))
-			conversation(Vector2(555 if hour%2 else 237,339))
-			if hour%2: play_ball_game(Vector2(269,342),Vector2(308,342))
+			conversation(Vector2(525 if hour%2 else 203,318))
+			if hour%2: play_ball_game(Vector2(267,318),Vector2(306,318))
 
 func walker(kind:int,stops:Array[Vector2])->void:
 	var walker_state:=Walker.new()
@@ -204,6 +208,18 @@ func update_walker(w: Walker, delta: float) -> void:
 	var target := w.route[w.target]
 	var before := w.sprite.position
 	var after := before.move_toward(target,w.speed*delta)
+	if w.kind>=2 and is_instance_valid(population):
+		for person in population.people:
+			if not person.feet.visible or not person.sprite.visible:continue
+			var feet:Vector2=person.feet.position
+			if after.distance_squared_to(feet)<w.gap_squared() and after.distance_squared_to(feet)<before.distance_squared_to(feet):
+				# Turn back along the same safe segment, without skipping a waypoint.
+				if not w.hiding:
+					w.direction=-w.direction
+					w.target=clampi(w.target+w.direction,0,w.route.size()-1)
+				w.rest=.45
+				HumanWalk.pet_pose(w.sprite,w.kind==2,w.facing,8)
+				return
 	if not Routes.clear(world,before,after,w.pad):
 		w.direction=-w.direction
 		w.target=clampi(w.target+w.direction,0,w.route.size()-1)
