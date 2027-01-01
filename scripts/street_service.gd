@@ -42,7 +42,7 @@ class Pedestrian:
 	var pace=30.0
 	var leader:Pedestrian
 	var exit_side:=1
-const WALK_GAP:=15.
+const WALK_GAP:=18.
 var stripe_x=334.0
 var walkers_through=0
 var rider_routes=[-1,-1]
@@ -295,7 +295,7 @@ func step_pedestrian(dt,cycle,safe):
 				var glance=fposmod(cycle+j*.53,3.)
 				actor.face(Vector2(0,-p.side) if glance>1. or cycle>=RED_START else Vector2.LEFT if glance<.5 else Vector2.RIGHT)
 				# Green is held until the slowest walker reaches the opposite curb.
-				if cycle>=RED_START+j*.32 and safe and cycle<PERIOD-.25:
+				if cycle>=RED_START+j*.40 and safe and cycle<PERIOD-.25:
 					p.phase=Phase.CROSS
 					if j==0:across=true
 			Phase.CROSS:

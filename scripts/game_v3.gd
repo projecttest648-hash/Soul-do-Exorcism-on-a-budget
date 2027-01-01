@@ -459,10 +459,14 @@ func advance_story() -> void:
 	if story_index == origin().opening.size(): pos = doorstep(); show_world(false)
 	else: show_story()
 
+var counter_life
 func build_world(which: String,view:="") -> void:
 	world = World.new()
 	art.add_child(world)
 	world.build(which,view)
+	counter_life=preload("res://scripts/gawi.gd").new()
+	world.add_child(counter_life)
+	counter_life.setup(self)
 	if world.unit:world.unit.bind_game(self)
 	if world.wild:world.wild.estate=vigil.estate
 	if which == "hub" and current_screen == "hub" and quest_step == Step.HALL and not mission.heard:
@@ -801,6 +805,7 @@ func update_sprite(moving: bool) -> void:
 	if world.passage:
 		world.passage.follow(actor,pos*Townsfolk.ROOM_SIZE,night_material)
 	tag.visible = actor.position.y+tag.position.y>=74.0 and not (is_instance_valid(modal) and modal.name=="EresaHunt")
+	if tag.visible and is_instance_valid(counter_life) and counter_life.aim.is_finite() and counter_life.aim.distance_to(actor.position*.5+Vector2(0,-world.adult_height()-10))<37.:tag.hide()
 	if tag.visible and is_instance_valid(indoor_residents):
 		var tag_box:=Rect2(actor.position+tag.position,tag.size)
 		var h:float=world.adult_height()*2.0
@@ -888,7 +893,7 @@ func _process(delta: float) -> void:
 	update_world()
 
 func free_at(p: Vector2) -> bool:
-	return is_instance_valid(world) and world.free_at(p) and (not world.unit or not world.unit.blocks(p*Townsfolk.ROOM_SIZE)) and (not is_instance_valid(indoor_residents) or not indoor_residents.blocks(p*IndoorResidents.ROOM_SIZE))
+	return is_instance_valid(world) and world.free_at(p) and (not is_instance_valid(counter_life) or not counter_life.blocks(p*Townsfolk.ROOM_SIZE)) and (not world.unit or not world.unit.blocks(p*Townsfolk.ROOM_SIZE)) and (not is_instance_valid(indoor_residents) or not indoor_residents.blocks(p*IndoorResidents.ROOM_SIZE))
 
 func move_player(step: Vector2) -> void:
 	# Test the feet in small steps so a long frame cannot skip over a wall.
@@ -978,6 +983,7 @@ func update_world() -> void:
 		nearby_resident = null
 	expansion.near(local_pos)
 	if world.design:world.design.near(self,local_pos)
+	if world.is_indoor() and is_instance_valid(counter_life):counter_life.nearby(local_pos)
 	if world.wild:
 		nearby=world.wild.action_at(local_pos)
 		if nearby!="":
@@ -1077,6 +1083,9 @@ func interact() -> void:
 			update_sprite(false)
 			nearby_resident.sprite.face(-offset)
 			gesture.perform("talk")
+	if nearby=="use_object":
+		counter_life.interact()
+		return
 	if world.design and world.design.interact(self,nearby):return
 	if expansion.interact(nearby):return
 	if life.interact(nearby): return

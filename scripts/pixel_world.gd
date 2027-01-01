@@ -84,15 +84,16 @@ func daylight_cast(minutes:float,brightness:float,rain:float,light:ShaderMateria
 	light.set_shader_parameter("rainfall",rain)
 	light.set_shader_parameter("breeze",0. if reduced else 1.)
 	var power:=brightness*(1.-rain)
+	var low_sun:=smoothstep(.1,1.,absf(direction))
 	for cast in sundials:
 		if cast.mode=="foundation":
 			cast.transform=Transform2D(Vector2.RIGHT,Vector2(1.25*direction*power,1.),cast.position)
 			cast.modulate.a=.64+.36*power
 			continue
-		var stretch:=1.45
+		var stretch:=1.12+.55*low_sun
 		cast.transform=Transform2D(Vector2(.77+absf(direction)*power*stretch,0),Vector2(0,.9+power*.14),cast.position)
 		if direction>0.:cast.transform=Transform2D(Vector2(-cast.transform.x.x,0),cast.transform.y,cast.position)
-		cast.modulate.a=.48+.52*power
+		cast.modulate.a=.33+(.56+.11*low_sun)*power
 
 func texture(file: String) -> Texture2D:
 	if not textures.has(file):
@@ -211,7 +212,7 @@ func adult_height() -> float:
 	if kind in ["apartment","maya_home","albularyo_home","driver_home","nico_home","rivera","santos","reyes","navarro","dizon","flores","marin","agbay","lim","hall","store","hardware","junk","hospital"]:
 		return HOME_HEIGHT
 	# These sites use distant scenery or vehicles instead of the room furniture set.
-	if kind in ["terminal","cemetery","campo_lane","wing_cemetery","bank","subdi","pier","drain","woods","village","depot","fair","island","garage90","busport"]:
+	if kind in ["cemetery","campo_lane","wing_cemetery","bank","subdi","pier","drain","woods","village","depot","fair","island","garage90","busport"]:
 		return 36.0
 	return INDOOR_ADULT_HEIGHT
 
@@ -233,7 +234,9 @@ func tree(p: Vector2, palm := false) -> void:
 	var size_px:=Vector2(72,91) if palm else Vector2(76,84)
 	size_px*=.92+variant*.018
 	Yard.shade(self,p,palm)
-	swaying_trees.append(object(FLORA,crown,p,size_px))
+	var foliage=object(FLORA,crown,p,size_px)
+	foliage.modulate=[Color("fcffea"),Color("e8f6ff"),Color("fff1c9"),Color("d9f6e2")][variant%4]
+	swaying_trees.append(foliage)
 	solids.append(Rect2(p-Vector2(7,12),Vector2(14,12)))
 
 func building(id: int, feet: Vector2, key: String) -> void:
@@ -537,6 +540,22 @@ func path(points: Array, width := 26.0, paved := true) -> void:
 		var edge := worn_edge(outline)
 		field_polygon(edge,DIRT,-29,Color(0.79,0.78,0.62))
 		var center := PackedVector2Array()
+		# Sparse little tufts at the transition from grass to the worn path.
+		var tuft:=PackedVector2Array()
+		var gleam:=PackedVector2Array()
+		for i in range(2,edge.size(),4):
+			var tip:=edge[i].round()
+			var seed_no:=absi(int(tip.x*13.+tip.y*11.))
+			if seed_no%7>3:continue
+			tuft.append_array(PackedVector2Array([tip+Vector2(-2,-1),tip,tip+Vector2(1,0),tip+Vector2(2,-2-seed_no%2)]))
+			gleam.append_array(PackedVector2Array([tip+Vector2(-1,0),tip+Vector2(-1,-2)]))
+		if not tuft.is_empty():
+			var layer:=Node2D.new()
+			layer.z_index=-27
+			layer.draw.connect(func():
+				layer.draw_multiline(tuft,Color("55613194"))
+				layer.draw_multiline(gleam,Color("b2af5594")))
+			add_child(layer)
 		for point in edge:
 			var closest := curve.get_closest_point(point)
 			center.append(point.move_toward(closest,1.8))
@@ -761,7 +780,7 @@ func contact_shadow(feet: Vector2, radii: Vector2, strength: float) -> void:
 	var shadow := Polygon2D.new()
 	shadow.polygon = points
 	shadow.color = Color(0.13,0.20,0.12,strength)
-	shadow.z_index = -7
+	shadow.z_index = -3 if Layout.serves(kind) else -7
 	add_child(shadow)
 
 func title_scene() -> void:

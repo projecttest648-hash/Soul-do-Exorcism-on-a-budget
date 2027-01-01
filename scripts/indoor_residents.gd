@@ -89,12 +89,18 @@ func visitors(h:int) -> int:
  return super.visitors(h)
 
 func at_clear_spot(p: Vector2, passing:=false) -> bool:
+ if D.hall(area) and p.y<280 and (p.x<192 or p.x>496):return false
  if area=="hardware" and p.y<189:return false
  if area in ["church","wing_church"] and absf(p.x-344)<44:return false
  if area in ["cemetery","wing_cemetery"] and absf(p.x-344)<41:return false
  if area=="cemetery" and world.design and not (p.y>=166 and p.y<=210):return false
  if area in D.HOSPITAL and (p.y<168 or absf(p.x-344)<35 or p.distance_to(Vector2(550,241))<46):return false
  if area in D.LUNTIAN and D.LIFT_ZONE.grow(12).has_point(p):return false
+ if area=="terminal" and (p.y<277 or absf(p.x-344)<69):return false
+ if area=="municipio" and (p.y<234 or absf(p.x-344)<37 or (p.y<320 and (p.x<279 or p.x>409))):return false
+ if area=="net" and (p.x<303 or p.y<250):return false
+ if area=="hall" and p.y<208:return false
+ if area=="store" and p.y<233:return false
  return super.at_clear_spot(p,passing)
 
 func blocks(point: Vector2) -> bool:

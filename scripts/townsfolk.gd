@@ -216,6 +216,8 @@ func sync_hour(h: int, player: Vector2, day:=1) -> void:
   person.profile = id
   person.pace = rng.randf_range(0.78,1.07)
   dress(person.sprite,look)
+  if world.is_indoor():
+   person.sprite.scale*=.96+.02*float(look%4)
   person.route.append(point)
   if not street:
    var radius := 67 if world.is_indoor() else 112
@@ -521,7 +523,7 @@ func update_people(delta: float, player: Vector2) -> void:
   var target:Vector2=person.route[person.next_stop] if person.detour.is_empty() else person.detour[0]
   var next := current.move_toward(target,HumanWalk.SPEED*person.pace*delta)
   var blocked=not Routes.clear(world,current,next,Vector2.ZERO) if person.profile<0 else (not at_clear_spot(next,true) or not clear_line(current,next))
-  if blocked or not room_for(next,person,21 if world.is_indoor() else 18):
+  if blocked or not room_for(next,person,24 if world.is_indoor() else 19):
    person.sprite.face(target-current)
    person.rest=rng.randf_range(0.6,1.6)
    choose_stop(person)

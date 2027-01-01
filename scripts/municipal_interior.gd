@@ -16,7 +16,8 @@ var guest_id=12
 static func setup_office(w,id):
 	var items=[]
 	var i=KEYS.find(id)
-	for pair in [["wall",-13],["rear",143],["service",226],["front",312],["sit",318],["glow",390]]:
+	for pair in [["wall",-13],["rear",143],["service",226],["lobby_row",268],["lobby_sit",269],["front",312],["sit",318],["glow",390]]:
+		if i!=0 and pair[0].begins_with("lobby_"):continue
 		var p=new()
 		p.part=pair[0]
 		p.room_id=id
@@ -27,6 +28,8 @@ static func setup_office(w,id):
 		p.host=SIDES[i]
 		p.other=688-p.host
 		p.z_index=pair[1]
+		if i==0:
+			p.z_index={"service":204,"front":317,"sit":318}.get(p.part,p.z_index)
 		w.add_child(p)
 		items.append(p)
 	var flora=[["orchid",555,148],["leaf",130,312],["snake",557,312]]
@@ -643,7 +646,18 @@ func lobby():
 			bandila()
 			draw_set_transform(Vector2.ZERO)
 		"service":
+			var pose=37+4*Walk.MOODS[12] if phase==9 else 32
+			draw_texture_rect_region(Walk.ART,Rect2(481,117,64,64),Rect2(64*pose,12*64,64,64))
 			reception(178,204,"IMPORMASYON",0);reception(510,204,"BAYARAN",0)
+			var stamp=roundi(6*maxf(0.,1.-absf(phase-11.)/3.))
+			# The wrist follows the handle and the elbow remains behind the ledger.
+			var elbow=Vector2(523,149)
+			var wrist=Vector2(516,155+stamp)
+			draw_line(elbow,wrist,Color(I),8.)
+			draw_line(elbow,wrist,Color("b893be"),5.)
+			trim(515,154+stamp,7,10,"503129","a37846",I)
+			trim(512,162+stamp,13,4,"283448","827976",I)
+			oval(516,156+stamp,5,4,I);oval(516,156+stamp,4,3,"d28b61");b(514,154+stamp,4,1,"f4bc88")
 			# Number roll for Pilar's real ticket desk.
 			trim(71,170,28,35,"4d6b70","8c9b8a","303135")
 			trim(69,153,32,29,"205059","c8badb",I)
@@ -651,12 +665,12 @@ func lobby():
 			number(79,159,0,GOLD);number(86,159,8 if phase<18 else 9,GOLD)
 			b(76,173,18,3,I);b(79,174,12,7+int(phase*.18),"ffe5a8")
 			b(81,176,8,1,"816349")
-		"front":
-			for x in [132,229,459,556]:
-				for y in [268,317]:bench(x,y)
-		"sit":
+		"lobby_row","front":
+			for x in [132,229,459,556]:bench(x,268 if part=="lobby_row" else 317)
+		"lobby_sit":
 			guest_id=14;waiting(132,268)
 			guest_id=12;waiting(459,268)
+		"sit":
 			guest_id=21;waiting(229,317)
 		"glow":
 			light(123,151);light(455,151)

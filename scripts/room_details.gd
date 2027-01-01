@@ -12,6 +12,9 @@ var lamps:Array=[]
 var shade:ColorRect
 var time:=0.
 var frame:=0
+var vents:Array=[]
+# Wall opposite the existing family item and clear of the window trim.
+const HOME={"rivera":[95,223],"santos":[81,475],"reyes":[73,223],"agbay":[72,475],"flores":[82,475],"marin":[91,223],"navarro":[77,475],"dizon":[94,223],"lim":[73,223]}
 
 static func install(w,id:String):
 	if not Plan.ITEMS.has(id):return
@@ -22,10 +25,20 @@ static func install(w,id:String):
 		if node is Nena or node is Hall or node is Municipal or node is School:
 			layer.panels.append(node)
 	layer.lamps=Plan.LIGHTS.get(id,[])
-	layer.z_index=-1
-	layer.set_process(not layer.panels.is_empty())
+	# Thin contact shadows are painted below shoes and the desk, never over the UI.
+	if w.Layout.serves(id):
+		for footprint:Rect2 in w.solids:
+			if footprint.size.x>=21 and footprint.size.x<230 and footprint.end.y>145:
+				var base=Vector2(footprint.get_center().x,footprint.end.y-1)
+				w.contact_shadow(base,Vector2(footprint.size.x*.53,clampf(footprint.size.y*.14,2.,6.)),.13)
+	layer.z_index=0
+
 	w.add_child(layer)
 	for item in Plan.ITEMS[id]:layer.place(w,id,item)
+	if HOME.has(id):
+		var keepsake=HOME[id]
+		layer.place(w,id,[keepsake[0],keepsake[1],72,.78])
+	layer.set_process(not layer.panels.is_empty() or not layer.vents.is_empty())
 
 func place(w,id:String,item:Array):
 	var k:int=item[0]
@@ -39,7 +52,7 @@ func place(w,id:String,item:Array):
 	tile.offset=Vector2(-32,-54)
 	tile.scale=Vector2.ONE*side/64.
 	tile.position=at
-	tile.z_as_relative=false
+	tile.z_as_relative=true
 	var ground:=k in [43,44,50,51,52,53,54,55,56,57,58,59,60,61,63]
 	if ground:
 		tile.z_index=-2
@@ -51,7 +64,7 @@ func place(w,id:String,item:Array):
 		tile.z_index=int(at.y)
 		if k<40:
 			# The tabletop is painted above its clerk. Details share its front edge.
-			var face:int={"store":222,"hall":188,"terminal":171,"net":322,"cinema":181,"municipio":226}.get(id,0)
+			var face:int={"store":222,"hall":188,"terminal":171,"net":322,"cinema":181,"municipio":204}.get(id,0)
 			if id in w.D.DEPARTMENTS:face=226
 			if at.y>=face-65 and at.y<=face:tile.z_index=face
 			for rect:Rect2 in w.solids:
@@ -64,6 +77,7 @@ func place(w,id:String,item:Array):
 			w.solids.append(bounds)
 	if w.wild:tile.modulate=Color(.66,.73,.82,.88)
 	add_child(tile)
+	if k==75:vents.append(at)
 
 func daylight(light:float):
 	if shade:shade.material.set_shader_parameter("gabi",clampf(1.-light,0.,1.))
@@ -77,12 +91,18 @@ func _process(delta:float):
 	if time<.15:return
 	time=fmod(time,.15)
 	frame=(frame+1)%24
+	if not vents.is_empty():queue_redraw()
 	for panel in panels:
-		if panel is School or panel.part.begins_with("live_") or panel.part in ["moving","sit","service"]:
+		if panel is School or panel.part.begins_with("live_") or panel.part in ["moving","sit","service","lobby_sit"]:
 			panel.phase=frame%12 if panel is School else frame
 			panel.queue_redraw()
 
 func _draw():
+	for vent in vents:
+		for n in [-7,0,7]:
+			var h=fposmod(frame+n,12.)/12.
+			var v=vent+Vector2(n+round(sin(h*3.+n)),1+round(8*h))
+			draw_line(v,v+Vector2(1,3),Color(.69,.93,.99,.38*sin(h*PI)),1.)
 	for lamp in lamps:
 		var tint:=Color("ffc75f" if lamp[0]==0 else "7adbea")
 		for i in range(18,0,-1):

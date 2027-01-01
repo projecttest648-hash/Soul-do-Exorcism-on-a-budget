@@ -418,6 +418,17 @@ func draw_chair(side):
 		draw_polyline(leg,Color("496785"),5.)
 		draw_rect(Rect2(11*side-4,-8,9,4),rim)
 	if not game.expansion.community.rolling:
+		if is_instance_valid(game.counter_life) and game.counter_life.seated>0.:
+			for j in [-1,1]:
+				var start=Vector2(j*4,-13)
+				var bend=Vector2(j*6,-9)
+				var ankle=Vector2(j*6,-3)
+				var leg=PackedVector2Array([start,bend,ankle])
+				draw_polyline(leg,rim,9.)
+				draw_polyline(leg,Color("58687e"),6.)
+				draw_rect(Rect2(ankle-Vector2(4,1),Vector2(9,4)),rim)
+				draw_rect(Rect2(ankle-Vector2(3,1),Vector2(7,2)),Color("c58959"))
+			return
 		draw_rect(Rect2(-13,-12,26,4),Color("ad704f"))
 		for x in [-11,9]:draw_rect(Rect2(x,-8,3,9),Color("654534"))
 		return

@@ -101,6 +101,25 @@ func button(parent: Control, value: String, rect: Rect2, action: Callable, activ
  game.place(b,rect)
  return b
 
+func floor_label()->String:
+ var id:String=game.world.kind
+ if D.hall(id):return id.right(1)+"F"
+ if D.school_room(id):return id.left(1)+"F"
+ if id in D.LUNTIAN:return str(D.LUNTIAN.find(id)+1)+"F"
+ if D.hospital_interior(id):
+  var n=D.hospital_floor(id)
+  if id=="med_base" or n==0:return "B1"
+  if id=="med_roof" or n==5:return "RF"
+  return str(n)+"F"
+ if id in ["cinema","municipio"]:return "1F"
+ if id in D.SCREENS or id in ["ligaya_2f","wing_cinema"]:return "2F"
+ if id=="mall" and game.world.design:
+  var tag=game.world.design.id.get_slice("_",0)
+  return str(game.world.Isidro.FLOORS.find(tag)+1)+"F"
+ if id=="eresa_hall":return "1F"
+ if id in ["eresa_suite","eresa_landing","eresa_nursery","eresa_library","eresa_chapel"]:return "2F"
+ return ""
+
 func hud() -> void:
  strip=Control.new()
  strip.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -129,6 +148,14 @@ func hud() -> void:
  small_map.setup(game,game.world.kind,true)
  game.Silay.attach(small_map,"corner")
  small_map.picked.connect(toggle)
+ var floor_text=floor_label()
+ if floor_text!="":
+  var badge=caption(small_map,floor_text,Rect2(5,5,35,20),13,GOLD)
+  badge.name="Floor"
+  badge.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+  badge.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+  badge.mouse_filter=Control.MOUSE_FILTER_IGNORE
+  badge.add_theme_stylebox_override("normal",game.style(Color("102531"),Color("806942"),1))
  var fold_x:=172 if map_top==667 else (143 if compact else 192)
  fold=button(strip,"−",Rect2(fold_x,map_top+1,25,24),toggle_fold,false,17)
  fold.focus_mode=Control.FOCUS_NONE
@@ -442,6 +469,9 @@ func show_bag() -> void:
   game.Silay.attach(cell,"cell")
   cell.tooltip_text=tr(data[1])
   if id==chosen: cell.add_theme_stylebox_override("normal",game.style(Color("#123b49"),MINT,4))
+  var type_code=belong(id)
+  var stripe=[MINT,Color("edbf6c"),Color("eb9990"),Color("91c2dd")][type_code]
+  game.menu_rule(cell,Rect2(10,10,3,16),stripe)
   game.mission.item(cell,data[0],Vector2(79,28),1.5 if data[0]=="envelope" else 1.36)
   var l:=caption(cell,data[1],Rect2(4,52,150,37),14,GOLD if id==chosen else PAPER)
   l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -452,11 +482,18 @@ func show_bag() -> void:
  var c:=Control.new()
  detail.add_child(c)
  var content:Array=record(chosen)
- game.mission.item(c,content[0],Vector2(201,95),3.0 if content[0]=="envelope" else 4.1)
+ var type_txt=game.life.t("Gabay","Guide") if chosen in ["map","notes"] else category_labels()[belong(chosen)]
+ var kind_tag=caption(c,type_txt.to_upper(),Rect2(11,5,210,26),14,MINT)
+ kind_tag.add_theme_font_override("font",game.Silay.bold())
+ var amount_label=caption(c,"×"+str(quantity(chosen)),Rect2(300,5,86,26),16,GOLD)
+ amount_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+ game.mission.item(c,content[0],Vector2(201,106),3.0 if content[0]=="envelope" else 4.1)
  var name_label:=caption(c,content[1],Rect2(2,188,398,61),23,GOLD)
  name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  game.menu_rule(c,Rect2(21,239,360,1),Color("#425e5c"))
- var desc:=caption(c,content[2],Rect2(12,261,380,132),17,PAPER)
+ var tip={"map":["Piliin ang lugar at itakda ang ruta. Makikita sa mini-map ang susunod na daan.","Choose a place and pin the route. The mini-map shows the next turn."],"notes":["Dito nakalista ang mga nakalap mong ebidensiya at ang susunod na dapat siyasatin.","Review your evidence and see what to investigate next."],"bread":["Lakas +28. Kainin kapag pagod ka na sa paglalakad.","Energy +28. Eat after a long walk."],"cell":["Dagdag na tatlong karga para sa gamit sa pagsisiyasat.","Adds three charges to investigation equipment."]}
+ var detail_text=game.life.t(tip[chosen][0],tip[chosen][1]) if tip.has(chosen) else content[2]
+ var desc:=caption(c,detail_text,Rect2(12,261,380,132),17,PAPER)
  desc.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  if market_items.has(chosen):
   var shop=game.expansion.market

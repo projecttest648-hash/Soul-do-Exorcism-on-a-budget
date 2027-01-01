@@ -126,7 +126,9 @@ func near(p):
 	if active() and id!="palengke" and p.distance_to(route())<=26:return prompt("case101",title())
 	if w.unit and w.unit.near(self,p):return true
 	if Ligaya.near(self,p):return true
-	if id!="cinema" and id in COUNTERS and p.distance_to(COUNTERS[id])<27:return prompt("local101",h.pair(NAMES[id],0))
+	if id=="net" and Rect2(57,323,241,24).has_point(p):return prompt("local101",t("Maglaro","Play games"))
+	if id=="hospital" and Rect2(139,194,149,26).has_point(p):return prompt("local101",h.pair(NAMES[id],0))
+	if id not in ["cinema","net"] and id in COUNTERS and p.distance_to(COUNTERS[id])<27:return prompt("local101",h.pair(NAMES[id],0))
 	if id in D.HOSPITAL and (D.LIFT_ZONE.has_point(p) or (id=="hospital" and p.distance_to(D.LOBBY_LIFT)<46)):return prompt("ward_lift","Elevator   B1 – RF")
 	if id=="triage_er" and p.distance_to(Vector2(210,157))<34:return prompt("er_care","Emergency")
 	if id in FLOORS and (D.LIFT_ZONE.has_point(p) or (id=="tower" and (p.distance_to(Vector2(148,132))<44 or p.distance_to(Vector2(536,132))<44))):return prompt("lift101","Elevator   1F – 5F")

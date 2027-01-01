@@ -35,6 +35,7 @@ static func configure(w,id):
 		for x in [163,525]:
 			var jeep=w.object(w.STREET_PROPS,3,Vector2(x,184),Vector2(182,118))
 			jeep.z_index=-3
+			jeep.name="WestBay" if x==163 else "EastBay"
 			if x>300:
 				jeep.flip_h=true
 				var color=ShaderMaterial.new()
@@ -294,7 +295,7 @@ func pasada():
 	for s in [-1,1]:
 		var a=344+s*62
 		for j in range(3):b(a-2,185+j*16,4,10,"eee2b8")
-	for i in [0,2]:actor(301+i*43,225,[12,7,17][i],3)
+
 	for x in [114,211,477,574]:
 		bench(x,313)
 	for pair in [[86,14],[147,23],[214,6],[447,8],[507,19],[574,13]]:
@@ -421,7 +422,14 @@ func ligaya():
 	signage(344,126,69,"SINEHAN","4a1930")
 	for j in 4:poster_at([101,205,487,587][j],35,j,48,60)
 	for x in [154,536]:bulb(x,44,PALE,34)
-	actor(518,153,4)
+	actor(518,148,4)
+	var give=roundi(8*sin(phase*PI/12.))
+	var wrist=Vector2(509+give,128+floori(give*.5))
+	draw_line(Vector2(508,116),wrist,Color(I),8.)
+	draw_line(Vector2(508,116),wrist,Color("367268"),5.)
+	oval(wrist.x,wrist.y,5,4,I)
+	oval(wrist.x,wrist.y,4,3,"dc975e")
+	trim(wrist.x+1,wrist.y-3,8,5,"88a571","d6e2aa",I)
 	counter_at(520,181,187,WINE,"PAGKAIN AT INUMIN")
 	draw_set_transform(Vector2(456,139),0,Vector2(.79,.79))
 	popcorn(0,0)
@@ -584,6 +592,7 @@ func cashier_desk():
 			bloom(180,311,72,19,"3cd9ce",.13)
 		"terminal":
 			counter_at(344,171,137,"245953","TIKET")
+			trim(340,127,9,6+int(phase*.7),"f7d791",PALE,I)
 			display_unit(393,129,0);coins(298,132,3);papers(314,133,18,2)
 		"cinema":
 			counter_at(167,181,187,WINE,"TIKET")

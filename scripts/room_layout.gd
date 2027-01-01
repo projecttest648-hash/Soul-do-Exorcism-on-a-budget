@@ -153,6 +153,7 @@ func municipal():
 		for x in [132,229,459,556]:
 			for y in [268,317]:base(x,y,95,28)
 		base(85,199,28,33)
+		base(513,165,28,12)
 		return
 	var x:int=Offices.SIDES[Offices.KEYS.find(id)]
 	contact(x,179)
@@ -173,7 +174,7 @@ func avenue():
 			w.exits.wing_terminal=Vector2(526,332)
 			base(344,171,152,31)
 			for x in [163,525]:base(x,207,222,90)
-			for x in [301,387]:base(x,225,26,26)
+
 			for x in [114,211,477,574]:base(x,313,95,31)
 			for x in [150,535]:base(x,250,130,13)
 			for x in [272,417]:base(x,322,23,16)
@@ -185,14 +186,16 @@ func avenue():
 					base(x,y,85,40)
 					base(x,y+22,34,26)
 			base(177,322,237,47)
+			base(603,315,23,16)
 			base(477,315,117,33)
-			for x in [398,560,603]:base(x,317,24,18)
+			for x in [398,560]:base(x,317,24,18)
 		"cinema":
 			w.exits.ligaya_2f=Vector2(344,170)
 			contact(157,143)
 			for x in [167,520]:base(x,181,187,33)
 			for x in [93,247,438,592]:base(x,286,11,68)
-			for x in [79,260,426,606]:base(x,319,22,15)
+			for x in [80,261,429,606]:base(x,330,25,20)
+			block(426,121,188,29)
 		"ligaya_2f":
 			w.room_bounds=Rect2(53,161,582,186)
 			for i in 4:w.exits[D.SCREENS[i]]=Vector2(160+140*i,172)

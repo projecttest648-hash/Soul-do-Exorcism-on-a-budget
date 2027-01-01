@@ -286,6 +286,11 @@ func nearby(at:Vector2) -> void:
 			return
 	# Hardware belongs to the original barangay. Its live resident (Eddie)
 	# already supplies the NPC action and is not a district host.
+	if id=="terminal" and Rect2(272,173,145,24).has_point(at):
+		game.nearby="district_host"
+		game.nearby_resident=null
+		w.place_names.district_host=tr("Kausapin si %s")%D.ROOMS[id][2]
+		return
 	if id in D.ROOMS and w.service_area.has_point(at):
 		game.nearby_resident=null
 		if id=="kapehan":

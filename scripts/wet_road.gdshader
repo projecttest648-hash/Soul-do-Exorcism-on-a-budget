@@ -48,9 +48,11 @@ void fragment(){
  float grate_x=(p.x<160.?87.:(p.x<344.?233.:(p.x<528.?455.:601.)));
  vec2 inlet=vec2((p.x-grate_x)*.51,to_edge);
  float radius=length(inlet);
- float ring=fract(radius*.126 + mix(1.45,-1.74,flood)*t + .34*eddy);
+ float run=mix(1.,-1.,smoothstep(.28,.87,flood));
+ float streak=noise(vec2((radius+t*run*9.)*.23,inlet.y*.36+inlet.x*.16));
+ float ring=fract(radius*.148 + run*1.21*t + .32*eddy+.36*streak);
  float current=(1.-smoothstep(3.,14.+11.*flood,radius))*smoothstep(.1,1.3,wet);
- float swirl=(1.-smoothstep(.035,.19,abs(ring-.57)))*current;
+ float swirl=(1.-smoothstep(.035,.19,abs(ring-.57)))*current*smoothstep(.22,.64,streak);
  float stream=(1.-smoothstep(0.,5.,abs(to_edge-1.)))*smoothstep(.1,1.8,wet);
  water=max(water,.63*stream+.36*current);
  float ripple=ripples(p,1.12)+ripples(p+vec2(13,7),1.53);
@@ -60,8 +62,8 @@ void fragment(){
  vec3 pool=mix(vec3(.085,.155,.207),vec3(.25,.39,.42),puddle*.66+.34*eddy);
  pool=mix(pool,reflection*vec3(.77,.94,1.),.14+.27*flood);
  pool+=vec3(.42,.64,.68)*swirl*(.37+.38*flood);
- pool+=vec3(.16,.26,.28)*stream*noise(vec2((p.x+sign(inlet.x)*t*25.)*.14,p.y*1.7));
- float foam=(1.-smoothstep(0.,2.,abs(radius-4.-n*3.)))*flood;
+ pool+=vec3(.16,.26,.28)*stream*noise(vec2((p.x+sign(inlet.x)*t*25.*run)*.14,p.y*1.7));
+ float foam=(1.-smoothstep(0.,2.,abs(radius-4.-n*3.-streak*5.)))*flood*smoothstep(.36,.74,streak);
  pool+=vec3(.3,.48,.48)*foam*eddy;
  pool+=vec3(.17,.23,.24)*(ripple+smoothstep(.77,.96,eddy)*.58);
  pool+=vec3(.10,.19,.21)*smoothstep(bank-2.6,bank-.5,abs(dy))*(.25+n*.64);

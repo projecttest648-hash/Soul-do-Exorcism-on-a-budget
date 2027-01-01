@@ -18,8 +18,8 @@ static func near(c,p):
 	var id=w.kind
 	if id=="cinema":
 		if p.y>=182 and p.y<=215:
-			if p.x>=105 and p.x<=272:return c.prompt("ligaya_box",c.t("Bumili ng ticket","Buy a ticket"))
-			if p.x>=406 and p.x<=581:return c.prompt("ligaya_food",c.t("Pagkain at inumin","Snacks and drinks"))
+			if p.x>=73 and p.x<=262:return c.prompt("ligaya_box",c.t("Bumili ng ticket","Buy a ticket"))
+			if p.x>=426 and p.x<=614:return c.prompt("ligaya_food",c.t("Pagkain at inumin","Snacks and drinks"))
 		if absf(p.x-344)<=43 and p.y<=187:
 			# Preserve the original film evidence, including the camera in case 002.
 			if c.g.nearby=="inspect":return false
